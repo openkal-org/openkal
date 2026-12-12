@@ -47,11 +47,19 @@ enum class errand {
                          // environment lacks `OKC_E=1' (0.26.1)
     relay_composed,      // starts a copy for `report_given' with no preference and
                          // the environment `OKC_E=1', and ends with its status;
-                         // 129 when it could not start one (0.26.1)
+                         // 129 when it could not start one, `relay_no_image' when
+                         // nothing locates it (0.26.1)
     relay_own,           // starts a copy for `report_resources' with no preference
                          // and its own environment, and ends with its status; 139
-                         // when it could not start one (0.26.1)
+                         // when it could not start one, `relay_no_image' when
+                         // nothing locates it (0.26.1)
 };
+
+// A relaying copy was started by a bare name, which locates nothing; it locates
+// itself through kal_env_image, and where the environment names no image (the
+// operation answers kal_err_not_found, which it may) it ends with this,
+// and what it would relay is not observed (0.27).
+inline constexpr int relay_no_image = 128;
 
 // What the copy counts under `count_vectors' (clause 7.6): the number of
 // arguments after the errand's and of variables, a variable's name and the

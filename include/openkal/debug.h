@@ -54,10 +54,8 @@ extern "C" {
 kal_intptr kal_debug_symbolize(kal_uintptr address, char* out, kal_uintptr cap,
                                kal_uintptr* start);
 
-/* Positions in kal_debug_props. Version 0.23. */
+/* Positions in kal_props(KAL_IFACE_DEBUG). Version 0.23. */
 #define KAL_DEBUG_PROP_FAULT_REPORT ((kal_uintptr)1u << 0)  /* see above */
-
-kal_uintptr kal_debug_props(void);
 
 #ifdef __cplusplus
 }

@@ -9,7 +9,7 @@
  * environment needs. */
 typedef kal_u64 kal_duration;
 
-/* Positions in kal_time_props. */
+/* Positions in kal_props(KAL_IFACE_TIME). */
 #define KAL_TIME_PROP_WALL_AVAILABLE     ((kal_uintptr)1u << 0)
 #define KAL_TIME_PROP_MONOTONIC_SUSPENDS ((kal_uintptr)1u << 1)
 #define KAL_TIME_PROP_SLEEP_PRECISE      ((kal_uintptr)1u << 2)
@@ -22,8 +22,6 @@ kal_duration kal_time_monotonic(void);
 kal_duration kal_time_wall(void);
 kal_duration kal_time_monotonic_granularity(void);
 void         kal_time_sleep(kal_duration ns);
-
-kal_uintptr kal_time_props(void);
 
 #ifdef __cplusplus
 }

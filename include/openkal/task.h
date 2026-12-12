@@ -9,7 +9,7 @@
 
 struct kal_task { kal_uintptr h; };
 
-/* Positions in kal_task_props. */
+/* Positions in kal_props(KAL_IFACE_TASK). */
 #define KAL_TASK_PROP_PREEMPTIVE   ((kal_uintptr)1u << 0)
 #define KAL_TASK_PROP_PARALLEL     ((kal_uintptr)1u << 1)
 #define KAL_TASK_PROP_WAIT_TIMEOUT ((kal_uintptr)1u << 2)
@@ -208,8 +208,6 @@ int kal_task_wait(const kal_u32* word, kal_u32 expected,
 /* Wakes at most count contexts suspended upon the given address and reports
  * how many were woken. A count of zero wakes none and is permitted. */
 int kal_task_wake(const kal_u32* word, kal_uintptr count, kal_uintptr* woken);
-
-kal_uintptr kal_task_props(void);
 
 #ifdef __cplusplus
 }

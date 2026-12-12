@@ -1,8 +1,11 @@
-module okc.net;
+module okc.conn;
 
 import openkal.types;
+import openkal.version;
+import openkal.macros;
 import openkal.stream;
-import openkal.net;
+import openkal.conn;
+import openkal.process;   // a pipe is the handle a stream with handles carries
 import openkal.task;
 import openkal.time;
 import openkal.fs;     // a rendezvous at a name is in a directory (0.17)
@@ -10,9 +13,24 @@ import okc.report;
 import okc.spec;
 import okc.atomic;
 
-namespace okc::net {
+namespace okc::conn {
+#ifdef MCPP_FEATURE_CONN
+namespace {
 
-#ifdef MCPP_FEATURE_NET
+// Helpers that spell the calls this section makes in 0.27's connection (clause 7.22).
+constexpr kal_uintptr kStream = 0;
+int listen_address(const kal_endpoint* e, kal_listener* out) { const kal_place p{sizeof(kal_place), kal_dir{}, nullptr, 0, e}; return kal_conn_listen(kStream, &p, out); }
+int connect_address(const kal_endpoint* e, kal_conn* out) { const kal_place p{sizeof(kal_place), kal_dir{}, nullptr, 0, e}; return kal_conn_open(kStream, &p, out); }
+int listen_name(kal_uintptr shape, kal_dir d, const char* n, kal_uintptr len, kal_listener* out) { const kal_place p{sizeof(kal_place), d, n, len, nullptr}; return kal_conn_listen(shape, &p, out); }
+int connect_name(kal_uintptr shape, kal_dir d, const char* n, kal_uintptr len, kal_conn* out) { const kal_place p{sizeof(kal_place), d, n, len, nullptr}; return kal_conn_open(shape, &p, out); }
+kal_stream conn_stream(kal_conn l) { return kal_stream_of(kal_handle{kal::macros::KAL_KIND_CONN_M, l.h}); }
+void conn_close(kal_conn l) { kal_close(kal_handle{kal::macros::KAL_KIND_CONN_M, l.h}); }
+void listener_close(kal_listener l) { kal_close(kal_handle{kal::macros::KAL_KIND_LISTENER_M, l.h}); }
+int endpoint_of(kal_uintptr kind, kal_uintptr h, int which, kal_endpoint* out) { return kal_conn_endpoint(kal_handle{kind, h}, which, out); }
+}
+#endif
+
+#ifdef MCPP_FEATURE_CONN
 namespace {
 
 // The loopback address, written byte by byte because that is what an endpoint
@@ -65,38 +83,38 @@ void waits_for_the_end(void*) {
 }  // namespace
 #endif
 
-void run() {
-    heading("openkal.net");
-#ifndef MCPP_FEATURE_NET
-    unobserved(kind::behaviour, "openkal.net", "the interface was not selected");
+void run_streams() {
+    heading("openkal.conn: streams");
+#ifndef MCPP_FEATURE_CONN
+    unobserved(kind::behaviour, "openkal.conn", "the interface was not selected");
     return;
 #else
-    claim("kal_net_props()", kal_net_props());
+    claim("kal_props(kal::macros::KAL_IFACE_CONN_M)", kal_props(kal::macros::KAL_IFACE_CONN_M));
 
     // A LISTENER ON PORT ZERO, AND THE PORT READ BACK. The environment chooses
     // the port, so a suite that named one would fail on a machine where that
     // port was in use --- and would be examining the machine rather than the
     // implementation. Reading it back is also the observation that
-    // kal_net_listener_local answers, which is the inverse clause 7.11 requires.
+    // kal_conn_endpoint answers for a listener, which is the inverse clause 7.11 requires.
     kal_endpoint want = loopback_v4(0);
-    kal_net_listener listener{};
-    const int lrc = kal_net_listen(&want, &listener);
+    kal_listener listener{};
+    const int lrc = listen_address(&want, &listener);
     if (lrc != kal_ok) {
-        unobserved(kind::behaviour, "openkal.net",
+        unobserved(kind::behaviour, "openkal.conn",
                    "a loopback listener could not be opened in this environment");
         return;
     }
     observe(kind::behaviour, true, "a listener opens on the loopback address");
 
     kal_endpoint bound{};
-    const int brc = kal_net_listener_local(listener, &bound);
+    const int brc = endpoint_of(kal::macros::KAL_KIND_LISTENER_M, listener.h, kal::macros::KAL_CONN_LOCAL_M, &bound);
     observe(kind::behaviour, brc == kal_ok && bound.port != 0,
             "a listener opened on port zero reports the port it was given");
     observe(kind::behaviour, brc == kal_ok && bound.addr_len == 4,
             "the reported endpoint carries the length of the address it holds");
 
     if (brc != kal_ok || bound.port == 0) {
-        kal_net_close_listener(listener);
+        listener_close(listener);
         return;
     }
 
@@ -104,20 +122,20 @@ void run() {
     // transfer uses kal_stream_read and kal_stream_write and not an operation of
     // this interface, which is the property that makes a connection a stream.
     kal_endpoint to = loopback_v4(bound.port);
-    kal_net_conn client{};
-    const int crc = kal_net_connect(&to, &client);
+    kal_conn client{};
+    const int crc = connect_address(&to, &client);
     observe(kind::behaviour, crc == kal_ok, "a connection to the listener is established");
-    if (crc != kal_ok) { kal_net_close_listener(listener); return; }
+    if (crc != kal_ok) { listener_close(listener); return; }
 
-    kal_net_conn server{};
-    const int arc = kal_net_accept(listener, &server);
+    kal_conn server{};
+    const int arc = kal_conn_accept(listener, &server);
     observe(kind::behaviour, arc == kal_ok, "the listener accepts the connection");
-    if (arc != kal_ok) { kal_net_close(client); kal_net_close_listener(listener); return; }
+    if (arc != kal_ok) { conn_close(client); listener_close(listener); return; }
 
     // The streams the connections own. Borrowed and released with the
     // connection, which is the arrangement openkal.fs already uses.
-    const kal_stream cs{kal_net_stream(client)};
-    const kal_stream ss{kal_net_stream(server)};
+    const kal_stream cs{conn_stream(client)};
+    const kal_stream ss{conn_stream(server)};
 
     {
         const char msg[] = "openkal";
@@ -183,7 +201,7 @@ void run() {
     // here, so what is asserted is that the lengths agree and the call answers.
     {
         kal_endpoint peer{};
-        const int rc = kal_net_peer(server, &peer);
+        const int rc = endpoint_of(kal::macros::KAL_KIND_CONN_M, server.h, kal::macros::KAL_CONN_PEER_M, &peer);
         observe(kind::behaviour, rc == kal_ok && peer.addr_len == 4,
                 "an accepted connection reports its peer");
     }
@@ -194,8 +212,8 @@ void run() {
     // are conforming; what would not be conforming is claiming the position and
     // then refusing.
     {
-        const bool claims = kal::net::has(kal::net::halfclose);
-        const int rc = kal::net::shutdown(client, kal::net::shut::write);
+        const bool claims = kal::conn::has(kal::conn::halfclose);
+        const int rc = kal::conn::shutdown(client, kal::conn::shut::write);
         if (claims) {
             observe(kind::behaviour, rc == kal_ok,
                     "a claimed half-closure is performed when asked for");
@@ -217,21 +235,21 @@ void run() {
     // peer has sent nothing and ended nothing, so the read does wait; bounded:
     // after two seconds both ends are released whatever the implementation did.
 #if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
-    if (kal::net::has(kal::net::halfclose)) {
-        kal_net_conn near{}, far{};
-        if (kal_net_connect(&to, &near) == kal_ok && kal_net_accept(listener, &far) == kal_ok) {
-            g_waiting_stream = kal_net_stream(far);
+    if (kal::conn::has(kal::conn::halfclose)) {
+        kal_conn near{}, far{};
+        if (connect_address(&to, &near) == kal_ok && kal_conn_accept(listener, &far) == kal_ok) {
+            g_waiting_stream = conn_stream(far);
             kal_task waiter{};
             if (kal_task_start(waits_for_the_end, nullptr, &waiter) == kal_ok) {
                 kal_time_sleep(200ull * 1000ull * 1000ull);
                 const bool waited = okc::load_acquire(&g_waiting_done) == 0;
                 const kal_duration t0 = kal_time_monotonic();
-                const int rc = kal::net::shutdown(far, kal::net::shut::read);
+                const int rc = kal::conn::shutdown(far, kal::conn::shut::read);
                 while (okc::load_acquire(&g_waiting_done) == 0 && kal_time_monotonic() - t0 < kReleaseAfterNs)
                     kal_task_wait(const_cast<const kal_u32*>(&g_waiting_done), 0, 50ull * 1000ull * 1000ull);
                 const bool ended = okc::load_acquire(&g_waiting_done) != 0;
                 const kal_duration took = kal_time_monotonic() - t0;
-                if (!ended) kal::net::shutdown(near, kal::net::shut::both);   // the peer's end releases it
+                if (!ended) kal::conn::shutdown(near, kal::conn::shut::both);   // the peer's end releases it
                 kal_task_join(waiter);
                 const bool held = waited && rc == kal_ok && ended && g_waiting_answer == 0;
                 observe(kind::behaviour, held,
@@ -245,7 +263,7 @@ void run() {
                     put("\n");
                 }
                 char b[4];
-                observe(kind::behaviour, kal_stream_read(kal_net_stream(far), b, sizeof b) == 0,
+                observe(kind::behaviour, kal_stream_read(conn_stream(far), b, sizeof b) == 0,
                         "and a later read reports the end of input too");
             } else {
                 unobserved(kind::behaviour, "ending the read direction ends a read waiting in it",
@@ -255,14 +273,14 @@ void run() {
             unobserved(kind::behaviour, "ending the read direction ends a read waiting in it",
                        "a second connection could not be made");
         }
-        if (near.h) kal_net_close(near);
-        if (far.h) kal_net_close(far);
+        if (near.h) conn_close(near);
+        if (far.h) conn_close(far);
     }
 #endif
 
-    kal_net_close(server);
-    kal_net_close(client);
-    kal_net_close_listener(listener);
+    conn_close(server);
+    conn_close(client);
+    listener_close(listener);
 
     // An endpoint whose length this implementation does not know is refused
     // rather than read as one it does. This is the evolution rule of the
@@ -272,11 +290,11 @@ void run() {
         kal_endpoint odd{};
         odd.addr_len = 7;     // not 4, not 16, not 20
         odd.port = 9;
-        kal_net_conn c{};
-        const int rc = kal_net_connect(&odd, &c);
+        kal_conn c{};
+        const int rc = connect_address(&odd, &c);
         observe(kind::behaviour, rc == kal_err_invalid,
                 "an endpoint of unknown length is refused, not misread");
-        if (rc == kal_ok) kal_net_close(c);
+        if (rc == kal_ok) conn_close(c);
     }
 
     // A RENDEZVOUS AT A NAME (version 0.17), where the working directory's
@@ -289,37 +307,99 @@ void run() {
         const kal_uintptr len = sizeof name - 1;
         if ((kal_fs_props(here) & kal::fs::local_endpoint.bits) != 0) {
             kal_fs_remove(here, name, len);
-            kal_net_listener l{};
-            const int lr = kal_net_listen_at(here, name, len, &l);
+            kal_listener l{};
+            const int lr = listen_name(kStream, here, name, len, &l);
             observe(kind::behaviour, lr == kal_ok, "a listener is opened at a name");
             if (lr == kal_ok) {
-                kal_net_listener second{};
-                observe(kind::behaviour, kal_net_listen_at(here, name, len, &second) == kal_err_exists,
+                kal_listener second{};
+                observe(kind::behaviour, listen_name(kStream, here, name, len, &second) == kal_err_exists,
                         "a second listener at the same name is refused with kal_err_exists");
-                kal_net_conn c{}, s{};
-                const int cr = kal_net_connect_at(here, name, len, &c);
+                kal_conn c{}, s{};
+                const int cr = connect_name(kStream, here, name, len, &c);
                 observe(kind::behaviour, cr == kal_ok, "a connection is made at the name");
-                if (cr == kal_ok && kal_net_accept(l, &s) == kal_ok) {
-                    const kal_stream cs = kal_net_stream(c), sst = kal_net_stream(s);
+                if (cr == kal_ok && kal_conn_accept(l, &s) == kal_ok) {
+                    const kal_stream cs = conn_stream(c), sst = conn_stream(s);
                     char b[4] = {};
                     const bool moved = kal_stream_write(cs, "okc", 3) == 3
                                        && kal_stream_read(sst, b, 3) == 3 && b[0] == 'o' && b[2] == 'c';
                     observe(kind::behaviour, moved, "bytes cross a connection made at a name");
                     kal_endpoint ep{};
-                    observe(kind::behaviour, kal_net_peer(s, &ep) == kal_err_not_supported,
+                    observe(kind::behaviour, endpoint_of(kal::macros::KAL_KIND_CONN_M, s.h, kal::macros::KAL_CONN_PEER_M, &ep) == kal_err_not_supported,
                             "a connection made at a name has no address to report");
-                    kal_net_close(s);
+                    conn_close(s);
                 }
-                if (cr == kal_ok) kal_net_close(c);
-                kal_net_close_listener(l);
+                if (cr == kal_ok) conn_close(c);
+                listener_close(l);
             }
             kal_fs_remove(here, name, len);
-            kal_net_conn none{};
-            observe(kind::behaviour, kal_net_connect_at(here, name, len, &none) == kal_err_not_found,
+            kal_conn none{};
+            observe(kind::behaviour, connect_name(kStream, here, name, len, &none) == kal_err_not_found,
                     "a connection at a name nothing listens at is kal_err_not_found");
         } else {
             unobserved(kind::behaviour, "a rendezvous at a name",
                        "the working directory does not claim KAL_FS_PROP_LOCAL_ENDPOINT");
+        }
+    }
+
+    // A STREAM WITH HANDLES (0.27): the shape a protocol another program defines uses --- bytes as
+    // written, and handles beside them, received no later than the first byte they were sent with,
+    // and as files, since the environment conveys no kind.
+    {
+        const kal_dir here = kal::fs::working();
+        const char name[] = "okc-stream-handles";
+        const kal_uintptr len = sizeof name - 1;
+        constexpr kal_uintptr kHandles = kal::macros::KAL_CONN_HANDLES_M;
+        kal_uintptr bytes = 0, most = 0;
+        const int le = kal_conn_limits(kHandles, &bytes, &most);
+        if (!kal::conn::has(kal::conn::stream_handles)) {
+            observe(kind::behaviour, le == kal_err_not_supported,
+                    "a stream with handles not claimed is kal_err_not_supported");
+        } else if ((kal_fs_props(here) & kal::fs::local_endpoint.bits) == 0) {
+            unobserved(kind::behaviour, "a stream with handles",
+                       "the working directory does not claim KAL_FS_PROP_LOCAL_ENDPOINT");
+        } else {
+            observe(kind::behaviour, le == kal_ok && most >= 1, "a stream with handles conveys at least one");
+            kal_fs_remove(here, name, len);
+            kal_listener l{};
+            kal_conn c{}, s{};
+            const bool made = listen_name(kHandles, here, name, len, &l) == kal_ok
+                           && connect_name(kHandles, here, name, len, &c) == kal_ok
+                           && kal_conn_accept(l, &s) == kal_ok;
+            observe(kind::behaviour, made, "a stream with handles is reached at a name");
+            kal_stream mine{}, theirs{};
+            if (made && kal_process_pipe(&mine, &theirs) == kal_ok) {
+                kal_handle h{ kal::macros::KAL_KIND_STREAM_OWNED_M, theirs.h };
+                kal_message m{ sizeof(kal_message), const_cast<char*>("fd"), 2, &h, 1 };
+                kal_uintptr sent = 0;
+                observe(kind::behaviour, kal_conn_send(c, &m, &sent) == kal_ok && sent == 2,
+                        "a send conveys a handle with its bytes");
+                kal_close(h);   // the sender's own; the receiver's copy stays
+                kal_handle got[64]{};
+                char buf[8] = {};
+                kal_message few{ sizeof(kal_message), buf, sizeof buf, got, most > 1 ? most - 1 : 0 };
+                if (most > 1)
+                    observe(kind::behaviour, kal_conn_recv(s, &few) == kal_err_invalid,
+                            "a receive with room for fewer handles than a send conveys is kal_err_invalid");
+                kal_message r{ sizeof(kal_message), buf, sizeof buf, got, most <= 64 ? most : 64 };
+                const bool received = most <= 64 && kal_conn_recv(s, &r) == kal_ok && r.len == 2
+                    && buf[0] == 'f' && r.count == 1 && got[0].kind == kal::macros::KAL_KIND_FILE_M;
+                observe(kind::behaviour, received, "the handle is received with the bytes, as a file");
+                if (received) {
+                    const kal_stream copy = kal_stream_of(got[0]);
+                    const bool wrote = kal_stream_write(copy, "ok", 2) == 2;
+                    kal_close(got[0]);
+                    char back[4];
+                    observe(kind::behaviour, wrote && kal_stream_read(mine, back, sizeof back) == 2 && back[0] == 'o',
+                            "what is written through the received handle is read at the pipe's far end");
+                }
+                kal_message bare{ sizeof(kal_message), nullptr, 0, &h, 1 };
+                observe(kind::behaviour, kal_conn_send(c, &bare, &sent) == kal_err_invalid,
+                        "handles with no byte to travel with are kal_err_invalid");
+                kal_close(kal_handle{ kal::macros::KAL_KIND_STREAM_OWNED_M, mine.h });
+            }
+            if (made) { conn_close(s); conn_close(c); }
+            if (l.h) listener_close(l);
+            kal_fs_remove(here, name, len);
         }
     }
 #endif

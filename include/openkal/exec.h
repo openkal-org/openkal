@@ -202,7 +202,7 @@ int kal_exec_map_part(void* region, kal_uintptr offset, kal_uintptr size,
  * the one passed to the reservation. */
 void kal_exec_free(void* p, kal_uintptr size);
 
-/* Positions in kal_exec_props. */
+/* Positions in kal_props(KAL_IFACE_EXEC). */
 
 /* A published region may be reserved again for writing --- kal_exec_alloc
  * followed by kal_exec_publish is not the only order the implementation
@@ -261,8 +261,6 @@ void kal_exec_free(void* p, kal_uintptr size);
 
 /* KAL_EXEC_MAP_BTI is enforced. Version 0.23. */
 #define KAL_EXEC_PROP_BTI ((kal_uintptr)1u << 5)
-
-kal_uintptr kal_exec_props(void);
 
 #ifdef __cplusplus
 }

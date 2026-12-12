@@ -30,9 +30,9 @@ bool make_file() {
     for (kal_uintptr at = 0; ok && at < kSize; at += sizeof block) {
         const kal_uintptr n = kSize - at < sizeof block ? kSize - at : sizeof block;
         for (kal_uintptr i = 0; i < n; ++i) block[i] = pattern(at + i);
-        ok = kal_stream_write(kal_fs_stream(f), block, n) == static_cast<kal_intptr>(n);
+        ok = kal_stream_write(kal::fs::stream_of(f), block, n) == static_cast<kal_intptr>(n);
     }
-    kal_fs_close_file(f);
+    kal::fs::close(f);
     return ok;
 }
 
@@ -48,9 +48,9 @@ int file_byte(kal_uintptr at) {
     unsigned char b = 0;
     int r = -1;
     if (kal_fs_seek(f, static_cast<kal_i64>(at), kal::fs::seek_set, &where) == kal_ok
-        && kal_stream_read(kal_fs_stream(f), &b, 1) == 1)
+        && kal_stream_read(kal::fs::stream_of(f), &b, 1) == 1)
         r = b;
-    kal_fs_close_file(f);
+    kal::fs::close(f);
     return r;
 }
 #endif
@@ -88,7 +88,7 @@ void run() {
                 observe(kind::behaviour, zero, "after the file's end the last page reads zero");
             }
             // The region outlives the handle.
-            kal_fs_close_file(f);
+            kal::fs::close(f);
             if (r.e == kal_ok) {
                 observe(kind::behaviour, static_cast<const unsigned char*>(r.region)[5] == pattern(A + 5),
                         "the region remains readable after its file is closed");
@@ -112,7 +112,7 @@ void run() {
                 observe(kind::behaviour, file_byte(10) == pattern(10), "a private write does not reach the file");
                 kal::map::release(r.region, kSize);
             }
-            kal_fs_close_file(f);
+            kal::fs::close(f);
         }
     }
 
@@ -135,7 +135,7 @@ void run() {
             }
             if (one.e == kal_ok) kal::map::release(one.region, kSize);
             if (two.e == kal_ok) kal::map::release(two.region, kSize);
-            kal_fs_close_file(f);
+            kal::fs::close(f);
         }
     }
 
@@ -155,7 +155,7 @@ void run() {
             observe(kind::behaviour,
                     kal_map_file(f, 0, 100, (kal::map::write | kal::map::shared).bits, &p) == kal_err_permission,
                     "a shared region to write needs a file opened to write");
-            kal_fs_close_file(f);
+            kal::fs::close(f);
         }
     }
 
@@ -177,6 +177,39 @@ void run() {
             unobserved(kind::behaviour, "a page beyond a shortened file's end is a fault",
                        "a copy of this program could not be started");
         }
+    }
+
+    // 6. A FILE WITH NO NAME (0.27, clause 7.23): memory one program hands another. Created empty,
+    //    given a length, mapped shared twice; the two regions are one memory, which reads zero where
+    //    nothing was written and remains while a region does after its last handle is released.
+    {
+        const auto flags = kal::fs::open::anonymous | kal::fs::open::read | kal::fs::open::write;
+        kal_file f{};
+        const int oe = kal::fs::open_file(here(), nullptr, 0, flags, &f);
+        observe(kind::behaviour, oe == kal_ok, "a file with no name is opened");
+        if (oe == kal_ok) {
+            observe(kind::behaviour, kal_fs_truncate(f, A) == kal_ok, "a file with no name is given a length");
+            auto one = kal::map::file(f, 0, A, kal::map::write | kal::map::shared);
+            auto two = kal::map::file(f, 0, A, kal::map::shared);
+            observe(kind::behaviour, one.e == kal_ok && two.e == kal_ok, "it is mapped shared twice");
+            kal::fs::close(f);
+            if (one.e == kal_ok && two.e == kal_ok) {
+                auto* w = static_cast<unsigned char*>(one.region);
+                const auto* r = static_cast<const unsigned char*>(two.region);
+                bool zero = true;
+                for (kal_uintptr i = 0; i < A && zero; ++i) zero = r[i] == 0;
+                observe(kind::behaviour, zero, "a file with no name reads zero where nothing was written");
+                w[100] = 0x5a;
+                w[A - 1] = 0xa5;
+                observe(kind::behaviour, r[100] == 0x5a && r[A - 1] == 0xa5,
+                        "its two regions are one memory, after its last handle is released");
+            }
+            if (one.e == kal_ok) kal::map::release(one.region, A);
+            if (two.e == kal_ok) kal::map::release(two.region, A);
+        }
+        kal_file named{};
+        observe(kind::behaviour, kal::fs::open_file(here(), "x", 1, flags, &named) == kal_err_invalid,
+                "a file with no name given a name is kal_err_invalid");
     }
 
     kal_fs_remove(here(), kName, sizeof kName - 1);

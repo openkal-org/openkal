@@ -10,18 +10,20 @@ jobs:
     name: implemented unit API (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
+    # The implementations at the converged line of openkal 0.27 (their eco/converge commits; the
+    # released tags once they are released).
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, implementation: openkal-linux, revision: b429bac4368d1a3960efd6d9dd93c02f229fbeda }
-          - { os: macos-15, implementation: openkal-macos, revision: 5cad63b22b61df2af38d632ff1590f8cbb527130 }
-          - { os: windows-2025, implementation: openkal-windows, revision: 07994ed5d8f7741474b42aa83bcda0256fc71bcc }
+          - { os: ubuntu-24.04, implementation: openkal-linux, revision: 090ed1ab8d58bef95ca63fc438ffc32be3f4d9e4 }
+          - { os: macos-15, implementation: openkal-macos, revision: 26e0806cd5ec9d8b16831caf6252b00e936140bb }
+          - { os: windows-2025, implementation: openkal-windows, revision: 81616431401162273dd9238a63a1fd44cac6d898 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: mcpplibs/${{ matrix.implementation }}
+          repository: openkal-org/${{ matrix.implementation }}
           ref: ${{ matrix.revision }}
           path: backend
       - uses: ilammy/msvc-dev-cmd@v1

@@ -1,11 +1,16 @@
 [package]
 namespace   = "mcpplibs"
 name        = "openkal"
-version     = "0.26.4"
+version     = "0.27.0"
 description = "openkal: a portable kernel ABI specification. This package carries the normative declarations; implementations are separate packages."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
-repo        = "https://github.com/mcpplibs/openkal"
+repo        = "https://github.com/openkal-org/openkal"
+# openkal.buildinfo (build.mcpp, clause 6.8) states the implementation a build resolved; the
+# build program is told of the layer without requiring it, through the engine's interface
+# (`import mcpp;': mcpp::kernel_abi(), mcpp::kernel_abi_provider()), from mcpp 2026.12.13.1.
+mcpp        = ">=2026.12.13.1"
+observes    = ["mcpp:kernel-abi"]
 
 # This package declares and does not define. Every function declared here is
 # supplied by an implementation package, which is selected as a conditional
@@ -35,6 +40,8 @@ include_dirs = ["include"]
 # dependency for development is not resolved for a consumer.
 [dev-dependencies]
 mcpplibs.mtest = "0.8.5"
+# mtest reaches mcpplibs.os, and os the implementation: the converged 0.27 line of both until they are released.
+mcpplibs.os = { git = "https://github.com/mcpplibs/os.git", branch = "eco/converge" }
 
 # One program per file of tests/unit and tests/e2e. tests/cts is a package of
 # its own, run against an implementation (tools/run-conformance.sh), and

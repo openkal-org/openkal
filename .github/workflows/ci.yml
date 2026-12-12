@@ -39,8 +39,8 @@ env:
   # A version verified to build these packages, not a measured minimum. The pin
   # exists for reproducibility rather than because an older mcpp is known to
   # fail.
-  MCPP_VERSION: 2026.11.14.1
-  XLINGS_VERSION: v2026.10.26.1
+  MCPP_VERSION: 2026.12.13.1
+  XLINGS_VERSION: v2026.12.5.3
   # The mtest engine the conformance suite reports to (tools/run-conformance.sh
   # with MTEST set): an xlings package, else the release bundle with this hash.
   MTEST_VERSION: 0.8.5
@@ -366,11 +366,11 @@ jobs:
           # deviation: a set that demanded every one of them from every
           # implementation would report a link failure where the specification
           # says there is nothing to report.
-          - { os: ubuntu-24.04, toolchain: 'gcc@16.1.0',  implementation: openkal-linux,   features: 'full,optional,secret,foreground,channel' }
-          - { os: ubuntu-24.04, toolchain: 'llvm@22.1.8', implementation: openkal-linux,   features: 'full,optional,secret,foreground,channel' }
-          - { os: macos-15,     toolchain: 'llvm@20.1.7', implementation: openkal-macos,   features: 'full,optional,secret,foreground,channel' }
-          - { os: windows-2022, toolchain: 'llvm@20.1.7', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,channel' }
-          - { os: windows-2022, toolchain: 'msvc@system', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,channel' }
+          - { os: ubuntu-24.04, toolchain: 'gcc@16.1.0',  implementation: openkal-linux,   features: 'full,optional,secret,foreground' }
+          - { os: ubuntu-24.04, toolchain: 'llvm@22.1.8', implementation: openkal-linux,   features: 'full,optional,secret,foreground' }
+          - { os: macos-15,     toolchain: 'llvm@20.1.7', implementation: openkal-macos,   features: 'full,optional,secret,foreground' }
+          - { os: windows-2022, toolchain: 'llvm@20.1.7', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,conn' }
+          - { os: windows-2022, toolchain: 'msvc@system', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,conn' }
     defaults:
       run:
         shell: bash
@@ -379,7 +379,7 @@ jobs:
 
       - name: The implementation
         run: |
-          git clone --quiet https://github.com/mcpplibs/${{ matrix.implementation }}.git .impl
+          git clone --quiet https://github.com/openkal-org/${{ matrix.implementation }}.git .impl
           branch='${{ github.head_ref || github.ref_name }}'
           if git -C .impl rev-parse --verify --quiet "origin/$branch" > /dev/null; then
             git -C .impl checkout --quiet "origin/$branch"

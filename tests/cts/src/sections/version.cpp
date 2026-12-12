@@ -2,6 +2,7 @@ module okc.version;
 
 import openkal.types;
 import openkal.version;
+import openkal.buildinfo;
 import openkal.env;
 import okc.report;
 import okc.spec;
@@ -57,8 +58,8 @@ void run() {
 #ifdef MCPP_FEATURE_FS
     if (!kal::provides(kal::iface::fs)) agrees = false;
 #endif
-#ifdef MCPP_FEATURE_NET
-    if (!kal::provides(kal::iface::net)) agrees = false;
+#ifdef MCPP_FEATURE_CONN
+    if (!kal::provides(kal::iface::conn)) agrees = false;
 #endif
 #ifdef MCPP_FEATURE_SPACE
     if (!kal::provides(kal::iface::space)) agrees = false;
@@ -87,6 +88,25 @@ void run() {
     observe(kind::behaviour, agrees,
             "every interface this suite linked against is reported as present");
 
+    // WHAT THE BUILD STATED (0.27, clause 6.8). openkal.buildinfo is written for
+    // this program's build from the implementation the build resolved; where it
+    // states the interfaces they are the manifest's, so they are the set
+    // kal_interfaces() answers (the agreement below). A build that states nothing
+    // (a build tool that tells the package nothing, an image) is not compared.
+    observe(kind::behaviour, kal::buildinfo::version == kal::header_version,
+            "openkal.buildinfo states the version of these declarations");
+    if (kal::buildinfo::interfaces_stated) {
+        observe(kind::behaviour, kal::buildinfo::interfaces.bits == present,
+                "the interfaces openkal.buildinfo states are the ones kal_interfaces answers");
+        observe(kind::behaviour, kal::buildinfo::implementation[0] != 0,
+                "openkal.buildinfo names the implementation whose interfaces it states");
+    } else {
+        unobserved(kind::behaviour, "the interfaces openkal.buildinfo states are the ones kal_interfaces answers",
+                   "the build states no interfaces (a library built alone, or an image)");
+        observe(kind::behaviour, !kal::buildinfo::provides(kal::iface::abort_),
+                "openkal.buildinfo provides nothing where it states nothing");
+    }
+
     // THE IMPLEMENTATION'S MANIFEST, kal_interfaces() AND ITS EXPORTED NAMES
     // STATE ONE SET (0.25). A build system checks a program's requirements
     // against the manifest's `provides-interfaces', and a loader checks an
@@ -108,12 +128,11 @@ void run() {
                 {"openkal.time", kal::iface::time.bits},       {"openkal.random", kal::iface::random.bits},
                 {"openkal.fs", kal::iface::fs.bits},           {"openkal.process", kal::iface::process.bits},
                 {"openkal.task", kal::iface::task.bits},       {"openkal.exec", kal::iface::exec.bits},
-                {"openkal.terminal", kal::iface::terminal.bits}, {"openkal.net", kal::iface::net.bits},
+                {"openkal.terminal", kal::iface::terminal.bits}, {"openkal.conn", kal::iface::conn.bits},
                 {"openkal.datagram", kal::iface::datagram.bits}, {"openkal.space", kal::iface::space.bits},
                 {"openkal.timeout", kal::iface::timeout.bits}, {"openkal.map", kal::iface::map.bits},
                 {"openkal.region", kal::iface::region.bits},   {"openkal.prof", kal::iface::prof.bits},
                 {"openkal.debug", kal::iface::debug.bits},     {"openkal.secret", kal::iface::secret.bits},
-                {"openkal.channel", kal::iface::channel.bits},
             };
             kal_u64 stated = 0;
             bool known = true;
@@ -141,6 +160,15 @@ void run() {
         }
     }
 #endif
+
+    // ONE QUESTION FOR EVERY INTERFACE'S PROPERTIES (0.27). kal_props answers for the interface a
+    // position names; a position this version does not assign, or an interface not provided, has none.
+    observe(kind::behaviour, kal_props(kal_u64{1} << 63) == 0 && kal_props(0) == 0,
+            "kal_props of a position no interface holds is zero");
+    bool none_absent = true;
+    for (kal_u64 bit = 1; bit != 0; bit <<= 1)
+        if ((present & bit) == 0 && kal_props(bit) != 0) none_absent = false;
+    observe(kind::behaviour, none_absent, "an interface not provided has no properties");
 
     if (performs(kind::abi)) {
         observe(kind::abi, kal_version() == v && kal_interfaces() == present,

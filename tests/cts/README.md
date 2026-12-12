@@ -15,7 +15,7 @@ and `tools/run-conformance.sh` of the specification is where that is done, so
 that a change to how it is done is one change:
 
 ```bash
-git clone https://github.com/mcpplibs/openkal .spec
+git clone https://github.com/openkal-org/openkal .spec
 bash .spec/tools/run-conformance.sh openkal-linux . full
 #                                   ^ the package    ^ where it is
 ```

@@ -38,9 +38,6 @@ export using ::kal_fs_preopen_count;
 export using ::kal_fs_preopen;
 export using ::kal_fs_open_dir;
 export using ::kal_fs_open;
-export using ::kal_fs_close_dir;
-export using ::kal_fs_close_file;
-export using ::kal_fs_stream;
 export using ::kal_fs_seek;
 export using ::kal_fs_truncate;
 export using ::kal_fs_read_at;
@@ -113,6 +110,12 @@ export namespace kal::fs {
 
 using dir  = kal_dir;
 using file = kal_file;
+
+// A directory and a file are released, and a file read and written, through the operations every
+// handle has (version 0.27).
+inline void close(dir d) { kal_close(kal_handle{KAL_KIND_DIR, d.h}); }
+inline void close(file f) { kal_close(kal_handle{KAL_KIND_FILE, f.h}); }
+inline kal_stream stream_of(file f) { return kal_stream_of(kal_handle{KAL_KIND_FILE, f.h}); }
 using info = kal_node_info;
 
 struct props_tag;
@@ -129,8 +132,8 @@ inline constexpr props executable    {KAL_FS_PROP_EXECUTABLE};
 // A rename that fails rather than replaces (KAL_RENAME_NO_REPLACE) is answered
 // on this volume. Version 0.17.
 inline constexpr props rename_no_replace{KAL_FS_PROP_RENAME_NO_REPLACE};
-// A name in this directory may be a rendezvous of openkal.net
-// (kal_net_listen_at). Version 0.17.
+// A name in this directory may be a rendezvous of openkal.conn
+// (kal_conn_listen). Version 0.17.
 inline constexpr props local_endpoint{KAL_FS_PROP_LOCAL_ENDPOINT};
 // A name is removed at once although a file of that name is open (clause
 // 7.14). Version 0.17.
@@ -171,6 +174,7 @@ inline constexpr open_flags create   {KAL_OPEN_CREATE};
 inline constexpr open_flags exclusive{KAL_OPEN_EXCLUSIVE};
 inline constexpr open_flags truncate {KAL_OPEN_TRUNCATE};
 inline constexpr open_flags append   {KAL_OPEN_APPEND};
+inline constexpr open_flags anonymous{KAL_OPEN_ANONYMOUS};
 }
 
 // The mode of kal_fs_lock, in its own kind for the reason `open_flags' is in

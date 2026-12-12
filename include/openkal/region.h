@@ -39,7 +39,7 @@
  * been called upon it. */
 #define KAL_REGION_COMMIT ((kal_uintptr)1u << 0)
 
-/* Positions in kal_region_props --- a property of the implementation. */
+/* Positions in kal_props(KAL_IFACE_REGION) --- a property of the implementation. */
 
 /* The environment does not charge backing apart from reservation: a reserved
  * range may be used as soon as it is reserved, kal_region_commit makes no
@@ -101,9 +101,6 @@ int kal_region_discard(void* addr, kal_uintptr len);
  * this specification targets, so nothing is returned, as `kal_free' returns
  * nothing. */
 void kal_region_release(void* addr, kal_uintptr size);
-
-/* Properties of this implementation's regions. See the positions above. */
-kal_uintptr kal_region_props(void);
 
 #ifdef __cplusplus
 }
