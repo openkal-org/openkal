@@ -35,3 +35,12 @@ The consequence is the one that matters. Clause 8 forbids the specification from
 altering a declaration it has published, which is what makes openkal safe to
 depend upon and what makes it the wrong place for a facility still finding its
 shape. **The kit may evolve.**
+
+## 0.4.0 (openkal 0.27)
+
+`openkal.kit.channel` is `openkal.kit.queue`: `channel_end`, `channel_pair`, `channel_open`,
+`channel_pending`, `channel_write`, `channel_read`, `channel_close` and `channel_destroy` are `queue_end`,
+`queue_pair`, `queue_open`, `queue_pending`, `queue_write`, `queue_read`, `queue_close` and
+`queue_destroy`, a queue of bytes between two contexts of one program. openkal 0.27 no
+longer uses the word channel (`docs/model.md`); a connection between programs is `openkal.conn`.
+The endpoint parser's result is the `struct kal_endpoint` a `struct kal_place` names for `kal_conn_open`.
