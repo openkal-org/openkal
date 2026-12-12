@@ -115,7 +115,7 @@ void pipes(kal_event q) {
 #ifdef MCPP_FEATURE_CONN
 void connections(kal_event q) {
     if (!kal::event::has(kal::event::conn)) {
-        unobserved(kind::behaviour, "operations upon a connection", "the implementation does not state KAL_EVENT_PROP_CONN");
+        unobserved(kind::behaviour, "operations upon a stream-shaped connection", "the implementation does not state KAL_EVENT_PROP_CONN");
         return;
     }
     kal_conn a{}, b{};
@@ -164,6 +164,37 @@ void connections(kal_event q) {
     kal_close(kal_handle{kal::kind::listener, l.h});
     observe(kind::behaviour, extra == 0, "no completion came that was not asked for");
 }
+
+// A message is delivered whole: the receive completes with one send's bytes.
+void messages(kal_event q) {
+    if (!kal::event::has(kal::event::message)) {
+        unobserved(kind::behaviour, "a receive upon a message-shaped connection", "the implementation does not state KAL_EVENT_PROP_MESSAGE");
+        return;
+    }
+    kal_conn a{}, b{};
+    if (kal_conn_pair(kal::macros::KAL_CONN_MESSAGE_M, &a, &b) != kal_ok) {
+        unobserved(kind::behaviour, "a receive upon a message-shaped connection", "no pair of message-shaped connections was made");
+        return;
+    }
+    char buf[16] = {};
+    kal_message m{ sizeof(kal_message), buf, sizeof buf, nullptr, 0 };
+    observe(kind::behaviour, kal_event_recv(q, b, &m, 12) == kal_ok, "a receive is submitted upon a message-shaped connection");
+    int extra = 0;
+    taken t = take(q, 12, 0, extra);
+    observe(kind::behaviour, !t.found, "it has not completed while nothing was sent");
+    kal_message s{ sizeof(kal_message), const_cast<char*>("whole"), 5, nullptr, 0 };
+    kal_uintptr sent = 0;
+    observe(kind::behaviour, kal_conn_send(a, &s, &sent) == kal_ok, "the other end sends one message");
+    t = take(q, 12, 5 * second, extra);
+    observe(kind::behaviour, t.found && t.result == 5 && same(buf, "whole", 5) && t.count == 0,
+            "the receive completes with the whole message");
+    observe(kind::behaviour, kal_event_recv(q, b, &m, 13) == kal_ok, "a second receive is submitted");
+    kal_close(kal_handle{kal::kind::conn, b.h});
+    t = take(q, 13, 5 * second, extra);
+    observe(kind::behaviour, t.found && t.result == -kal_err_closed, "releasing the connection completes its receive with kal_err_closed");
+    kal_close(kal_handle{kal::kind::conn, a.h});
+    observe(kind::behaviour, extra == 0, "no completion came that was not asked for");
+}
 #endif
 
 void ends(kal_event q) {
@@ -200,6 +231,7 @@ void run() {
     pipes(q);
 #ifdef MCPP_FEATURE_CONN
     connections(q);
+    messages(q);
 #else
     unobserved(kind::behaviour, "operations upon a connection", "openkal.conn was not selected");
 #endif

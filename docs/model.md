@@ -90,7 +90,7 @@ and a program's end; `kal_event_wait(q, out, n, timeout_ns)` hands back what com
 result the operation of the same name returns. `kal_event_post` wakes the waiting context from another;
 `kal_event_cancel` completes an outstanding operation with `kal_err_closed`. Until an operation completes its
 buffer is the implementation's and its handle is not released. What can be submitted is
-`kal_props(KAL_IFACE_EVENT)` (`KAL_EVENT_PROP_PIPE`, `_CONN`, `_FILE`, `_TERMINAL`, `_EXIT`); a source not
+`kal_props(KAL_IFACE_EVENT)` (`KAL_EVENT_PROP_PIPE`, `_CONN`, `_MESSAGE`, `_FILE`, `_TERMINAL`, `_EXIT`); a source not
 stated is read another way (clause 7.24).
 
 ## Memory one program hands another

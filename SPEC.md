@@ -1515,12 +1515,17 @@ waited for.
 4. Releasing the queue cancels what has not completed; it is not handed back,
    and the buffers are the caller's again when the release returns.
 5. Which resources an operation may be submitted upon is a property
-   (`KAL_EVENT_PROP_*`, clause 6.2); one not stated is `kal_err_not_supported`
-   at submission, and the program reads it another way.
+   (`KAL_EVENT_PROP_*`, clause 6.2): an end of `kal_process_pipe`, a
+   stream-shaped connection and its listener, a message-shaped one and its
+   listener, a file, a terminal, a started program's end. One not stated is
+   `kal_err_not_supported` at submission, and the program reads it another way;
+   so is a stream another program opened in a way the environment cannot
+   complete operations upon (a pipe opened synchronously, received or given as a
+   standard stream).
 
 The natural shapes: an I/O completion port (Windows), whose operations are the
-environment's own overlapped ones, and whose pipes this program opens
-overlapped at its end; epoll (Linux) and kqueue (macOS, FreeBSD), whose
+environment's own overlapped ones, whose pipes `kal_process_pipe` opens
+overlapped, and whose programs' ends are waits associated with the port; epoll (Linux) and kqueue (macOS, FreeBSD), whose
 readiness the implementation acts upon within `kal_event_wait` (clause 6.3). An
 environment that offers neither does not provide the interface. Clause 11,
 entry 74.

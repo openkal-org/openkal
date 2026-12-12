@@ -18,7 +18,8 @@
  * was ready --- nothing watches between two waits.
  *
  * WHAT CAN BE SUBMITTED IS A PROPERTY (kal_props(KAL_IFACE_EVENT)). An environment completes
- * operations upon some resources and not others --- one has no overlapped console --- and a
+ * operations upon some resources and not others --- one has no overlapped console, and its
+ * message pipes are opened synchronously --- and a
  * resource the implementation does not state is refused at submission with
  * kal_err_not_supported, so a caller that also runs where it is refused reads that source another
  * way (a context of its own) and the rest through the queue.
@@ -38,12 +39,19 @@
 #include "conn.h"
 #include "process.h"
 
-/* Positions in kal_props(KAL_IFACE_EVENT): the resources an operation may be submitted upon. */
-#define KAL_EVENT_PROP_PIPE     ((kal_uintptr)1u << 0)   /* an end of kal_process_pipe, a stream received */
-#define KAL_EVENT_PROP_CONN     ((kal_uintptr)1u << 1)   /* a connection (read, write, recv) and a listener (accept) */
+/* Positions in kal_props(KAL_IFACE_EVENT): the resources an operation may be submitted upon.
+ *
+ * A pipe is an end kal_process_pipe made. A stream this program received, or was given as a
+ * standard stream, is the kind it is (a pipe, a file, a terminal); one the environment cannot
+ * complete operations upon as it was opened by another program is kal_err_not_supported at
+ * submission, as an unstated resource is. A connection's shape (openkal.conn) is two resources:
+ * a message is delivered whole, and an environment may complete one shape and not the other. */
+#define KAL_EVENT_PROP_PIPE     ((kal_uintptr)1u << 0)   /* an end of kal_process_pipe */
+#define KAL_EVENT_PROP_CONN     ((kal_uintptr)1u << 1)   /* a stream-shaped connection (read, write, recv) and its listener (accept) */
 #define KAL_EVENT_PROP_FILE     ((kal_uintptr)1u << 2)   /* a file's stream */
 #define KAL_EVENT_PROP_TERMINAL ((kal_uintptr)1u << 3)   /* a standard stream that is a terminal */
 #define KAL_EVENT_PROP_EXIT     ((kal_uintptr)1u << 4)   /* the end of a started program */
+#define KAL_EVENT_PROP_MESSAGE  ((kal_uintptr)1u << 5)   /* a message-shaped connection (recv) and its listener (accept) */
 
 /* kal_event_wait without a bound. */
 #define KAL_EVENT_FOREVER (~(kal_u64)0)

@@ -51,6 +51,7 @@ inline constexpr props conn    {KAL_EVENT_PROP_CONN};
 inline constexpr props file    {KAL_EVENT_PROP_FILE};
 inline constexpr props terminal{KAL_EVENT_PROP_TERMINAL};
 inline constexpr props exit    {KAL_EVENT_PROP_EXIT};
+inline constexpr props message {KAL_EVENT_PROP_MESSAGE};
 
 inline props properties() { return props{kal_props(KAL_IFACE_EVENT)}; }
 inline bool  has(props p) { return properties().has(p); }
