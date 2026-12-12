@@ -328,6 +328,24 @@ void run() {
                 "a name that begins with a separator is refused");
     }
 
+    // A FILE WITH NO NAME (0.27, clause 7.23): every implementation providing openkal.fs opens one.
+    // Its use is mapping, observed in openkal.map's section; here, that it opens and takes a length
+    // where no map is provided as well, and that a name given with it is invalid.
+    {
+        const auto flags = kal::fs::open::anonymous | kal::fs::open::read | kal::fs::open::write;
+        kal_file f{};
+        const int e = kal::fs::open_file(here(), nullptr, 0, flags, &f);
+        observe(kind::behaviour, e == kal_ok, "a file with no name is opened");
+        if (e == kal_ok) {
+            observe(kind::behaviour, kal_fs_truncate(f, 4096) == kal_ok, "a file with no name is given a length");
+            kal::fs::close(f);
+        }
+        const char* named = "okc-conformance-anonymous";
+        kal_file g{};
+        observe(kind::behaviour, kal::fs::open_file(here(), named, length(named), flags, &g) == kal_err_invalid,
+                "a file with no name given a name is invalid");
+    }
+
     // Clause 7.12: the one reserved name. It is observed in both of the ways a
     // program uses it --- asking a question about the directory it holds, and
     // obtaining a second reference to it --- because an implementation may
