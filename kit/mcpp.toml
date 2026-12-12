@@ -105,4 +105,4 @@ mcpplibs.mtest = "0.8.5"
 mcpplibs.os = "0.4.14"
 
 [target.'cfg(os = "linux")'.dev-dependencies]
-openkal-linux = { version = "0.28.0" }
+openkal-linux = { version = "0.28.1" }
