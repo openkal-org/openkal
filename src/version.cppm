@@ -61,6 +61,7 @@ inline constexpr interfaces_set region   {KAL_IFACE_REGION};   // 0.20
 inline constexpr interfaces_set prof     {KAL_IFACE_PROF};     // 0.20
 inline constexpr interfaces_set debug    {KAL_IFACE_DEBUG};    // 0.20
 inline constexpr interfaces_set secret   {KAL_IFACE_SECRET};   // 0.26.2
+inline constexpr interfaces_set event    {KAL_IFACE_EVENT};    // 0.27.1
 }
 
 inline interfaces_set interfaces() {

@@ -189,6 +189,7 @@ struct kal_handle { kal_uintptr kind; kal_uintptr h; };
 #define KAL_KIND_DATAGRAM 9u   /* struct kal_datagram */
 #define KAL_KIND_STREAM_OWNED 10u  /* a struct kal_stream the caller owns: an end of kal_process_pipe, or a
                                       stream received on a connection */
+#define KAL_KIND_EVENT    11u  /* struct kal_event: a queue (openkal.event, version 0.27.1) */
 
 #ifdef __cplusplus
 }

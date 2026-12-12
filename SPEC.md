@@ -1,4 +1,4 @@
-# openkal Specification, version 0.27.0
+# openkal Specification, version 0.27.1
 
 ## 1. Scope
 
@@ -89,14 +89,14 @@ provides an interface in whole or not at all.
 | `openkal.prof` | what a program states about its own work to a measurement | optional | ✓ | ✓ | ✓ |
 | `openkal.debug` | the name of an address in a program's own code | optional | ✓ | ✓ | ✓ |
 | `openkal.secret` | a secret the environment keeps for the user the program runs as | optional | ✓ | ✓ | ✓ |
-| `openkal.event` | readiness of a set of resources | reserved | | | |
+| `openkal.event` | operations upon many sources, completed in one queue | optional | ✓ | ✓ | ✓ |
 
 Version 0.15 specifies the core and optional interfaces, version 0.18 adds
 `openkal.map` (clause 11, entry 40), and version 0.20 adds `openkal.region`,
 `openkal.prof` and `openkal.debug` (entries 44 and 45); versions 0.21 to 0.23 add no interface, and version 0.26.2 adds
 `openkal.secret` (entry 67), version 0.26.3 adds `openkal.channel` (entry 70), and version 0.27 replaces
-`openkal.net` and `openkal.channel` with `openkal.conn` (entry 72). The reserved row is not specified, and its
-name shall not be used for other purposes.
+`openkal.net` and `openkal.channel` with `openkal.conn` (entry 72), and version 0.27.1 adds `openkal.event` (entry 74), the row
+this table had reserved since version 0.8; no row is reserved now.
 
 The S, L and X columns state which boundaries an interface's declarations can
 cross. They are defined in clause 4.4 and are a statement about the shape of the
@@ -402,7 +402,7 @@ for one is not thereby marked for the other.
 
 The first four are decidable from `SURFACE.txt` and the declarations, and clause
 9 asserts them. **A new interface is designed against this rule before it is
-specified.** The reserved `openkal.event` is the first to which that applies.
+specified.** `openkal.event` (version 0.27.1) is the first interface designed against it.
 
 ## 5. Common definitions
 
@@ -671,6 +671,16 @@ implementation would have to maintain that set and a context of its own to watch
 it. That is a mechanism reconstructed rather than a facility conveyed, which
 clause 7.1 excludes. `openkal.timeout` asks the same environment only for what it
 already does at the point of the call.
+
+**A queue of completions** (version 0.27.1, clause 7.24) is not that arrangement. What a
+caller submits to it is the operation it would have performed --- a read into its own buffer,
+an accept, the wait for a program's end --- and what it hands back is that the operation is
+done. Where the environment completes operations itself, the queue is its completion port;
+where it reports readiness, the implementation performs the submitted operation inside the
+caller's own wait, in the caller's context, which is the call the caller would have made once
+the source was ready. Nothing watches between two waits, and no context of the
+implementation's own exists, so clause 7.1 is met where the readiness notification above did
+not meet it.
 
 **A space as a handle.** An earlier form of `openkal.space` separated the copying
 of an address space from the starting of a context in it, so that a caller held a
@@ -1478,6 +1488,42 @@ removed as soon as it is made (macOS); a temporary file the environment removes
 with its last handle, opened sharing nothing so that no other program opens it
 by its name (Windows, where a section the paging file backs needs its length
 when it is made, before a length is given). Clause 11, entry 72.
+
+### 7.24 Many sources in one wait
+
+An implementation providing `openkal.event` (version 0.27.1) keeps a **queue**
+(`struct kal_event`, `KAL_KIND_EVENT`) upon which a program submits operations ---
+a read or a write of a stream (`kal_event_read`, `kal_event_write`), a receive
+upon a connection (`kal_event_recv`), an accept at a listener
+(`kal_event_accept`), the wait for a started program's end (`kal_event_exit`) ---
+each with a tag of the program's choosing, and from which one context takes them
+back as they complete (`kal_event_wait`). Each is the operation of the same name
+elsewhere, with the same result: a read completes when something was read or the
+stream ended, an accept with the connection, an exit when the program has been
+waited for.
+
+1. A submitted operation completes exactly once: done, failed, or cancelled
+   (`kal_event_cancel`, completing with `kal_err_closed`). Until it completes,
+   its buffer and its message are the implementation's. Releasing the handle it
+   is upon cancels it, and its completion is still handed back: the buffer is
+   the caller's again only then, as an environment's own port has it.
+2. A resource has at most one operation outstanding in each direction; a second
+   is `kal_err_again`.
+3. One context waits upon a queue at a time (a second is `kal_err_again`);
+   `kal_event_post` completes a tag with no operation from any context, which is
+   how one context wakes another.
+4. Releasing the queue cancels what has not completed; it is not handed back,
+   and the buffers are the caller's again when the release returns.
+5. Which resources an operation may be submitted upon is a property
+   (`KAL_EVENT_PROP_*`, clause 6.2); one not stated is `kal_err_not_supported`
+   at submission, and the program reads it another way.
+
+The natural shapes: an I/O completion port (Windows), whose operations are the
+environment's own overlapped ones, and whose pipes this program opens
+overlapped at its end; epoll (Linux) and kqueue (macOS, FreeBSD), whose
+readiness the implementation acts upon within `kal_event_wait` (clause 6.3). An
+environment that offers neither does not provide the interface. Clause 11,
+entry 74.
 
 ## 8. Evolution
 
@@ -2765,6 +2811,20 @@ The following are recorded so that they are not mistaken for oversights.
     name, no position, nothing in the C application binary interface. A named
     set of interfaces (a profile) was considered with it and not adopted, for
     clause 3.3's reason.
+
+74. **Many sources in one wait.** **Specified in 0.27.1**, clause 7.24, as an
+    optional interface (clause 8). A context that answered whichever of several
+    sources came first --- a peer's bytes, a connection, a child's end, another
+    context's word --- needed a context per source, which nothing could wake but
+    what it read, or the descriptors beneath the handles, which clause 7.2 does
+    not give. `openkal.event` is the row reserved since 0.8, specified as a queue
+    of completions rather than of readiness (clause 6.3): a caller submits the
+    operation it would have made, with its own buffer, and takes back each as it
+    completes. Measured where it was first needed: a bridge between a compositor
+    and a window that ran five kinds of reading context, and a listener polled
+    every 200 milliseconds so that it could be stopped. Interface position 21; a
+    deadline common to every waiting operation, which would change existing
+    operations, is left to a minor version.
 
 ## 12. Images
 

@@ -85,6 +85,9 @@ void run() {
 #ifdef MCPP_FEATURE_SECRET
     if (!kal::provides(kal::iface::secret)) agrees = false;
 #endif
+#ifdef MCPP_FEATURE_EVENT
+    if (!kal::provides(kal::iface::event)) agrees = false;
+#endif
     observe(kind::behaviour, agrees,
             "every interface this suite linked against is reported as present");
 
@@ -133,6 +136,7 @@ void run() {
                 {"openkal.timeout", kal::iface::timeout.bits}, {"openkal.map", kal::iface::map.bits},
                 {"openkal.region", kal::iface::region.bits},   {"openkal.prof", kal::iface::prof.bits},
                 {"openkal.debug", kal::iface::debug.bits},     {"openkal.secret", kal::iface::secret.bits},
+                {"openkal.event", kal::iface::event.bits},
             };
             kal_u64 stated = 0;
             bool known = true;

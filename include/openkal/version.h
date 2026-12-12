@@ -43,7 +43,7 @@
  * consumer actually asks for was checked by nobody. */
 #define KAL_VERSION_MAJOR 0u
 #define KAL_VERSION_MINOR 27u
-#define KAL_VERSION_PATCH 0u
+#define KAL_VERSION_PATCH 1u
 
 #define KAL_VERSION_MAKE(major, minor, patch)             \
     (((kal_u64)(major) << 32) | ((kal_u64)(minor) << 16) | \
@@ -84,6 +84,7 @@
 #define KAL_IFACE_DEBUG    ((kal_u64)1u << 18)   /* version 0.20 */
 #define KAL_IFACE_SECRET   ((kal_u64)1u << 19)   /* version 0.26.2 */
 /* Position 20 (openkal.channel, 0.26.3 to 0.26.4) is not assigned from 0.27: a channel is a connection. */
+#define KAL_IFACE_EVENT    ((kal_u64)1u << 21)   /* version 0.27.1 */
 
 #ifdef __cplusplus
 extern "C" {

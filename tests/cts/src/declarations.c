@@ -32,6 +32,16 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_abort);
     (void)sizeof(&kal_alloc);
     (void)sizeof(&kal_close);
+    (void)sizeof(&kal_conn_accept);
+    (void)sizeof(&kal_conn_adopt);
+    (void)sizeof(&kal_conn_endpoint);
+    (void)sizeof(&kal_conn_limits);
+    (void)sizeof(&kal_conn_listen);
+    (void)sizeof(&kal_conn_open);
+    (void)sizeof(&kal_conn_pair);
+    (void)sizeof(&kal_conn_recv);
+    (void)sizeof(&kal_conn_send);
+    (void)sizeof(&kal_conn_shutdown);
     (void)sizeof(&kal_datagram_local);
     (void)sizeof(&kal_datagram_open);
     (void)sizeof(&kal_datagram_recv_from);
@@ -46,6 +56,15 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_env_var);
     (void)sizeof(&kal_env_var_at);
     (void)sizeof(&kal_env_var_count);
+    (void)sizeof(&kal_event_accept);
+    (void)sizeof(&kal_event_cancel);
+    (void)sizeof(&kal_event_exit);
+    (void)sizeof(&kal_event_open);
+    (void)sizeof(&kal_event_post);
+    (void)sizeof(&kal_event_read);
+    (void)sizeof(&kal_event_recv);
+    (void)sizeof(&kal_event_wait);
+    (void)sizeof(&kal_event_write);
     (void)sizeof(&kal_exec_alloc);
     (void)sizeof(&kal_exec_alloc_at);
     (void)sizeof(&kal_exec_free);
@@ -87,16 +106,6 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_fs_unlock);
     (void)sizeof(&kal_fs_write_at);
     (void)sizeof(&kal_interfaces);
-    (void)sizeof(&kal_conn_accept);
-    (void)sizeof(&kal_conn_adopt);
-    (void)sizeof(&kal_conn_open);
-    (void)sizeof(&kal_conn_endpoint);
-    (void)sizeof(&kal_conn_limits);
-    (void)sizeof(&kal_conn_listen);
-    (void)sizeof(&kal_conn_pair);
-    (void)sizeof(&kal_conn_recv);
-    (void)sizeof(&kal_conn_send);
-    (void)sizeof(&kal_conn_shutdown);
     (void)sizeof(&kal_map_file);
     (void)sizeof(&kal_map_release);
     (void)sizeof(&kal_map_sync);
@@ -185,6 +194,16 @@ void okc_declarations_c(void)
 #pragma weak kal_abort
 #pragma weak kal_alloc
 #pragma weak kal_close
+#pragma weak kal_conn_accept
+#pragma weak kal_conn_adopt
+#pragma weak kal_conn_endpoint
+#pragma weak kal_conn_limits
+#pragma weak kal_conn_listen
+#pragma weak kal_conn_open
+#pragma weak kal_conn_pair
+#pragma weak kal_conn_recv
+#pragma weak kal_conn_send
+#pragma weak kal_conn_shutdown
 #pragma weak kal_datagram_local
 #pragma weak kal_datagram_open
 #pragma weak kal_datagram_recv_from
@@ -199,6 +218,15 @@ void okc_declarations_c(void)
 #pragma weak kal_env_var
 #pragma weak kal_env_var_at
 #pragma weak kal_env_var_count
+#pragma weak kal_event_accept
+#pragma weak kal_event_cancel
+#pragma weak kal_event_exit
+#pragma weak kal_event_open
+#pragma weak kal_event_post
+#pragma weak kal_event_read
+#pragma weak kal_event_recv
+#pragma weak kal_event_wait
+#pragma weak kal_event_write
 #pragma weak kal_exec_alloc
 #pragma weak kal_exec_alloc_at
 #pragma weak kal_exec_free
@@ -240,16 +268,6 @@ void okc_declarations_c(void)
 #pragma weak kal_fs_unlock
 #pragma weak kal_fs_write_at
 #pragma weak kal_interfaces
-#pragma weak kal_conn_accept
-#pragma weak kal_conn_adopt
-#pragma weak kal_conn_open
-#pragma weak kal_conn_endpoint
-#pragma weak kal_conn_limits
-#pragma weak kal_conn_listen
-#pragma weak kal_conn_pair
-#pragma weak kal_conn_recv
-#pragma weak kal_conn_send
-#pragma weak kal_conn_shutdown
 #pragma weak kal_map_file
 #pragma weak kal_map_release
 #pragma weak kal_map_sync
@@ -338,6 +356,16 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_abort != 0;
     n += (const void*)&kal_alloc != 0;
     n += (const void*)&kal_close != 0;
+    n += (const void*)&kal_conn_accept != 0;
+    n += (const void*)&kal_conn_adopt != 0;
+    n += (const void*)&kal_conn_endpoint != 0;
+    n += (const void*)&kal_conn_limits != 0;
+    n += (const void*)&kal_conn_listen != 0;
+    n += (const void*)&kal_conn_open != 0;
+    n += (const void*)&kal_conn_pair != 0;
+    n += (const void*)&kal_conn_recv != 0;
+    n += (const void*)&kal_conn_send != 0;
+    n += (const void*)&kal_conn_shutdown != 0;
     n += (const void*)&kal_datagram_local != 0;
     n += (const void*)&kal_datagram_open != 0;
     n += (const void*)&kal_datagram_recv_from != 0;
@@ -352,6 +380,15 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_env_var != 0;
     n += (const void*)&kal_env_var_at != 0;
     n += (const void*)&kal_env_var_count != 0;
+    n += (const void*)&kal_event_accept != 0;
+    n += (const void*)&kal_event_cancel != 0;
+    n += (const void*)&kal_event_exit != 0;
+    n += (const void*)&kal_event_open != 0;
+    n += (const void*)&kal_event_post != 0;
+    n += (const void*)&kal_event_read != 0;
+    n += (const void*)&kal_event_recv != 0;
+    n += (const void*)&kal_event_wait != 0;
+    n += (const void*)&kal_event_write != 0;
     n += (const void*)&kal_exec_alloc != 0;
     n += (const void*)&kal_exec_alloc_at != 0;
     n += (const void*)&kal_exec_free != 0;
@@ -393,16 +430,6 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_fs_unlock != 0;
     n += (const void*)&kal_fs_write_at != 0;
     n += (const void*)&kal_interfaces != 0;
-    n += (const void*)&kal_conn_accept != 0;
-    n += (const void*)&kal_conn_adopt != 0;
-    n += (const void*)&kal_conn_open != 0;
-    n += (const void*)&kal_conn_endpoint != 0;
-    n += (const void*)&kal_conn_limits != 0;
-    n += (const void*)&kal_conn_listen != 0;
-    n += (const void*)&kal_conn_pair != 0;
-    n += (const void*)&kal_conn_recv != 0;
-    n += (const void*)&kal_conn_send != 0;
-    n += (const void*)&kal_conn_shutdown != 0;
     n += (const void*)&kal_map_file != 0;
     n += (const void*)&kal_map_release != 0;
     n += (const void*)&kal_map_sync != 0;

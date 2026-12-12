@@ -183,3 +183,13 @@ kal_secret_get
 kal_secret_open
 kal_secret_put
 kal_secret_remove
+# openkal.event
+kal_event_accept
+kal_event_cancel
+kal_event_exit
+kal_event_open
+kal_event_post
+kal_event_read
+kal_event_recv
+kal_event_wait
+kal_event_write
