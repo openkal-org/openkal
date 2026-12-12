@@ -2,6 +2,7 @@ module okc.version;
 
 import openkal.types;
 import openkal.version;
+import openkal.buildinfo;
 import openkal.env;
 import okc.report;
 import okc.spec;
@@ -86,6 +87,25 @@ void run() {
 #endif
     observe(kind::behaviour, agrees,
             "every interface this suite linked against is reported as present");
+
+    // WHAT THE BUILD STATED (0.27, clause 6.8). openkal.buildinfo is written for
+    // this program's build from the implementation the build resolved; where it
+    // states the interfaces they are the manifest's, so they are the set
+    // kal_interfaces() answers (the agreement below). A build that states nothing
+    // (a build tool that tells the package nothing, an image) is not compared.
+    observe(kind::behaviour, kal::buildinfo::version == kal::header_version,
+            "openkal.buildinfo states the version of these declarations");
+    if (kal::buildinfo::interfaces_stated) {
+        observe(kind::behaviour, kal::buildinfo::interfaces.bits == present,
+                "the interfaces openkal.buildinfo states are the ones kal_interfaces answers");
+        observe(kind::behaviour, kal::buildinfo::implementation[0] != 0,
+                "openkal.buildinfo names the implementation whose interfaces it states");
+    } else {
+        unobserved(kind::behaviour, "the interfaces openkal.buildinfo states are the ones kal_interfaces answers",
+                   "the build states no interfaces (mcpp before 2026.12.13.1, or an image)");
+        observe(kind::behaviour, !kal::buildinfo::provides(kal::iface::abort_),
+                "openkal.buildinfo provides nothing where it states nothing");
+    }
 
     // THE IMPLEMENTATION'S MANIFEST, kal_interfaces() AND ITS EXPORTED NAMES
     // STATE ONE SET (0.25). A build system checks a program's requirements

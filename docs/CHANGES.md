@@ -15,6 +15,10 @@ a connection is `KAL_KIND_STREAM_OWNED`. 43 names are removed and 14 added (175 
 [`model.md`](model.md), [`migration/0.27.md`](migration/0.27.md) and the design
 `.agents/docs/2026-12-13-openkal-0.27-convergence-design.md`.
 
+What a program was built against (entry 73, clause 6.8): `openkal.buildinfo`, generated for each build ---
+the specification's version, the implementation's package, the interfaces it states, the target --- as
+constants; not an interface and not part of the C ABI. openkal-kit is 0.4.0 (`openkal.kit.queue`).
+
 ## Version 0.26.4
 A mode position of the stream a program writes, `KAL_TERM_PASS_OUTPUT`: set, what is
 written reaches the display as it was written --- a line feed is not made a carriage

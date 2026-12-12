@@ -6,6 +6,10 @@ description = "openkal: a portable kernel ABI specification. This package carrie
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
 repo        = "https://github.com/openkal-org/openkal"
+# openkal.buildinfo (build.mcpp, clause 6.8) states the implementation a build resolved; the
+# build program is told of the layer without requiring it (mcpp 2026.12.13.1; an earlier engine
+# tells nothing, and the module says nothing is stated).
+observes    = ["mcpp:kernel-abi"]
 
 # This package declares and does not define. Every function declared here is
 # supplied by an implementation package, which is selected as a conditional

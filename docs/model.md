@@ -93,6 +93,7 @@ reading and writing it fail, and its length is given once (clause 7.23).
 | --- | --- | --- |
 | may this program be built against this implementation? | the package's `provides-interfaces` | dependency resolution |
 | is an interface provided? | an undefined symbol; `kal_interfaces()` | link time; run time |
+| which implementation, with which interfaces, was this program built over? | `kal::buildinfo` (`openkal.buildinfo`, clause 6.8); "not stated" where the build holds none | build |
 | how does a provided interface behave? | `kal_props(KAL_IFACE_X)` | run |
 | how does this resource behave? | `kal_stream_props`, `kal_terminal_props`, `kal_fs_props` | run |
 

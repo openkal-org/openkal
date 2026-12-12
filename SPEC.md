@@ -804,6 +804,44 @@ generation, incrementing the generation upon release. The specification requires
 the property and not the construction; this one achieves it without a lookup
 table, and therefore without the compatibility layer clause 7.1 excludes.
 
+### 6.8 What a program was built against
+
+Clause 6.2 tabulates three times at which a consumer learns what varies, and the
+first of them, dependency resolution, leaves nothing a program can read: the
+package that resolved its implementation knows which one, and the program does not.
+**`openkal.buildinfo`** (version 0.27) is that answer as constants. It is a module of
+this package, generated for each build from what the build resolved, and it is
+not an interface: it names no `kal_*` operation, has no position in
+`kal_interfaces`, and is not part of the C application binary interface (clause
+10). A C++ program imports it; `kal::buildinfo` holds
+
+| constant | value |
+| --- | --- |
+| `version` | the version of the specification the program was compiled against (`KAL_VERSION`) |
+| `implementation` | the package of the implementation the build resolved, `<name>@<version>`; empty when none is in the build |
+| `interfaces_stated` | whether that implementation states its interfaces (its package's `provides-interfaces`) |
+| `interfaces` | those interfaces, an `interfaces_set`; empty when not stated |
+| `provides(set)` | whether every interface of `set` is stated --- false when nothing is stated |
+| `target` | the target the program was built for |
+
+**Not stated is not none.** Where the build holds no implementation --- a library
+built from the specification alone, an ok image, whose implementation is the
+runner's (clause 12) --- or the implementation states no list, the constants say
+so and nothing else, and `provides` answers false. The run-time answer is
+`kal_interfaces` (clause 3.2), which every implementation gives. Where both are
+known, every interface stated is one `kal_interfaces` answers; a program may
+select code with `if constexpr (kal::buildinfo::provides(...))` and, where nothing
+is stated, asks at run time instead.
+
+The values are the build's, never a person's: they are written from what the build
+tool resolved (mcpp's `observes`, which tells the package's build program of the
+kernel-abi layer without requiring one, so the specification is still built alone).
+A tool that tells nothing leaves `implementation` empty and `interfaces_stated` false.
+
+**No named set of interfaces is added.** A profile such as `hosted` would be a
+class of environment, which clause 3.3 withdrew; a program states the interfaces
+it requires, and the build states the ones it has.
+
 ## 7. Requirements upon implementations
 
 ### 7.1 Naturalness
@@ -2714,6 +2752,19 @@ The following are recorded so that they are not mistaken for oversights.
     replacement's for that kind. The names this version replaced, and what
     replaced each, are `docs/migration/0.27.toml`; this text uses 0.27's names
     throughout, in the records of earlier versions as well.
+
+73. **What a program was built against.** **Specified in 0.27**, clause 6.8.
+    A program learned the implementation it was built over only by asking it at
+    run time, although the build had resolved it before compiling a line: the
+    package's `provides-interfaces` was read by the build tool and by no
+    program. `openkal.buildinfo` states it as constants generated for each
+    build --- the specification's version, the implementation's package, the
+    interfaces it states, the target --- so a program selects code with
+    `if constexpr` where the build knows, and asks `kal_interfaces` where it
+    does not. It is a module of this package and not an interface: no `kal_*`
+    name, no position, nothing in the C application binary interface. A named
+    set of interfaces (a profile) was considered with it and not adopted, for
+    clause 3.3's reason.
 
 ## 12. Images
 
