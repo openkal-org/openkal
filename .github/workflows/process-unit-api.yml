@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: mcpplibs/${{ matrix.implementation }}
+          repository: openkal-org/${{ matrix.implementation }}
           ref: ${{ matrix.revision }}
           path: backend
       - uses: ilammy/msvc-dev-cmd@v1
