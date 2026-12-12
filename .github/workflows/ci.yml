@@ -40,7 +40,7 @@ env:
   # exists for reproducibility rather than because an older mcpp is known to
   # fail.
   MCPP_VERSION: 2026.12.13.1
-  XLINGS_VERSION: v2026.10.26.1
+  XLINGS_VERSION: v2026.12.5.3
   # The mtest engine the conformance suite reports to (tools/run-conformance.sh
   # with MTEST set): an xlings package, else the release bundle with this hash.
   MTEST_VERSION: 0.8.5
