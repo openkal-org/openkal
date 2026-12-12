@@ -1,30 +1,28 @@
 // openkal.buildinfo (clause 6.8): what this build of a program was built against, as constants.
 //
-// The module is written at every configuration from what mcpp hands the build program, never from
-// a file a person edits, so it cannot disagree with the build it describes:
+// The module is written at every configuration from what the engine tells the build program
+// (`import mcpp;'), never from a file a person edits, so it cannot disagree with the build it
+// describes:
 //
-//   MCPP_KERNEL_ABI             the implementation the layer `mcpp:kernel-abi' resolved to for the
-//                               target (`openkal' when an implementation of this specification
-//                               provides it). Anything else, or empty, and nothing below is stated.
-//   MCPP_KERNEL_ABI_PROVIDER    that implementation's package, `<name>@<version>'.
-//   MCPP_KERNEL_ABI_INTERFACES  its `provides-interfaces', joined by `;'.
-//   MCPP_TARGET                 the target the build is for.
+//   mcpp::kernel_abi()             the implementation the layer `mcpp:kernel-abi' resolved to for
+//                                  the target (`openkal' when an implementation of this
+//                                  specification provides it). Anything else, or empty, and nothing
+//                                  below is stated.
+//   mcpp::kernel_abi_provider()    that implementation's package, `<name>@<version>'.
+//   mcpp::kernel_abi_interfaces()  its `provides-interfaces', joined by `;'.
+//   mcpp::target()                 the target the build is for.
 //
-// This package observes the layer (`observes`, mcpp 2026.12.13.1) and does not require it: a program names the specification and whoever builds
-// it names the implementation, and a library is built from the specification alone. Where no
+// This package observes the layer (`observes', mcpp 2026.12.13.1) and does not require it: a
+// program names the specification and whoever builds it names the implementation, and a library
+// is built from the specification alone. Where no
 // implementation of openkal is in the build --- that library, an ok image (its implementation is the
 // runner's), an engine that hands none of the above --- the module says so: `implementation' is
 // empty and `interfaces_stated' false.
 //
 // The version of the specification is not written here: it is the header's (`KAL_VERSION'), and
 // the module re-exports it.
-#include <cstdio>
-#include <cstdlib>
-#include <filesystem>
-#include <fstream>
-#include <set>
-#include <string>
-#include <vector>
+import mcpp;
+import std;
 
 namespace {
 
@@ -69,18 +67,18 @@ std::string literal(const std::string& s) {
 }  // namespace
 
 int main() {
-    const char* out_dir = std::getenv("MCPP_OUT_DIR");
-    if (!out_dir) {
-        std::puts("mcpp:warning=MCPP_OUT_DIR is not set; openkal.buildinfo is not generated");
+    const char* out_dir = mcpp::out_dir();
+    if (!*out_dir) {
+        mcpp::warning("the engine names no output directory; openkal.buildinfo is not generated");
         return 0;
     }
+    // What is read below, so that a change of any of it writes the module again.
     for (const char* v : {"MCPP_KERNEL_ABI", "MCPP_KERNEL_ABI_PROVIDER", "MCPP_KERNEL_ABI_INTERFACES", "MCPP_TARGET"})
-        std::printf("mcpp:rerun-if-env-changed=%s\n", v);
+        mcpp::rerun_if_env_changed(v);
 
-    auto env = [](const char* name) { const char* v = std::getenv(name); return std::string(v ? v : ""); };
-    const bool ours = env("MCPP_KERNEL_ABI") == "openkal";
-    const std::string provider = ours ? env("MCPP_KERNEL_ABI_PROVIDER") : std::string();
-    const std::string list = ours ? env("MCPP_KERNEL_ABI_INTERFACES") : std::string();
+    const bool ours = std::string_view(mcpp::kernel_abi()) == "openkal";
+    const std::string provider = ours ? mcpp::kernel_abi_provider() : "";
+    const std::string list = ours ? mcpp::kernel_abi_interfaces() : "";
     const bool stated = !list.empty();
     std::set<std::string> provided;
     if (stated)
@@ -94,11 +92,10 @@ int main() {
     }
     provided.erase("openkal.version");
     for (const auto& name : provided)
-        std::printf("mcpp:warning=the implementation states %s, which openkal %s does not define; "
-                    "openkal.buildinfo leaves it out\n", name.c_str(),
-                    std::getenv("MCPP_PKG_VERSION") ? std::getenv("MCPP_PKG_VERSION") : "");
+        mcpp::warning(std::format("the implementation states {}, which openkal {} does not define; "
+                                  "openkal.buildinfo leaves it out", name, mcpp::package_version()).c_str());
 
-    const std::string target = env("MCPP_TARGET");
+    const std::string target = mcpp::target();
     const auto path = std::filesystem::path(out_dir) / "buildinfo.cppm";
     {
         std::ofstream o(path);
@@ -131,6 +128,6 @@ int main() {
              "\n"
              "}  // namespace kal::buildinfo\n";
     }
-    std::printf("mcpp:generated=%s\n", path.string().c_str());
+    mcpp::generated(path.string().c_str());
     return 0;
 }

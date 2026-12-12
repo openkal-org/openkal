@@ -102,7 +102,7 @@ void run() {
                 "openkal.buildinfo names the implementation whose interfaces it states");
     } else {
         unobserved(kind::behaviour, "the interfaces openkal.buildinfo states are the ones kal_interfaces answers",
-                   "the build states no interfaces (mcpp before 2026.12.13.1, or an image)");
+                   "the build states no interfaces (a library built alone, or an image)");
         observe(kind::behaviour, !kal::buildinfo::provides(kal::iface::abort_),
                 "openkal.buildinfo provides nothing where it states nothing");
     }

@@ -7,8 +7,9 @@ license     = "Apache-2.0"
 authors     = ["mcpplibs"]
 repo        = "https://github.com/openkal-org/openkal"
 # openkal.buildinfo (build.mcpp, clause 6.8) states the implementation a build resolved; the
-# build program is told of the layer without requiring it (mcpp 2026.12.13.1; an earlier engine
-# tells nothing, and the module says nothing is stated).
+# build program is told of the layer without requiring it, through the engine's interface
+# (`import mcpp;': mcpp::kernel_abi(), mcpp::kernel_abi_provider()), from mcpp 2026.12.13.1.
+mcpp        = ">=2026.12.13.1"
 observes    = ["mcpp:kernel-abi"]
 
 # This package declares and does not define. Every function declared here is

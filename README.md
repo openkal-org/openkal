@@ -80,8 +80,9 @@ specification's version, the implementation the build resolved (`kal::buildinfo:
 `openkal-linux@0.28.0`), the interfaces it states and the target, as constants. It is not an
 interface and has no C form. A program selects code with `if constexpr
 (kal::buildinfo::provides(kal::iface::conn))` where the build states the interfaces, and asks
-`kal_interfaces()` where it does not (a library built alone, an ok image). mcpp 2026.12.13.1 tells the
-build program of the layer (`observes`); an earlier engine tells nothing and the module says so.
+`kal_interfaces()` where it does not (a library built alone, an ok image). The build program reads the
+layer through the engine's interface (`import mcpp;`, `observes`), so this package needs mcpp
+2026.12.13.1 or later.
 
 ## How a program uses openkal
 

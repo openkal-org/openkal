@@ -17,7 +17,9 @@ a connection is `KAL_KIND_STREAM_OWNED`. 43 names are removed and 14 added (175 
 
 What a program was built against (entry 73, clause 6.8): `openkal.buildinfo`, generated for each build ---
 the specification's version, the implementation's package, the interfaces it states, the target --- as
-constants; not an interface and not part of the C ABI. openkal-kit is 0.4.0 (`openkal.kit.queue`).
+constants; not an interface and not part of the C ABI. Its `build.mcpp` reads the build through the
+engine's interface (`import mcpp;`), so the package states `mcpp = ">=2026.12.13.1"`. openkal-kit is 0.4.0
+(`openkal.kit.queue`).
 
 The suite: a copy that would relay a preference (0.26.1) locates itself through `kal_env_image`; where the
 environment names no image, the two relayed cases are not observed rather than failed (openkal-svr4, and
