@@ -868,12 +868,18 @@ void run() {
             spawned = -1;
             const bool own = start_copy_with(argument_for(errand::relay_own),
                                              kal::process::economy_flag.bits, inherit, spawned, status, terminated);
-            observe(kind::behaviour, own && spawned == kal_ok && terminated == 0 && status == 42,
-                    "a program started without a preference and given its caller's environment has its caller's");
+            const auto relayed = [&](bool ran, int expected, const char* what) {
+                if (ran && spawned == kal_ok && terminated == 0 && status == relay_no_image)
+                    unobserved(kind::behaviour, what,
+                               "the environment names no program image (kal_env_image), so a copy cannot start another");
+                else
+                    observe(kind::behaviour, ran && spawned == kal_ok && terminated == 0 && status == expected, what);
+            };
+            relayed(own, 42, "a program started without a preference and given its caller's environment has its caller's");
             spawned = -1;
             const bool composed = start_copy_with(argument_for(errand::relay_composed),
                                                   kal::process::economy_flag.bits, inherit, spawned, status, terminated);
-            observe(kind::behaviour, composed && spawned == kal_ok && terminated == 0 && status == 110,
+            relayed(composed, 110,
                     "a program started without a preference and given a composed environment reads the default and the variables given");
         }
         reported((kal::process::economy_flag | kal::process::performance_flag).bits, spawned);

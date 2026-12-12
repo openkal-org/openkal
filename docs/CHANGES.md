@@ -19,6 +19,11 @@ What a program was built against (entry 73, clause 6.8): `openkal.buildinfo`, ge
 the specification's version, the implementation's package, the interfaces it states, the target --- as
 constants; not an interface and not part of the C ABI. openkal-kit is 0.4.0 (`openkal.kit.queue`).
 
+The suite: a copy that would relay a preference (0.26.1) locates itself through `kal_env_image`; where the
+environment names no image, the two relayed cases are not observed rather than failed (openkal-svr4, and
+openkal-posix where the image is not found). The file with no name is observed in the fs section where no
+map is provided.
+
 ## Version 0.26.4
 A mode position of the stream a program writes, `KAL_TERM_PASS_OUTPUT`: set, what is
 written reaches the display as it was written --- a line feed is not made a carriage

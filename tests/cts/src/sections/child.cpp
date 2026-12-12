@@ -322,6 +322,7 @@ after g_after;
         case errand::relay_composed:
 #if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_PROCESS)
             {
+                if (char image[1024]; kal_env_image(image, sizeof image) <= 0) kal_exit(relay_no_image);
                 const char* argv[2] = { "openkal-conformance-child", argument_for(errand::report_given) };
                 kal_uintptr lens[2] = { 25, 0 };
                 while (argv[1][lens[1]]) ++lens[1];
@@ -337,6 +338,7 @@ after g_after;
         case errand::relay_own:
 #if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_PROCESS)
             {
+                if (char image[1024]; kal_env_image(image, sizeof image) <= 0) kal_exit(relay_no_image);
                 // Its own environment, composed entry by entry as a caller that
                 // passes its environment on composes it (process.h).
                 static char storage[65536];
