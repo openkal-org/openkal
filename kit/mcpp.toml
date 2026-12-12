@@ -5,7 +5,7 @@ version     = "0.4.0"
 description = "Facilities composed from openkal's interfaces. Not part of the specification, and structurally incapable of being mistaken for it."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
-repo        = "https://github.com/mcpplibs/openkal"
+repo        = "https://github.com/openkal-org/openkal"
 
 # WHY THIS IS IN THE SPECIFICATION'S REPOSITORY AND IS NOT THE SPECIFICATION.
 #

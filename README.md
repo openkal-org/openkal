@@ -110,9 +110,9 @@ An implementation provides definitions and no modules: the interface belongs to 
 
 | | |
 | --- | --- |
-| [`openkal-linux`](https://github.com/mcpplibs/openkal-linux) | on the kernel's own system-call interface |
-| [`openkal-macos`](https://github.com/mcpplibs/openkal-macos) | on the kernel's own calls |
-| [`openkal-windows`](https://github.com/mcpplibs/openkal-windows) | on Win32 and the object manager, using no C runtime symbol |
+| [`openkal-linux`](https://github.com/openkal-org/openkal-linux) | on the kernel's own system-call interface |
+| [`openkal-macos`](https://github.com/openkal-org/openkal-macos) | on the kernel's own calls |
+| [`openkal-windows`](https://github.com/openkal-org/openkal-windows) | on Win32 and the object manager, using no C runtime symbol |
 
 Clause 4 states how the declarations are organised, clause 6 how an interface's absence is expressed,
 clause 7 what an implementation must satisfy.

@@ -5,7 +5,7 @@ version     = "0.27.0"
 description = "openkal: a portable kernel ABI specification. This package carries the normative declarations; implementations are separate packages."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
-repo        = "https://github.com/mcpplibs/openkal"
+repo        = "https://github.com/openkal-org/openkal"
 
 # This package declares and does not define. Every function declared here is
 # supplied by an implementation package, which is selected as a conditional
