@@ -14,7 +14,9 @@ stream-shaped connection, a message-shaped one, a file, a terminal, a program's 
 implementation written against 0.27.0 conforms to 0.27.1: it does not provide the interface.
 openkal-linux 0.28.1, openkal-macos 0.25.1, openkal-windows 0.24.1 and openkal-freebsd 0.3.1
 provide it; 0.27.0 and the implementations' releases of it are not published to the index on their
-own, the family being published once, at 0.27.1.
+own, the family being published once, at 0.27.1. A write submitted to a queue completes once, with
+the whole buffer or the condition that prevented it, as `kal_stream_write` does (clause 7.4); the
+conformance suite writes more than a pipe holds while a read in the same queue takes it apart.
 
 ## Version 0.27.0
 

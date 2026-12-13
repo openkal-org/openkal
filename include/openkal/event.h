@@ -94,8 +94,9 @@ int kal_event_open(struct kal_event* out);
  *   kal_err_again          a read is already submitted upon this stream */
 int kal_event_read(struct kal_event q, struct kal_stream s, void* buf, kal_uintptr len, kal_u64 tag);
 
-/* Writes up to `len' bytes of `buf' to `s', completing when some were written; the result says
- * how many, as kal_stream_write answers. kal_err_again: a write is already submitted upon it. */
+/* Writes the `len' bytes of `buf' to `s', completing once, as kal_stream_write answers: with `len'
+ * when the whole buffer was written, or with the condition that prevented it (clause 7.4).
+ * kal_err_again: a write is already submitted upon it. */
 int kal_event_write(struct kal_event q, struct kal_stream s, const void* buf, kal_uintptr len, kal_u64 tag);
 
 /* Receives upon a connection into `m', completing as kal_conn_recv returns: the bytes in the

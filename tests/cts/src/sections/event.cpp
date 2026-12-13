@@ -112,6 +112,44 @@ void pipes(kal_event q) {
     observe(kind::behaviour, extra == 0, "no completion came that was not asked for");
 }
 
+// A write larger than a pipe holds completes once, with the whole buffer, while a read upon the
+// other end in the same queue takes it apart (clauses 7.4 and 7.24: a write transfers the whole
+// buffer or reports what prevented it).
+void whole_writes(kal_event q) {
+    if (!kal::event::has(kal::event::pipe)) return;
+    kal_stream r{}, w{};
+    if (kal_process_pipe(&r, &w) != kal_ok) return;
+    constexpr kal_uintptr size = 256 * 1024;
+    static char out[size], in[size];
+    for (kal_uintptr i = 0; i < size; ++i) out[i] = static_cast<char>('a' + i % 23);
+    kal_uintptr have = 0;
+    observe(kind::behaviour, kal_event_write(q, w, out, size, 20) == kal_ok, "a write larger than a pipe holds is submitted");
+    observe(kind::behaviour, kal_event_read(q, r, in, size, 21) == kal_ok, "a read upon the other end is submitted");
+    bool written = false;
+    kal_intptr wrote = 0;
+    int writes = 0, others = 0;
+    for (int round = 0; round < 2000 && !(written && have == size); ++round) {
+        kal_completion c[4];
+        for (auto& x : c) x = kal::event::blank();
+        const kal_intptr n = kal_event_wait(q, c, 4, 5 * second);
+        if (n <= 0) break;
+        for (kal_intptr i = 0; i < n; ++i) {
+            if (c[i].tag == 20) { written = true; wrote = c[i].result; ++writes; }
+            else if (c[i].tag == 21) {
+                if (c[i].result <= 0) { round = 2000; break; }
+                have += static_cast<kal_uintptr>(c[i].result);
+                if (have < size && kal_event_read(q, r, in + have, size - have, 21) != kal_ok) round = 2000;
+            } else ++others;
+        }
+    }
+    observe(kind::behaviour, written && writes == 1 && wrote == static_cast<kal_intptr>(size),
+            "the write completes once, with the whole buffer");
+    observe(kind::behaviour, have == size && same(in, out, size), "the other end reads every byte, in order");
+    observe(kind::behaviour, others == 0, "no completion came that was not asked for");
+    kal::process::close_pipe(w);
+    kal::process::close_pipe(r);
+}
+
 #ifdef MCPP_FEATURE_CONN
 void connections(kal_event q) {
     if (!kal::event::has(kal::event::conn)) {
@@ -229,6 +267,7 @@ void run() {
     observe(kind::behaviour, kal_event_open(&q) == kal_ok, "a queue is opened");
     queue_itself(q);
     pipes(q);
+    whole_writes(q);
 #ifdef MCPP_FEATURE_CONN
     connections(q);
     messages(q);
