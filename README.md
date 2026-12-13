@@ -12,7 +12,7 @@ distributes them in, and the suite an implementation runs against itself.
 | [`include/`](include/), [`src/`](src/) | the declarations: C headers, and C++ modules over them |
 | [`tests/cts/`](tests/cts/) | the conformance suite |
 | [`docs/model.md`](docs/model.md) | **the model in one page**: resources, handles and kinds, the general operations, which transport for which need |
-| [`docs/`](docs/) | [changes](docs/CHANGES.md), [migration notes](docs/migration/), [what a consumer may assume](docs/consumers.md), [conformance](docs/conformance.md), [the kit](docs/kit.md) |
+| [`docs/`](docs/) | [changes](docs/CHANGES.md), [migration notes](docs/migration/), [what a consumer may assume](docs/consumers.md), [the declarations and a build's knowledge of them](docs/declarations.md), [conformance](docs/conformance.md), [the kit](docs/kit.md) |
 
 ## The interfaces
 
@@ -66,41 +66,22 @@ Only what means the same for every resource is merged (clause 3.4): a file is po
 connection is half-closed, a datagram has no connection, so files, connections and datagrams remain three
 interfaces; a pipe (`kal_process_pipe`), a pair of streams made to cross a start, is `openkal.process`'s.
 
-### Two forms, one statement
-
-The contract is a C ABI; its canonical consumer, a C library ported onto openkal, is a C translation
-unit. The header is the statement and includes nothing, so that a freestanding target can use it. Each
-module includes its header in the global module fragment and exports the names, adding what C++ can
-check: frozen layouts asserted, capability words as types that do not mix. `SURFACE.txt` is compared
-against both (`tools/check-declarations.sh`, and `tests/cts/src/declarations.c`).
-
-### What a program was built against
-
-`openkal.buildinfo` (clause 6.8) is generated for each build by this package's `build.mcpp`: the
-specification's version, the implementation the build resolved (`kal::buildinfo::implementation`,
-`openkal-linux@0.28.0`), the interfaces it states and the target, as constants. It is not an
-interface and has no C form. A program selects code with `if constexpr
-(kal::buildinfo::provides(kal::iface::conn))` where the build states the interfaces, and asks
-`kal_interfaces()` where it does not (a library built alone, an ok image). The build program reads the
-layer through the engine's interface (`import mcpp;`, `observes`), so this package needs mcpp
-2026.12.13.1 or later.
-
 ## How a program uses openkal
 
 A program depends on the contract and selects an implementation per target.
 
 ```toml
 [dependencies]
-openkal = "0.27.1"
+openkal = "^0.27.1"
 
 [target.'cfg(os = "linux")'.dependencies]
-openkal-linux = "0.28.0"
+openkal-linux = "^0.28.1"
 
 [target.'cfg(os = "macos")'.dependencies]
-openkal-macos = "0.25.0"
+openkal-macos = "^0.25.1"
 
 [target.'cfg(windows)'.dependencies]
-openkal-windows = "0.24.0"
+openkal-windows = "^0.24.1"
 ```
 
 ```cpp
@@ -123,8 +104,16 @@ An implementation provides definitions and no modules: the interface belongs to 
 | | |
 | --- | --- |
 | [`openkal-linux`](https://github.com/openkal-org/openkal-linux) | on the kernel's own system-call interface |
-| [`openkal-macos`](https://github.com/openkal-org/openkal-macos) | on the kernel's own calls |
+| [`openkal-macos`](https://github.com/openkal-org/openkal-macos), [`openkal-freebsd`](https://github.com/openkal-org/openkal-freebsd), [`openkal-svr4`](https://github.com/openkal-org/openkal-svr4) | on each kernel's own calls |
 | [`openkal-windows`](https://github.com/openkal-org/openkal-windows) | on Win32 and the object manager, using no C runtime symbol |
+| [`openkal-uefi`](https://github.com/openkal-org/openkal-uefi), [`openkal-opensbi`](https://github.com/openkal-org/openkal-opensbi), [`openkal-dos`](https://github.com/openkal-org/openkal-dos) | on firmware, and DOS through a DPMI host |
+| [`openkal-posix`](https://github.com/openkal-org/openkal-posix), [`openkal-emscripten`](https://github.com/openkal-org/openkal-emscripten) | above a C library |
+
+Above them, [openkal-musl](https://github.com/openkal-org/openkal-musl) is the C library,
+[openkal-llvm-runtime](https://github.com/openkal-org/openkal-llvm-runtime) the C++ runtime,
+[openkal-image](https://github.com/openkal-org/openkal-image) the image format's loader and tools, and
+[openkal-platform](https://github.com/openkal-org/openkal-platform) the version group and the
+`<arch>-openkal` targets.
 
 Clause 4 states how the declarations are organised, clause 6 how an interface's absence is expressed,
 clause 7 what an implementation must satisfy.
@@ -147,14 +136,6 @@ Each interface is versioned independently and a revision only adds (clause 8). A
 consumers -- 0.27, which converged the surface -- comes with a design, a migration note and a
 machine-readable table of what replaced what ([`docs/migration/`](docs/migration/)). The history is
 [`docs/CHANGES.md`](docs/CHANGES.md).
-
-## What is built, and by what
-
-| | Linux | macOS | Windows |
-| --- | --- | --- | --- |
-| gcc | ✓ | -- | ✓ (PE, GNU CRT) |
-| llvm | ✓ | ✓ | ✓ (MSVC ABI) |
-| msvc | -- | -- | ✓ |
 
 ## openkal-kit
 

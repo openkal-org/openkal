@@ -151,4 +151,4 @@ reports `occupied`, positively established `empty`, or `unknown`; a dead leader
 or a missing native name does not establish emptiness. Retirement closes
 admission and permits a helper to finish its bookkeeping after the unit's
 external members have ended. The caller requirements are stated in
-[SPEC clause 7.18](SPEC.md#718-observable-process-units) and `openkal/process.h`.
+[SPEC clause 7.18](../SPEC.md#718-observable-process-units) and `openkal/process.h`.

@@ -43,7 +43,7 @@ clause 6.2 tabulates, and the earliest at which the question can be answered —
 source that asks the same question with `#ifdef` asks it during preprocessing,
 which is earlier than any answer exists.
 
-**The behaviour.** [`tests/cts/`](tests/cts/) is a program an implementation
+**The behaviour.** [`tests/cts/`](../tests/cts/) is a program an implementation
 runs against itself — 193 observations across fifteen interfaces, in four kinds:
 behaviour, ABI, stability and cost.
 
