@@ -18,7 +18,7 @@ repo        = "https://github.com/openkal-org/openkal"
 # What it depends upon is therefore openkal and the language. The formatting in
 # okc.report is the price of that, and it is sixty lines.
 [dependencies]
-openkal = "0.27.0"
+openkal = "0.27.1"
 
 # The implementation under examination is not named here.
 #
@@ -98,6 +98,11 @@ secret   = ["env", "random"]
 # that named it would turn that permitted absence into a link failure. The
 # flags beside it are observed without the feature, since naming a bit links.
 foreground = ["process"]
+# MANY SOURCES IN ONE WAIT (version 0.27.1, clause 7.24). A patch addition (clause 8), so not in
+# `optional': an implementation of 0.27.0 does not define it. Its pipes are kal_process_pipe's and
+# the end it waits for is a started copy's (process); a connection is observed where `conn' is
+# selected too.
+event    = ["process"]
 
 # `hosted' AND `standard' WERE HERE AND ARE GONE, BECAUSE THE SPECIFICATION'S
 # OWN NAME FOR THAT SET IS GONE.

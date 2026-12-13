@@ -22,6 +22,7 @@ of it -- it is a **`struct kal_handle { kind, h }`**: the word with its **kind**
 | `KAL_KIND_PROCESS`, `KAL_KIND_JOB` | a started program and a unit (`openkal.process`) | owned | `kal_close` |
 | `KAL_KIND_SECRET` | the store of secrets (`openkal.secret`) | owned | `kal_close` |
 | `KAL_KIND_DATAGRAM` | a datagram endpoint (`openkal.datagram`) | owned | `kal_close` |
+| `KAL_KIND_EVENT` | a queue of operations (`openkal.event`, 0.27.1) | owned | `kal_close` |
 
 In C++, each interface's module releases its own type (`kal::fs::close(f)`, `kal::conn::close(c)`,
 `kal::process::close(p)`, `kal::process::close_pipe(s)`), and `kal::kind::*` names the kinds.
@@ -74,11 +75,23 @@ end in `kal_spawn_streams`; the started program calls `kal_conn_adopt`).
 | read or write a stream-shaped connection | `kal_stream_read(kal_stream_of(h), ...)`, or `kal_conn_send` / `kal_conn_recv` |
 | bound a wait | `openkal.timeout` on the stream, `kal_timeout_accept` on a listener |
 | end one direction | `kal_conn_shutdown` (where `KAL_CONN_PROP_HALFCLOSE`) |
+| wait for several at once | `openkal.event`: submit `kal_event_read`, `kal_event_recv`, `kal_event_accept`, `kal_event_exit` on a queue, take them back with `kal_event_wait` |
 
 A message carries streams, directories, files and message-shaped connections (a stream-shaped connection travels as
 its stream, taken back with `kal_conn_adopt`). A handle carried keeps its kind on a message connection, except a
 stream, which arrives as `KAL_KIND_STREAM_OWNED` (the receiver owns it). On a stream with handles the environment conveys no kind,
 so a handle arrives as `KAL_KIND_FILE`. Every handle received is the receiver's to release.
+
+## Waiting for several sources
+
+A **queue** (`openkal.event`, 0.27.1) takes operations, not handles: `kal_event_read(q, s, buf, len, tag)` reads
+into the caller's buffer, `kal_event_accept`, `kal_event_recv`, `kal_event_exit` wait for a connection, a message
+and a program's end; `kal_event_wait(q, out, n, timeout_ns)` hands back what completed, each with its tag and the
+result the operation of the same name returns. `kal_event_post` wakes the waiting context from another;
+`kal_event_cancel` completes an outstanding operation with `kal_err_closed`. Until an operation completes its
+buffer is the implementation's and its handle is not released. What can be submitted is
+`kal_props(KAL_IFACE_EVENT)` (`KAL_EVENT_PROP_PIPE`, `_CONN`, `_MESSAGE`, `_FILE`, `_TERMINAL`, `_EXIT`); a source not
+stated is read another way (clause 7.24).
 
 ## Memory one program hands another
 

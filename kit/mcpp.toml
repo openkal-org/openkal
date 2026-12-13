@@ -67,7 +67,7 @@ kind = "lib"
 # published packages, which is the only place this could be observed: no
 # continuous integration in this ecosystem resolves a published package,
 # because they all substitute working trees by design.
-openkal = "0.27.0"
+openkal = "0.27.1"
 
 # NO `include_dirs` HERE EITHER. It named `../include`, which reaches out of
 # this package into whatever happens to sit above it. With the specification
@@ -102,7 +102,7 @@ openkal = "0.27.0"
 [dev-dependencies]
 mcpplibs.mtest = "0.8.5"
 # mtest reaches mcpplibs.os: its converged 0.27 line until it is released.
-mcpplibs.os = "0.4.14"
+mcpplibs.os = { git = "https://github.com/mcpplibs/os.git", branch = "eco/converge" }   # "0.4.14" once released
 
 [target.'cfg(os = "linux")'.dev-dependencies]
-openkal-linux = { version = "0.28.0" }
+openkal-linux = { version = "0.28.1" }

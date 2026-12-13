@@ -3,6 +3,19 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.1
+
+`openkal.event`, an optional interface (entry 74, clause 7.24; a patch, clause 8): a queue upon
+which a program submits reads, writes, receives, accepts and the wait for a program's end, each
+with its tag, and from which one context takes them back as they complete. A completion queue,
+not a readiness one (clause 6.3 says why the difference matters). Nine names, `KAL_KIND_EVENT`,
+interface position 21, six properties naming the resources that may be submitted (a pipe, a
+stream-shaped connection, a message-shaped one, a file, a terminal, a program's end). An
+implementation written against 0.27.0 conforms to 0.27.1: it does not provide the interface.
+openkal-linux 0.28.1, openkal-macos 0.25.1, openkal-windows 0.24.1 and openkal-freebsd 0.3.1
+provide it; 0.27.0 and the implementations' releases of it are not published to the index on their
+own, the family being published once, at 0.27.1.
+
 ## Version 0.27.0
 
 The surface converges (entry 72): one release (`kal_close`, over `struct kal_handle` and its kind),

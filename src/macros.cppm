@@ -15,6 +15,7 @@ module;
 #include <openkal/datagram.h>
 #include <openkal/debug.h>
 #include <openkal/env.h>
+#include <openkal/event.h>
 #include <openkal/exec.h>
 #include <openkal/fs.h>
 #include <openkal/map.h>
@@ -50,6 +51,13 @@ inline constexpr kal_uintptr KAL_DGRAM_PROP_IPV6_M              = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_DIR_READ_ONLY_M                = (kal_uintptr)(KAL_DIR_READ_ONLY);
 inline constexpr kal_uintptr KAL_DIR_RECORDED_M                 = (kal_uintptr)(KAL_DIR_RECORDED);
 inline constexpr kal_uintptr KAL_DIR_UNCHANGING_M               = (kal_uintptr)(KAL_DIR_UNCHANGING);
+inline constexpr kal_uintptr KAL_EVENT_FOREVER_M                = (kal_uintptr)(KAL_EVENT_FOREVER);
+inline constexpr kal_uintptr KAL_EVENT_PROP_CONN_M              = (kal_uintptr)(KAL_EVENT_PROP_CONN);
+inline constexpr kal_uintptr KAL_EVENT_PROP_EXIT_M              = (kal_uintptr)(KAL_EVENT_PROP_EXIT);
+inline constexpr kal_uintptr KAL_EVENT_PROP_FILE_M              = (kal_uintptr)(KAL_EVENT_PROP_FILE);
+inline constexpr kal_uintptr KAL_EVENT_PROP_MESSAGE_M           = (kal_uintptr)(KAL_EVENT_PROP_MESSAGE);
+inline constexpr kal_uintptr KAL_EVENT_PROP_PIPE_M              = (kal_uintptr)(KAL_EVENT_PROP_PIPE);
+inline constexpr kal_uintptr KAL_EVENT_PROP_TERMINAL_M          = (kal_uintptr)(KAL_EVENT_PROP_TERMINAL);
 inline constexpr kal_uintptr KAL_EXEC_MAP_BTI_M                 = (kal_uintptr)(KAL_EXEC_MAP_BTI);
 inline constexpr kal_uintptr KAL_EXEC_MAP_EXECUTE_M             = (kal_uintptr)(KAL_EXEC_MAP_EXECUTE);
 inline constexpr kal_uintptr KAL_EXEC_MAP_PREFETCH_M            = (kal_uintptr)(KAL_EXEC_MAP_PREFETCH);
@@ -85,6 +93,7 @@ inline constexpr kal_uintptr KAL_IFACE_CONN_M                   = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_IFACE_DATAGRAM_M               = (kal_uintptr)(KAL_IFACE_DATAGRAM);
 inline constexpr kal_uintptr KAL_IFACE_DEBUG_M                  = (kal_uintptr)(KAL_IFACE_DEBUG);
 inline constexpr kal_uintptr KAL_IFACE_ENV_M                    = (kal_uintptr)(KAL_IFACE_ENV);
+inline constexpr kal_uintptr KAL_IFACE_EVENT_M                  = (kal_uintptr)(KAL_IFACE_EVENT);
 inline constexpr kal_uintptr KAL_IFACE_EXEC_M                   = (kal_uintptr)(KAL_IFACE_EXEC);
 inline constexpr kal_uintptr KAL_IFACE_FS_M                     = (kal_uintptr)(KAL_IFACE_FS);
 inline constexpr kal_uintptr KAL_IFACE_MAP_M                    = (kal_uintptr)(KAL_IFACE_MAP);
@@ -114,6 +123,7 @@ inline constexpr kal_uintptr KAL_JOB_UNKNOWN_M                  = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_KIND_CONN_M                    = (kal_uintptr)(KAL_KIND_CONN);
 inline constexpr kal_uintptr KAL_KIND_DATAGRAM_M                = (kal_uintptr)(KAL_KIND_DATAGRAM);
 inline constexpr kal_uintptr KAL_KIND_DIR_M                     = (kal_uintptr)(KAL_KIND_DIR);
+inline constexpr kal_uintptr KAL_KIND_EVENT_M                   = (kal_uintptr)(KAL_KIND_EVENT);
 inline constexpr kal_uintptr KAL_KIND_FILE_M                    = (kal_uintptr)(KAL_KIND_FILE);
 inline constexpr kal_uintptr KAL_KIND_JOB_M                     = (kal_uintptr)(KAL_KIND_JOB);
 inline constexpr kal_uintptr KAL_KIND_LISTENER_M                = (kal_uintptr)(KAL_KIND_LISTENER);

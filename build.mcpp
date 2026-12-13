@@ -37,6 +37,7 @@ constexpr known_interface kInterfaces[] = {
     {"openkal.datagram", "datagram"}, {"openkal.space", "space"},       {"openkal.timeout", "timeout"},
     {"openkal.map", "map"},           {"openkal.region", "region"},     {"openkal.prof", "prof"},
     {"openkal.debug", "debug"},       {"openkal.secret", "secret"},
+    {"openkal.event", "event"},
 };
 
 std::vector<std::string> split(const char* list) {
