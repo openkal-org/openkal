@@ -10,15 +10,14 @@ jobs:
     name: implemented unit API (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
-    # The implementations at the converged line of openkal 0.27 (their eco/converge commits; the
-    # released tags once they are released).
+    # The implementations at their releases of openkal 0.27.1.
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, implementation: openkal-linux, revision: 090ed1ab8d58bef95ca63fc438ffc32be3f4d9e4 }
-          - { os: macos-15, implementation: openkal-macos, revision: 26e0806cd5ec9d8b16831caf6252b00e936140bb }
-          - { os: windows-2025, implementation: openkal-windows, revision: 81616431401162273dd9238a63a1fd44cac6d898 }
+          - { os: ubuntu-24.04, implementation: openkal-linux, revision: 0.28.1 }
+          - { os: macos-15, implementation: openkal-macos, revision: 0.25.1 }
+          - { os: windows-2025, implementation: openkal-windows, revision: 0.24.1 }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
