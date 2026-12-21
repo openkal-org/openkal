@@ -510,6 +510,52 @@ void run() {
                 kal_process_job_limit(kal_job{}, kal::process::limit_memory, 1) == kal_err_not_supported,
                 "an unclaimed unit limit is refused rather than half provided");
     }
+
+    // A UNIT'S PROCESSOR TIME (0.27.2, clause 7.25): it grows while a member
+    // spins, and a processor limit ends the unit past it.
+    if (kal::process::has(kal::process::job) && kal::process::has(kal::process::job_cpu)) {
+#ifdef MCPP_FEATURE_TIME
+        kal_job unit{};
+        kal_process child{};
+        if (start_copy_in_unit(argument_for(errand::spin), unit, child)) {
+            int status = 0, terminated = 0;
+            // Some time for it to spend (this program waits outside the unit).
+            for (const kal_duration t = kal_time_monotonic(); kal_time_monotonic() - t < kal_duration{ 300'000'000 };) {}
+            kal_job_usage use{};
+            use.self_size = sizeof use;
+            const int e = kal_process_job_usage(unit, &use);
+            observe(kind::behaviour, e == kal_ok && use.cpu_ns >= kal_u64{ 100'000'000 },
+                    "a unit's processor time counts a member that spins");
+            const bool held = (kal::process::has(kal::process::job_limit_hard)
+                               || kal::process::has(kal::process::job_limit_supervised));
+            if (held) {
+                const kal_u64 limit = use.cpu_ns + kal_u64{ 300'000'000 };
+                const kal_duration t0 = kal_time_monotonic();
+                observe(kind::behaviour, kal_process_job_limit(unit, kal::process::limit_processor, limit) == kal_ok,
+                        "a processor limit is placed on a unit");
+                kal_process_wait(child, &status, &terminated);
+                claim("the program limited in processor time, its terminated", static_cast<kal_uintptr>(terminated));
+                observe(kind::behaviour, terminated == kal::process::terminated_limit && kal_time_monotonic() - t0 < kal_duration{ 10'000'000'000 },
+                        "a unit past its processor limit is ended, and its program reported as limited");
+            } else {
+                kal_process_terminate(child);
+                kal_process_wait(child, &status, &terminated);
+            }
+            kal::process::close(child);
+            kal::process::close(unit);
+        } else {
+            unobserved(kind::behaviour, "a copy is started in a unit",
+                       "a copy of this program could not be started");
+        }
+#else
+        unobserved(kind::behaviour, "a unit's processor time counts a member that spins",
+                   "the observation needs openkal.time");
+#endif
+    } else {
+        const int e = kal_process_job_limit(kal_job{}, kal::process::limit_processor, 1);
+        observe(kind::behaviour, e == kal_err_not_supported || e == kal_err_invalid,
+                "an unclaimed processor limit is refused rather than half provided");
+    }
 #endif
 
     if (performs(kind::abi)) {
@@ -532,7 +578,8 @@ void run() {
                                     | kal::process::confine | kal::process::job_observe
                                     | kal::process::runs_to_end
                                     | kal::process::foreground | kal::process::no_terminal
-                                    | kal::process::unit_held).bits;
+                                    | kal::process::unit_held
+                                    | kal::process::no_network | kal::process::job_cpu).bits;
         observe(kind::abi, sizeof(kal_preopen) == 3 * sizeof(kal_uintptr),
                 "a directory grant occupies three machine words");
         observe(kind::abi, sizeof(kal_spawn) == 6 * sizeof(kal_uintptr),
@@ -927,6 +974,33 @@ void run() {
         } else {
             unobserved(kind::behaviour, "a confined program granted read-only directories cannot create a file in them",
                        "the volume does not attenuate");
+        }
+    }
+
+    // OFF THE NETWORK (0.27.2, clause 7.25): refused where the environment
+    // cannot hold a program off it; where it can, a program held off it cannot
+    // listen at the loopback, and one not held can.
+    {
+        const kal_spawn_streams inherit{ {0}, {0}, {0} };
+        int spawned = -1, status = -1, terminated = -1;
+        if (!kal::process::has(kal::process::no_network)) {
+            start_copy_with(argument_for(errand::exit_with_33), kal::process::no_network_flag.bits, inherit,
+                            spawned, status, terminated);
+            observe(kind::behaviour, spawned == kal_err_not_supported,
+                    "a program held off the network where the environment cannot is refused, not started");
+        } else {
+            const bool held = start_copy_with(argument_for(errand::try_network), kal::process::no_network_flag.bits, inherit,
+                                              spawned, status, terminated);
+            if (held && status == 82) {
+                unobserved(kind::behaviour, "a program held off the network cannot listen at the loopback",
+                           "the copy was built without openkal.conn");
+            } else {
+                observe(kind::behaviour, held && spawned == kal_ok && status == 80,
+                        "a program held off the network cannot listen at the loopback");
+                const bool open = start_copy_with(argument_for(errand::try_network), 0, inherit, spawned, status, terminated);
+                observe(kind::behaviour, open && spawned == kal_ok && status == 81,
+                        "and one not held off it can");
+            }
         }
     }
 

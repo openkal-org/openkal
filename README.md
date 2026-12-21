@@ -72,7 +72,7 @@ A program depends on the contract and selects an implementation per target.
 
 ```toml
 [dependencies]
-openkal = "^0.27.1"
+openkal = "^0.27.2"
 
 [target.'cfg(os = "linux")'.dependencies]
 openkal-linux = "^0.28.1"

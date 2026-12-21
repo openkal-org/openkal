@@ -16,6 +16,8 @@ import openkal.fs;
 import openkal.process;
 import openkal.map;
 import openkal.memory;
+import openkal.macros;
+import openkal.conn;
 
 namespace okc {
 namespace {
@@ -51,6 +53,8 @@ const char* argument_for(errand e) {
         case errand::report_given:       return "--child-report-given";
         case errand::relay_composed:     return "--child-relay-composed";
         case errand::relay_own:          return "--child-relay-own";
+        case errand::spin:               return "--child-spin";
+        case errand::try_network:        return "--child-try-network";
         case errand::none:               break;
     }
     return "";
@@ -84,6 +88,8 @@ errand child_errand() {
         if (same(a, len, argument_for(errand::report_given)))     return errand::report_given;
         if (same(a, len, argument_for(errand::relay_composed)))   return errand::relay_composed;
         if (same(a, len, argument_for(errand::relay_own)))        return errand::relay_own;
+        if (same(a, len, argument_for(errand::spin)))             return errand::spin;
+        if (same(a, len, argument_for(errand::try_network)))      return errand::try_network;
         // The errand is the second element; what follows it under
         // `count_vectors' is two thousand elements that name none.
         break;
@@ -402,6 +408,38 @@ after g_after;
                 const int e = kal_process_job_create(&unit, reference, sizeof reference, &used);
                 if (e == kal_ok) kal_exit(used != 0 ? 80 : 82);
                 kal_exit(e == kal_err_not_supported ? 81 : 82);
+            }
+#endif
+            kal_exit(82);
+        case errand::spin: {
+            // Processor time, until something ends it: twenty seconds where
+            // the time can be read, and a long count where it cannot.
+            volatile kal_u64 counter = 0;
+#ifdef MCPP_FEATURE_TIME
+            const kal_duration until = kal_time_monotonic() + kal_duration{ 20'000'000'000 };
+            while (kal_time_monotonic() < until) counter = counter + 1;
+#else
+            while (counter < kal_u64{ 1 } << 36) counter = counter + 1;
+#endif
+            kal_exit(78);
+        }
+        case errand::try_network:
+#ifdef MCPP_FEATURE_CONN
+            {
+                kal_endpoint loopback{};
+                loopback.addr[0] = 127;
+                loopback.addr[3] = 1;
+                loopback.addr_len = 4;
+                loopback.port = 0;
+                kal_place at{};
+                at.size = sizeof at;
+                at.endpoint = &loopback;
+                kal_listener listening{};
+                if (kal_conn_listen(0, &at, &listening) == kal_ok) {
+                    kal_close(kal_handle{ kal::macros::KAL_KIND_LISTENER_M, listening.h });
+                    kal_exit(81);
+                }
+                kal_exit(80);
             }
 #endif
             kal_exit(82);

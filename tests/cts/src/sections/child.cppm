@@ -53,6 +53,10 @@ enum class errand {
                          // and its own environment, and ends with its status; 139
                          // when it could not start one, `relay_no_image' when
                          // nothing locates it (0.26.1)
+    spin,                // spends processor time until it is ended, or ends
+                         // itself with 78 after twenty seconds (0.27.2)
+    try_network,         // listens at the IPv4 loopback: 80 refused, 81 listening,
+                         // 82 no network interface built in (0.27.2)
 };
 
 // A relaying copy was started by a bare name, which locates nothing; it locates
