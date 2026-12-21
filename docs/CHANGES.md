@@ -3,6 +3,19 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.2
+
+A started program off the network, and a unit's processor time (entry 75, clause 7.25; a patch,
+clause 8). `KAL_SPAWN_NO_NETWORK` holds the started program and every program it starts off the
+network --- no IPv4 or IPv6 socket of any kind, the loopback's included --- from its first instruction,
+where `KAL_PROCESS_PROP_NO_NETWORK` is claimed; elsewhere the start is `kal_err_not_supported`. A
+named connection (clause 7.22), a pipe and a file stay. `kal_job_usage` gains `cpu_ns`, the unit's
+processor time, those of its ended programs included, where `KAL_PROCESS_PROP_JOB_CPU` is claimed;
+`kal_process_job_limit` takes `KAL_JOB_LIMIT_PROCESSOR`, ending the whole unit past it, held or
+supervised as the memory limit is. No function is added. An implementation written against 0.27.1
+conforms to 0.27.2, claiming neither property. Design:
+`.agents/docs/2026-12-21-openkal-0.27.2-network-processor-design.md`.
+
 ## Version 0.27.1
 
 `openkal.event`, an optional interface (entry 74, clause 7.24; a patch, clause 8): a queue upon

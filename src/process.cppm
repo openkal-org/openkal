@@ -67,7 +67,8 @@ static_assert(__builtin_offsetof(kal_program_info, faults_minor) == 56, "clause 
 static_assert(__builtin_offsetof(kal_program_info, faults_major) == 64, "clause 5.3");   // 0.23
 static_assert(sizeof(kal_program_info) == 72, "clause 5.3");
 static_assert(__builtin_offsetof(kal_job_usage, memory_bytes) == 8, "clause 5.3");
-static_assert(sizeof(kal_job_usage) == 16, "clause 5.3");
+static_assert(__builtin_offsetof(kal_job_usage, cpu_ns) == 16, "clause 5.3");   // 0.27.2
+static_assert(sizeof(kal_job_usage) == 24, "clause 5.3");
 
 export namespace kal::process {
 
@@ -97,6 +98,8 @@ inline constexpr props runs_to_end   {KAL_PROCESS_PROP_RUNS_TO_END};   // 0.25.1
 inline constexpr props foreground    {KAL_PROCESS_PROP_FOREGROUND};    // 0.26.3
 inline constexpr props no_terminal   {KAL_PROCESS_PROP_NO_TERMINAL};   // 0.26.3
 inline constexpr props unit_held     {KAL_PROCESS_PROP_UNIT_HELD};     // 0.26.3
+inline constexpr props no_network    {KAL_PROCESS_PROP_NO_NETWORK};    // 0.27.2
+inline constexpr props job_cpu       {KAL_PROCESS_PROP_JOB_CPU};       // 0.27.2
 namespace job_state {
 inline constexpr kal_u32 unknown = KAL_JOB_UNKNOWN;
 inline constexpr kal_u32 occupied = KAL_JOB_OCCUPIED;
@@ -133,6 +136,7 @@ inline constexpr spawn_flags performance_flag{KAL_SPAWN_RESOURCES_PERFORMANCE}; 
 inline constexpr spawn_flags economy_flag    {KAL_SPAWN_RESOURCES_ECONOMY};      // 0.23
 inline constexpr spawn_flags foreground_flag {KAL_SPAWN_FOREGROUND};             // 0.26.3
 inline constexpr spawn_flags no_terminal_flag{KAL_SPAWN_NO_TERMINAL};            // 0.26.3
+inline constexpr spawn_flags no_network_flag{KAL_SPAWN_NO_NETWORK};              // 0.27.2
 
 using how = kal_spawn;
 using job_handle = kal_job;
@@ -140,6 +144,7 @@ using job_handle = kal_job;
 // The kinds of limit a unit takes, and what `terminated' reports for a program
 // a limit ended (0.20).
 inline constexpr kal_uintptr limit_memory = KAL_JOB_LIMIT_MEMORY;
+inline constexpr kal_uintptr limit_processor = KAL_JOB_LIMIT_PROCESSOR;  // 0.27.2
 inline constexpr int terminated_limit = KAL_TERMINATED_LIMIT;
 
 static_assert(sizeof(kal_job) == sizeof(kal_uintptr), "clause 7.2");

@@ -1,4 +1,4 @@
-# openkal Specification, version 0.27.1
+# openkal Specification, version 0.27.2
 
 ## 1. Scope
 
@@ -96,7 +96,7 @@ Version 0.15 specifies the core and optional interfaces, version 0.18 adds
 `openkal.prof` and `openkal.debug` (entries 44 and 45); versions 0.21 to 0.23 add no interface, and version 0.26.2 adds
 `openkal.secret` (entry 67), version 0.26.3 adds `openkal.channel` (entry 70), and version 0.27 replaces
 `openkal.net` and `openkal.channel` with `openkal.conn` (entry 72), and version 0.27.1 adds `openkal.event` (entry 74), the row
-this table had reserved since version 0.8; no row is reserved now.
+this table had reserved since version 0.8; no row is reserved now (version 0.27.2 adds no interface).
 
 The S, L and X columns state which boundaries an interface's declarations can
 cross. They are defined in clause 4.4 and are a statement about the shape of the
@@ -1530,6 +1530,40 @@ readiness the implementation acts upon within `kal_event_wait` (clause 6.3). An
 environment that offers neither does not provide the interface. Clause 11,
 entry 74.
 
+### 7.25 A started program off the network, and what a unit's programs used
+
+A program that starts another on someone's behalf --- a plugin, a build's step, a
+tool an agent runs --- bounds what it may reach and what it may take. Two
+additions of version 0.27.2 (entry 75) complete what entries 43 and 61 began.
+
+**Off the network.** `KAL_SPAWN_NO_NETWORK` asks that the started program, and
+every program it starts, open no network endpoint: no IPv4 or IPv6 socket of any
+kind, the loopback addresses included. A connection to another program by a name
+(clause 7.22), a pipe and a file are not the network and are left as they are. The
+environment holds it from the program's first instruction --- a filter of its
+system calls, a sandbox's profile --- which is why the start asks it and not the
+program: a program given work it was not written to be trusted with is held off
+what it could reach before it could reach it. One rule and not a list of
+addresses: every environment that can hold a program off the network holds it off
+all of it in one way, and none holds it to some addresses in a way the others
+share. An implementation that claims `KAL_PROCESS_PROP_NO_NETWORK` honours it;
+elsewhere the start is `kal_err_not_supported` and nothing is started.
+
+**A unit's processor time.** `kal_job_usage` gains `cpu_ns`, the processor time,
+user and system, of every program the unit has held, those that have ended
+included, where `KAL_PROCESS_PROP_JOB_CPU` is claimed; a caller that passes the
+smaller structure is answered as before (clause 5.3). Where the environment accounts
+no unit and the implementation sums its programs, a program collected by one outside
+the unit is counted up to the implementation's last observation of it, which is
+what a limit is held to; the value does not decrease while the unit has a program. `kal_process_job_limit` takes
+`KAL_JOB_LIMIT_PROCESSOR`, a number of nanoseconds of that time, and ends the
+whole unit once it passes it, `kal_process_wait` reporting each program with
+`KAL_TERMINATED_LIMIT`, held as the memory limit is: by the environment
+(`KAL_PROCESS_PROP_JOB_LIMIT_HARD`) or by the implementation observing it
+(`..._SUPERVISED`). The time is the unit's and not one program's because a unit
+ends together (entry 43), and because the programs a member starts are not the
+caller's to name.
+
 ## 8. Evolution
 
 Each interface is versioned independently. A revision may add declarations and
@@ -2830,6 +2864,23 @@ The following are recorded so that they are not mistaken for oversights.
     every 200 milliseconds so that it could be stopped. Interface position 21; a
     deadline common to every waiting operation, which would change existing
     operations, is left to a minor version.
+
+75. **A started program off the network, and a unit's processor time.**
+    **Specified in 0.27.2**, clause 7.25, as `KAL_SPAWN_NO_NETWORK` and
+    `KAL_PROCESS_PROP_NO_NETWORK`, `kal_job_usage::cpu_ns` and
+    `KAL_PROCESS_PROP_JOB_CPU`, and `KAL_JOB_LIMIT_PROCESSOR`. A library above
+    this specification that held its started programs to a memory ceiling
+    (entry 43) and a processor time could do neither of the rest: it supervised
+    one program's time where it needed the unit's, which only the environment
+    accounts (a job object's accounting, a control group's statistics, a
+    process group leader's reaped children), and it could not hold a program off
+    the network at all, which has to happen before the program's first
+    instruction, in the start. Every environment that can hold a program off the
+    network does it in one rule (a filter refusing the socket call for the two
+    address families, a sandbox denying the network, a token without the network
+    capability), so the flag takes one rule and no addresses. A patch (clause
+    8): an implementation written against 0.27.1 conforms to 0.27.2, claiming
+    neither property.
 
 ## 12. Images
 

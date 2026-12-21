@@ -122,6 +122,14 @@ struct kal_preopen {
  * guarantee obtains it from an environment that gives it (clause 7.22).
  * Version 0.26.3. */
 #define KAL_PROCESS_PROP_UNIT_HELD      ((kal_uintptr)1u << 19)
+/* KAL_SPAWN_NO_NETWORK is honoured: the environment holds a started program,
+ * and every program it starts, off the network from its first instruction.
+ * Clause 7.25. Version 0.27.2. */
+#define KAL_PROCESS_PROP_NO_NETWORK     ((kal_uintptr)1u << 20)
+/* kal_job_usage reports `cpu_ns', and kal_process_job_limit takes
+ * KAL_JOB_LIMIT_PROCESSOR, held as KAL_PROCESS_PROP_JOB_LIMIT_HARD or
+ * ..._SUPERVISED says of the memory limit. Clause 11 entry 75. Version 0.27.2. */
+#define KAL_PROCESS_PROP_JOB_CPU        ((kal_uintptr)1u << 21)
 
 /* HOW A PROGRAM IS STARTED, AND IT IS ONE OPERATION BECAUSE 0.11 STOPPED
  * MAKING IT A FAMILY.
@@ -355,6 +363,20 @@ struct kal_spawn {
  * implementation that does not claim KAL_PROCESS_PROP_NO_TERMINAL reports
  * kal_err_not_supported and starts nothing. */
 #define KAL_SPAWN_NO_TERMINAL           ((kal_uintptr)1u << 10)
+
+/* THE STARTED PROGRAM IS OFF THE NETWORK (version 0.27.2, clause 7.25). It, and
+ * every program it starts, opens no network endpoint: no IPv4 or IPv6 socket of
+ * any kind, those of the loopback addresses included. A connection to another
+ * program by a name (clause 7.22), a pipe and a file are not the network and
+ * stay. Held by the environment from the program's first instruction, which is
+ * why it is the start's to ask and not the program's: a program given work it
+ * was not written to be trusted with --- a plugin, a build step, a tool an agent
+ * runs --- is held off what it could reach before it could reach it. One rule,
+ * not a list of addresses: every environment that can hold a program off the
+ * network holds it off all of it in one way, and none holds it to some
+ * addresses in a way the others share. An implementation that does not claim
+ * KAL_PROCESS_PROP_NO_NETWORK reports kal_err_not_supported and starts nothing. */
+#define KAL_SPAWN_NO_NETWORK            ((kal_uintptr)1u << 11)
 
 /* A set of started programs that end together --- see `kal_spawn.job'. One
  * machine word, as every handle here is. */
@@ -813,15 +835,25 @@ struct kal_job_usage {
     kal_u32 self_size;
     kal_u32 members;
     kal_u64 memory_bytes;
+    /* Version 0.27.2, where KAL_PROCESS_PROP_JOB_CPU is claimed: the processor
+     * time, user and system, of every program the unit has held, those that
+     * have ended included. A caller that passes the smaller structure is
+     * answered the two fields above; an implementation that does not claim the
+     * property leaves this one as the caller set it. */
+    kal_u64 cpu_ns;
 };
 int kal_process_job_usage(struct kal_job, struct kal_job_usage* out);
 
 /* Kinds of limit kal_process_job_limit places. */
 #define KAL_JOB_LIMIT_MEMORY ((kal_uintptr)1)   /* `value' in bytes, as kal_job_usage counts */
+#define KAL_JOB_LIMIT_PROCESSOR ((kal_uintptr)2) /* `value' in nanoseconds of the unit's `cpu_ns'; version
+                                                  * 0.27.2, where KAL_PROCESS_PROP_JOB_CPU is claimed */
 
-/* PLACES A LIMIT ON A UNIT. Version 0.20, clause 11 entry 43.
+/* PLACES A LIMIT ON A UNIT. Version 0.20, clause 11 entry 43; the processor
+ * kind version 0.27.2, entry 75.
  *
- * When the unit's memory, as `kal_process_job_usage' counts it, exceeds `value',
+ * When the unit's memory, as `kal_process_job_usage' counts it, exceeds `value'
+ * (or, for KAL_JOB_LIMIT_PROCESSOR, its processor time does),
  * every program in the unit is ended, and `kal_process_wait' reports each with
  * `terminated' set to KAL_TERMINATED_LIMIT. THE WHOLE UNIT, NOT ONE OF ITS
  * PROGRAMS: a unit is a set of programs that end together, and an environment
