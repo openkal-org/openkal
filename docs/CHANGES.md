@@ -31,6 +31,8 @@ A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7
   handle had (clause 7.22), or is refused. The text left it open, and implementations sent it whole.
 - **A clarification.** A rename the environment could do only by copying, between two volumes, is
   `kal_err_not_supported` and changes nothing, as a second name for a file was already.
+- **A clarification.** A rename replaces a file that is open, where the volume claims `KAL_FS_PROP_REMOVE_OPEN`
+  (clause 7.14). One implementation refused it.
 
 - **In the C++ modules**, `kal::fs::locate`: which of the program's directories holds a path, and where in
   the path what is beneath it begins.

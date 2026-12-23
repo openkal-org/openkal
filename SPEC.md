@@ -1159,6 +1159,11 @@ A volume that cannot remove a held name at once is answered before the call
 (clause 6.2): the position is not claimed, and a caller that needs the
 directory gone closes what it holds first.
 
+The same holds of the file a rename replaces: `kal_fs_rename` over a file that is
+open succeeds on a volume that claims the position, and that file is then the one
+without a name. A program that writes a file anew beside it and renames it into
+place relies on it, whoever is reading the old one.
+
 ### 7.15 The null device at a position
 
 A position of `kal_spawn_streams` is inherited, or receives a stream the caller

@@ -626,6 +626,26 @@ void run() {
             if (d.h) kal::fs::close(d);
         }
         kal_fs_remove(here(), kHeld, length(kHeld));
+
+        // And it is replaced as it is removed (0.27.4): the name is the new
+        // file's, the handle the old one's.
+        const char* kNew = "okc-conformance-new.tmp";
+        put_file(kHeld, "old");
+        put_file(kNew, "newer");
+        kal_file f{};
+        if (kal::fs::open_file(here(), kHeld, length(kHeld), kal::fs::open::read, &f) == kal_ok) {
+            const int renamed = kal_fs_rename(here(), kNew, length(kNew), here(), kHeld, length(kHeld));
+            kal_node_info now = fresh();
+            const int ge = kal_fs_info(here(), kHeld, length(kHeld), kal::fs::no_resolve, kal::fs::field::size, &now);
+            observe(kind::behaviour, renamed == kal_ok && ge == kal_ok && now.size == 5,
+                    "a file is replaced by a rename while it is open");
+            char old[8]{};
+            observe(kind::behaviour, kal_fs_read_at(f, old, sizeof old, 0) == 3 && old[0] == 'o' && old[2] == 'd',
+                    "and stays what it was through the handle that holds it");
+            kal::fs::close(f);
+        }
+        kal_fs_remove(here(), kNew, length(kNew));
+        kal_fs_remove(here(), kHeld, length(kHeld));
     } else {
         unobserved(kind::behaviour, "a name held open is removed at once",
                    "the volume does not claim KAL_FS_PROP_REMOVE_OPEN");
