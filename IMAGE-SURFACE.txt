@@ -1,0 +1,258 @@
+# The image boundary of openkal: every name a release has carried, from 0.18.0.
+#
+#   <name>  <interface position>  <first version>  [<successor>]
+#
+# Normative (SPEC.md clause 12). SURFACE.txt is the source interface and may
+# converge in a minor version; a built image cannot be rebuilt by whoever runs
+# it, so a name an image may import is not removed from here. A name with a
+# successor is no longer in the source interface; a loader adapts it. The first
+# three columns of a line do not change, and a line is not removed
+# (tools/check-image-surface.sh).
+#
+# A position is a bit of kal_interfaces and of an image's requirements note
+# (`-': the name belongs to no interface). A position keeps its meaning; one that
+# is retired is not assigned again.
+
+# openkal.version
+kal_interfaces                  -   0.9.0
+kal_props                       -   0.27.0
+kal_version                     -   0.9.0
+
+# openkal.abort
+kal_abort                       0   0.1.0
+kal_exit                        0   0.1.0
+
+# openkal.stream
+kal_close                       1   0.27.0
+kal_stderr                      1   0.1.0
+kal_stdin                       1   0.1.0
+kal_stdout                      1   0.1.0
+kal_stream_flush                1   0.1.0
+kal_stream_of                   1   0.27.0
+kal_stream_props                1   0.5.0
+kal_stream_read                 1   0.1.0
+kal_stream_write                1   0.1.0
+
+# openkal.memory
+kal_alloc                       2   0.1.0
+kal_free                        2   0.1.0
+kal_memory_granularity          2   0.9.0
+kal_memory_info                 2   0.23.0
+
+# openkal.env
+kal_env_arg                     3   0.3.0
+kal_env_arg_count               3   0.3.0
+kal_env_image                   3   0.17.0
+kal_env_loader                  3   0.17.0
+kal_env_resources               3   0.23.0
+kal_env_system                  3   0.17.0
+kal_env_var                     3   0.3.0
+kal_env_var_at                  3   0.3.0
+kal_env_var_count               3   0.3.0
+
+# openkal.time
+kal_time_monotonic              4   0.3.0
+kal_time_monotonic_granularity  4   0.3.0
+kal_time_props                  4   0.3.0   kal_props
+kal_time_sleep                  4   0.3.0
+kal_time_wall                   4   0.3.0
+
+# openkal.random
+kal_random_fill                 5   0.7.0
+kal_random_props                5   0.7.0   kal_props
+
+# openkal.fs
+kal_fs_capacity                 6   0.10.0
+kal_fs_close_dir                6   0.3.0   kal_close
+kal_fs_close_file               6   0.3.0   kal_close
+kal_fs_dir_attenuate            6   0.23.0
+kal_fs_file_info                6   0.5.0
+kal_fs_hard_link                6   0.25.0
+kal_fs_info                     6   0.3.0
+kal_fs_link_create              6   0.9.0
+kal_fs_link_read                6   0.9.0
+kal_fs_list_begin               6   0.3.0
+kal_fs_list_next                6   0.3.0
+kal_fs_list_next_info           6   0.23.0
+kal_fs_lock                     6   0.10.0
+kal_fs_max_name                 6   0.9.0
+kal_fs_mkdir                    6   0.3.0
+kal_fs_open                     6   0.5.0
+kal_fs_open_dir                 6   0.3.0
+kal_fs_preopen                  6   0.3.0
+kal_fs_preopen_count            6   0.3.0
+kal_fs_props                    6   0.3.0
+kal_fs_read_at                  6   0.20.0
+kal_fs_remove                   6   0.3.0
+kal_fs_rename                   6   0.3.0
+kal_fs_rename_flags             6   0.17.0
+kal_fs_resolved_name            6   0.23.0
+kal_fs_seek                     6   0.3.0
+kal_fs_set_executable_at        6   0.13.0
+kal_fs_set_modified             6   0.5.0
+kal_fs_set_modified_at          6   0.10.0
+kal_fs_stream                   6   0.3.0   kal_stream_of
+kal_fs_truncate                 6   0.5.0
+kal_fs_unlock                   6   0.10.0
+kal_fs_write_at                 6   0.20.0
+
+# openkal.process
+kal_process_channel             7   0.8.0   kal_process_pipe
+kal_process_channel_close       7   0.8.0   kal_close
+kal_process_close               7   0.3.0   kal_close
+kal_process_end_as_requested    7   0.17.0
+kal_process_info                7   0.17.0
+kal_process_job_close           7   0.11.0  kal_close
+kal_process_job_create          7   0.24.0
+kal_process_job_enter           7   0.11.0
+kal_process_job_foreground      7   0.26.3
+kal_process_job_limit           7   0.20.0
+kal_process_job_observe         7   0.24.0
+kal_process_job_open            7   0.24.0
+kal_process_job_retire          7   0.24.0
+kal_process_job_terminate       7   0.11.0
+kal_process_job_usage           7   0.20.0
+kal_process_open_id             7   0.17.0
+kal_process_pipe                7   0.27.0
+kal_process_props               7   0.3.0   kal_props
+kal_process_self                7   0.17.0
+kal_process_spawn               7   0.3.0
+kal_process_stop_requested      7   0.11.0
+kal_process_terminate           7   0.3.0
+kal_process_wait                7   0.3.0
+
+# openkal.task
+kal_task_cores                  8   0.19.0
+kal_task_current                8   0.3.0
+kal_task_join                   8   0.3.0
+kal_task_parallelism            8   0.10.0
+kal_task_props                  8   0.3.0   kal_props
+kal_task_set_priority           8   0.19.0
+kal_task_stack                  8   0.15.0
+kal_task_start                  8   0.3.0
+kal_task_start_sized            8   0.16.0
+kal_task_wait                   8   0.3.0
+kal_task_wake                   8   0.3.0
+kal_task_yield                  8   0.3.0
+
+# openkal.exec
+kal_exec_alloc                  9   0.6.0
+kal_exec_alloc_at               9   0.23.0
+kal_exec_free                   9   0.6.0
+kal_exec_granularity            9   0.17.0
+kal_exec_map_part               9   0.21.0
+kal_exec_props                  9   0.6.0   kal_props
+kal_exec_publish                9   0.6.0
+kal_exec_publish_part           9   0.17.0
+kal_exec_seal_part              9   0.23.0
+
+# openkal.terminal
+kal_terminal_get_mode           10  0.8.0
+kal_terminal_props              10  0.8.0
+kal_terminal_set_mode           10  0.8.0
+kal_terminal_size               10  0.8.0
+
+# openkal.conn; openkal.net before 0.27
+kal_conn_accept                 11  0.27.0
+kal_conn_adopt                  11  0.27.0
+kal_conn_endpoint               11  0.27.0
+kal_conn_limits                 11  0.27.0
+kal_conn_listen                 11  0.27.0
+kal_conn_open                   11  0.27.0
+kal_conn_pair                   11  0.27.0
+kal_conn_recv                   11  0.27.0
+kal_conn_send                   11  0.27.0
+kal_conn_shutdown               11  0.27.0
+kal_net_accept                  11  0.8.0   kal_conn_accept
+kal_net_close                   11  0.8.0   kal_close
+kal_net_close_listener          11  0.8.0   kal_close
+kal_net_connect                 11  0.8.0   kal_conn_open
+kal_net_connect_at              11  0.17.0  kal_conn_open
+kal_net_listen                  11  0.8.0   kal_conn_listen
+kal_net_listen_at               11  0.17.0  kal_conn_listen
+kal_net_listener_local          11  0.8.0   kal_conn_endpoint
+kal_net_local                   11  0.8.0   kal_conn_endpoint
+kal_net_peer                    11  0.8.0   kal_conn_endpoint
+kal_net_props                   11  0.8.0   kal_props
+kal_net_shutdown                11  0.8.0   kal_conn_shutdown
+kal_net_stream                  11  0.8.0   kal_stream_of
+
+# openkal.datagram
+kal_datagram_close              12  0.8.0   kal_close
+kal_datagram_local              12  0.8.0
+kal_datagram_open               12  0.8.0
+kal_datagram_props              12  0.8.0   kal_props
+kal_datagram_recv_from          12  0.8.0
+kal_datagram_send_to            12  0.8.0
+
+# openkal.space
+kal_space_props                 13  0.8.0   kal_props
+kal_space_start                 13  0.8.0
+
+# openkal.timeout
+kal_timeout_accept              14  0.8.0
+kal_timeout_granularity         14  0.9.0
+kal_timeout_read                14  0.8.0
+kal_timeout_recv_from           14  0.8.0
+kal_timeout_wait_process        14  0.8.0
+kal_timeout_write               14  0.8.0
+
+# openkal.map
+kal_map_file                    15  0.18.0
+kal_map_release                 15  0.18.0
+kal_map_sync                    15  0.18.0
+
+# openkal.region
+kal_region_commit               16  0.20.0
+kal_region_decommit             16  0.20.0
+kal_region_discard              16  0.20.0
+kal_region_props                16  0.20.0  kal_props
+kal_region_release              16  0.20.0
+kal_region_reserve              16  0.20.0
+
+# openkal.prof
+kal_prof_active                 17  0.20.0
+kal_prof_counter                17  0.20.0
+kal_prof_mark                   17  0.20.0
+kal_prof_props                  17  0.23.0  kal_props
+kal_prof_sample_begin           17  0.23.0
+kal_prof_sample_end             17  0.23.0
+kal_prof_sample_take            17  0.23.0
+kal_prof_touch_begin            17  0.23.0
+kal_prof_touch_end              17  0.23.0
+kal_prof_touch_take             17  0.23.0
+
+# openkal.debug
+kal_debug_props                 18  0.23.0  kal_props
+kal_debug_symbolize             18  0.20.0
+
+# openkal.secret
+kal_secret_close                19  0.26.2  kal_close
+kal_secret_get                  19  0.26.2
+kal_secret_open                 19  0.26.2
+kal_secret_put                  19  0.26.2
+kal_secret_remove               19  0.26.2
+
+# openkal.channel, 0.26.3 to 0.26.4; position 20 is equivalent to 11
+kal_channel_accept              20  0.26.3  kal_conn_accept
+kal_channel_adopt               20  0.26.3  kal_conn_adopt
+kal_channel_close               20  0.26.3  kal_close
+kal_channel_connect_at          20  0.26.3  kal_conn_open
+kal_channel_limits              20  0.26.3  kal_conn_limits
+kal_channel_listen_at           20  0.26.3  kal_conn_listen
+kal_channel_listener_close      20  0.26.3  kal_close
+kal_channel_pair                20  0.26.3  kal_conn_pair
+kal_channel_receive             20  0.26.3  kal_conn_recv
+kal_channel_send                20  0.26.3  kal_conn_send
+kal_channel_stream              20  0.26.3  kal_stream_of
+
+# openkal.event
+kal_event_accept                21  0.27.1
+kal_event_cancel                21  0.27.1
+kal_event_exit                  21  0.27.1
+kal_event_open                  21  0.27.1
+kal_event_post                  21  0.27.1
+kal_event_read                  21  0.27.1
+kal_event_recv                  21  0.27.1
+kal_event_wait                  21  0.27.1
+kal_event_write                 21  0.27.1

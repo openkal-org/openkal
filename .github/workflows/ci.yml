@@ -214,7 +214,11 @@ jobs:
           - { os: ubuntu-24.04, toolchain: 'llvm@22.1.8' }
           - { os: macos-15,     toolchain: 'llvm@22.1.8' }
     steps:
+      # The image ledger is compared with the releases (tools/
+      # check-image-surface.sh), so the tags are fetched.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install xlings
         run: |

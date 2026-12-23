@@ -1,4 +1,4 @@
-# openkal Specification, version 0.27.2
+# openkal Specification, version 0.27.3
 
 ## 1. Scope
 
@@ -96,7 +96,7 @@ Version 0.15 specifies the core and optional interfaces, version 0.18 adds
 `openkal.prof` and `openkal.debug` (entries 44 and 45); versions 0.21 to 0.23 add no interface, and version 0.26.2 adds
 `openkal.secret` (entry 67), version 0.26.3 adds `openkal.channel` (entry 70), and version 0.27 replaces
 `openkal.net` and `openkal.channel` with `openkal.conn` (entry 72), and version 0.27.1 adds `openkal.event` (entry 74), the row
-this table had reserved since version 0.8; no row is reserved now (version 0.27.2 adds no interface).
+this table had reserved since version 0.8; no row is reserved now (versions 0.27.2 and 0.27.3 add no interface).
 
 The S, L and X columns state which boundaries an interface's declarations can
 cross. They are defined in clause 4.4 and are a statement about the shape of the
@@ -1588,6 +1588,13 @@ contract; the second is ordinarily conditional upon the target, so that changing
 implementation is a change to one line of the manifest and to no line of the
 source.
 
+This clause governs the source interface: what a program is compiled against. A
+minor version may converge it --- remove a name, rename one, replace a structure
+--- and a program is then compiled again. A built image (clause 12) cannot be
+compiled again by whoever runs it, so the names an image may import are governed
+apart from the source interface: they are the ledger `IMAGE-SURFACE.txt`, which
+only grows (clause 12.5).
+
 ## 9. Conformance procedure
 
 A conformance suite shall verify both halves of an implementation's claim, and
@@ -2882,6 +2889,15 @@ The following are recorded so that they are not mistaken for oversights.
     8): an implementation written against 0.27.1 conforms to 0.27.2, claiming
     neither property.
 
+76. **Images across versions.** **Specified in 0.27.3**, clause 8, 12.4 (type
+    6) and 12.5, as `IMAGE-SURFACE.txt`. Version 0.27 replaced forty-three names,
+    each by one of the same binary form, and a loader that binds only the source
+    interface then refuses every image built before it. Restoring the names in
+    each implementation would repeat one adaptation per environment and keep the
+    source interface from converging; a symbol version would answer a change of
+    meaning under one name, of which there is none. The names an image imports
+    are therefore a surface of their own, and their adaptation is the loader's.
+
 ## 12. Images
 
 A program written against this specification is built for an environment: its
@@ -2921,7 +2937,7 @@ the operations a loader needs and a program could not otherwise reach
 | container | ELF, position-independent (`ET_DYN`), little-endian, of the architecture's class; no text relocation |
 | alignment | every loadable segment aligned to at least 65536 bytes, which is the largest protection or reservation granularity among the environments this specification targets, and `KAL_MAP_ALIGNMENT`; a loader publishes each executable segment with `kal_exec_publish_part`, or makes it the file's with `kal_exec_map_part` |
 | relocations | only the architecture's relative, absolute, global-data and procedure-linkage relocations, and the packed relative form; a loader refuses any other |
-| imports | only names this specification declares, and names other images export; a name of a C library or of an environment is refused. A weak import is optional: it is bound when the implementation or an image the image needs provides it, and is zero otherwise |
+| imports | only names of the ledger (12.5), and names other images export; a name of a C library or of an environment is refused. A weak import is optional: it is bound when the implementation or an image the image needs provides it, and is zero otherwise |
 | entry | an executable image's ELF entry is a function of no parameters returning `int`, in the image's convention; its value is the image's status. An image that another loads has no entry |
 | calling convention | the architecture's, fixed for every environment: the System V convention on x86-64, the procedure call standard on AArch64, the System V i386 convention on i386 (arguments on the stack, the stack aligned to sixteen bytes at a call, the result in `eax`, or `edx:eax` for sixty-four bits); an implementation whose environment uses another presents entries in this one to the image (12.3) |
 | floating-point state | the convention's at the entry and in each context: on x86-64 the x87 control word `0x037F` (extended precision, every exception masked) and MXCSR `0x1F80`, on AArch64 FPCR zero, on i386 the x87 control word `0x037F` and, where the processor has SSE, MXCSR `0x1F80`; an image's C library computes in that state (a `long double` of x86-64 and of i386 is the x87's extended format) |
@@ -3026,8 +3042,10 @@ An image carries notes whose owner is `OPENKAL`, in a section `.note.openkal`:
 | 3, placement | a `kal_u64` base, a multiple of 65536; a `kal_u32` count and a `kal_u32` zero; then, for each of `count` writable loadable segments that have bytes in the file, in ascending order of address, three `kal_u64`: the segment's address in the image, the file offset of its stored bytes, congruent to that address modulo 65536, and their length, the segment's size in the file. The stored bytes are the segment's file bytes with each relative relocation, and each of the packed relative form, applied for `base`; a relocation that names a symbol is not applied. Version 1.1 of this clause |
 | 4, touch | a `kal_u32` count and a `kal_u32` zero; then, for each of `count` ranges, two `kal_u32`: the first 65536-byte block of the range in the file and the number of blocks, in the order the image first touches them when it starts. Version 1.1 of this clause |
 | 5, prepared | reserved for a loader's own prepared copy of an image --- its segments computed for another base, its state after its initialisers --- which a loader writes for itself and does not distribute; an image as distributed carries no note of this type, and a loader refuses one that does |
+| 6, required version | three `kal_u32`: the major, minor and patch numbers of the earliest version of this specification whose ledger (12.5) holds every name the image imports other than weakly. Derived from those names, and not from the version the image was built with. Zeros state nothing. Version 0.27.3 |
 
-The first is required and the others are not. A count of zero states no
+The first is required and the others are not, and a loader ignores a note of a
+type it does not know. A count of zero states no
 placement, and a loader reads a placement note only after the requirements note
 states version 1.1 or higher. A loader compares the required interfaces with `kal_interfaces` and
 refuses to load an image that requires one the implementation does not provide,
@@ -3037,7 +3055,32 @@ at link, and no operation that reports a lack of support at run time is
 introduced. A loader refuses an image of a higher major version of this clause.
 Whether a signature is required, and whose, is the loader's policy.
 
-### 12.5 What is not specified
+### 12.5 Images across versions
+
+An image is built once and run later, by a loader of another version, for
+someone who cannot build it again. From version 0.18 of this specification,
+within one major version of this clause:
+
+1. An image a loader runs, every later version of that loader runs, and the
+   names it imports mean what they meant.
+2. A loader earlier than an image needs refuses it before executing any of it,
+   and says which version of this specification the image needs (type 6) and
+   how a loader of that version is obtained.
+3. The names an image may import are only added. `IMAGE-SURFACE.txt` holds them:
+   each with its interface position, the first version that declared it and,
+   where a later version replaced it, its successor. A name with a successor is
+   not declared by this specification any longer; a loader provides it, on the
+   successor, and an implementation does not. A position keeps its meaning.
+   Position 20 (`openkal.channel`, 0.26.3 and 0.26.4) is equivalent to 11, and
+   a position that is retired is not assigned again.
+
+A loader decides what it can run by the names it can bind (12.4 type 6 states
+what to say when it cannot). The three rules are the loader's and the ledger's:
+they add nothing to what an implementation exports (clause 9).
+`tools/check-image-surface.sh` compares the ledger with every release and with
+the release before.
+
+### 12.6 What is not specified
 
 The loader, the format's tools, and the C library and C++ run-time inside an
 image are not specified: they are programs above this interface, and an image may
