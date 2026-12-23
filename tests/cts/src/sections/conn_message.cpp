@@ -7,6 +7,8 @@ import openkal.stream;
 import openkal.process;
 import openkal.conn;
 import openkal.fs;      // a message connection reached at a name is in a directory
+import openkal.task;
+import openkal.time;
 import okc.report;
 import okc.spec;
 
@@ -86,6 +88,51 @@ void messages() {
     observe(kind::behaviour, msg_receive(b, buf, sizeof buf, &len, nullptr, 0, &count) == kal_err_closed,
             "the other end closed, with nothing left, is kal_err_closed");
     conn_close(b);
+}
+
+// A CONNECTION'S TWO DIRECTIONS ARE INDEPENDENT (clause 6.6), as conn_stream.cpp observes of a
+// stream: one context waits in a receive, another sends on the same end, and a third ends the wait after
+// two seconds, so an implementation that serialises the directions is observed and not waited for.
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
+constexpr kal_duration kReleaseAfterNs = 2ull * 1000ull * 1000ull * 1000ull;
+kal_conn g_near{}, g_far{};
+
+void waits_for_a_message(void*) {
+    char b[4];
+    kal_uintptr len = 0, count = 0;
+    msg_receive(g_near, b, sizeof b, &len, nullptr, 0, &count);
+}
+void ends_the_wait(void*) {
+    kal_time_sleep(kReleaseAfterNs);
+    msg_send(g_far, "r", 1, nullptr, 0);
+}
+#endif
+
+void directions() {
+    const char* what = "a send is not delayed by a receive waiting on the same connection";
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
+    if (kal_conn_pair(kMessages, &g_near, &g_far) != kal_ok) {
+        unobserved(kind::behaviour, what, "no pair of message connections was made");
+        return;
+    }
+    kal_task waiter{}, releaser{};
+    const bool waits = kal_task_start(waits_for_a_message, nullptr, &waiter) == kal_ok;
+    if (waits && kal_task_start(ends_the_wait, nullptr, &releaser) == kal_ok) {
+        kal_time_sleep(200ull * 1000ull * 1000ull);
+        const kal_duration began = kal_time_monotonic();
+        const int e = msg_send(g_near, "w", 1, nullptr, 0);
+        observe(kind::behaviour, e == kal_ok && kal_time_monotonic() - began < kReleaseAfterNs / 2, what);
+        kal_task_join(releaser);
+    } else {
+        unobserved(kind::behaviour, what, "an execution context could not be started");
+        if (waits) msg_send(g_far, "r", 1, nullptr, 0);
+    }
+    if (waits) kal_task_join(waiter);
+    conn_close(g_near);
+    conn_close(g_far);
+#else
+    unobserved(kind::behaviour, what, "the observation needs openkal.task and openkal.time");
+#endif
 }
 
 void handles() {
@@ -283,6 +330,7 @@ void run_messages() {
             kal_conn_limits(kMessages, &bytes, &handles_max) == kal_ok && bytes >= 4096 && handles_max >= 16,
             "a message carries at least 4096 bytes and 16 handles");
     messages();
+    directions();
     handles();
     rendezvous();
 #endif

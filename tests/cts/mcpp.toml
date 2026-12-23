@@ -103,11 +103,13 @@ foreground = ["process"]
 # the end it waits for is a started copy's (process); a connection is observed where `conn' is
 # selected too.
 event    = ["process"]
-# WHAT A UNIT'S HOLDER DOES WITH IT, AND A DIRECTORY WHOSE CHANGES ARE KEPT APART (version 0.27.4,
-# clauses 7.26 and 7.30). Patch additions (clause 8), so not in `optional' either: an implementation of
-# 0.27.3 does not define their operations. The flags of clauses 7.26 to 7.29 are observed without them.
+# WHAT A UNIT'S HOLDER DOES WITH IT, A DIRECTORY WHOSE CHANGES ARE KEPT APART, AND A SEND THROUGH THE
+# QUEUE (version 0.27.4, clauses 7.26, 7.30 and 7.24). Patch additions (clause 8), so not in `optional'
+# either: an implementation of 0.27.3 does not define their operations. The flags of clauses 7.26 to
+# 7.29 are observed without them.
 unit     = ["process", "time"]
 apart    = ["fs"]
+send     = ["event", "conn"]
 
 # `hosted' AND `standard' WERE HERE AND ARE GONE, BECAUSE THE SPECIFICATION'S
 # OWN NAME FOR THAT SET IS GONE.

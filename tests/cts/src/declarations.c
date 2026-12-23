@@ -63,6 +63,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_event_post);
     (void)sizeof(&kal_event_read);
     (void)sizeof(&kal_event_recv);
+    (void)sizeof(&kal_event_send);
     (void)sizeof(&kal_event_wait);
     (void)sizeof(&kal_event_write);
     (void)sizeof(&kal_exec_alloc);
@@ -231,6 +232,7 @@ void okc_declarations_c(void)
 #pragma weak kal_event_post
 #pragma weak kal_event_read
 #pragma weak kal_event_recv
+#pragma weak kal_event_send
 #pragma weak kal_event_wait
 #pragma weak kal_event_write
 #pragma weak kal_exec_alloc
@@ -399,6 +401,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_event_post != 0;
     n += (const void*)&kal_event_read != 0;
     n += (const void*)&kal_event_recv != 0;
+    n += (const void*)&kal_event_send != 0;
     n += (const void*)&kal_event_wait != 0;
     n += (const void*)&kal_event_write != 0;
     n += (const void*)&kal_exec_alloc != 0;

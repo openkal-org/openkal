@@ -18,6 +18,8 @@ A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7
 - **A directory.** `kal_fs_dir_apart` reads one directory and keeps what is written in another
   (`KAL_FS_PROP_APART`); `KAL_FS_PROP_DURABLE_FLUSH` states that a flushed file outlasts the loss of
   power.
+- **A queue.** `kal_event_send` submits a send (`KAL_EVENT_PROP_SEND`): a peer that does not read keeps
+  the operation and not the context that submitted it.
 - **An enquiry.** `kal_node_info.changed_ns` (`KAL_INFO_CHANGED`) is when the environment last changed a
   node, which no program sets. The structure grows to sixty-four bytes; its size is the caller's to
   state, as before.

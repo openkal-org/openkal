@@ -58,6 +58,7 @@ inline constexpr kal_uintptr KAL_EVENT_PROP_EXIT_M              = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_EVENT_PROP_FILE_M              = (kal_uintptr)(KAL_EVENT_PROP_FILE);
 inline constexpr kal_uintptr KAL_EVENT_PROP_MESSAGE_M           = (kal_uintptr)(KAL_EVENT_PROP_MESSAGE);
 inline constexpr kal_uintptr KAL_EVENT_PROP_PIPE_M              = (kal_uintptr)(KAL_EVENT_PROP_PIPE);
+inline constexpr kal_uintptr KAL_EVENT_PROP_SEND_M              = (kal_uintptr)(KAL_EVENT_PROP_SEND);
 inline constexpr kal_uintptr KAL_EVENT_PROP_TERMINAL_M          = (kal_uintptr)(KAL_EVENT_PROP_TERMINAL);
 inline constexpr kal_uintptr KAL_EXEC_MAP_BTI_M                 = (kal_uintptr)(KAL_EXEC_MAP_BTI);
 inline constexpr kal_uintptr KAL_EXEC_MAP_EXECUTE_M             = (kal_uintptr)(KAL_EXEC_MAP_EXECUTE);

@@ -1498,12 +1498,12 @@ when it is made, before a length is given). Clause 11, entry 72.
 
 An implementation providing `openkal.event` (version 0.27.1) keeps a **queue**
 (`struct kal_event`, `KAL_KIND_EVENT`) upon which a program submits operations ---
-a read or a write of a stream (`kal_event_read`, `kal_event_write`), a receive
-upon a connection (`kal_event_recv`), an accept at a listener
-(`kal_event_accept`), the wait for a started program's end (`kal_event_exit`) ---
-each with a tag of the program's choosing, and from which one context takes them
-back as they complete (`kal_event_wait`). Each is the operation of the same name
-elsewhere, with the same result: a read completes when something was read or the
+a read or a write of a stream (`kal_event_read`, `kal_event_write`), a receive or
+a send upon a connection (`kal_event_recv`, `kal_event_send`), an accept at a
+listener (`kal_event_accept`), the wait for a started program's end
+(`kal_event_exit`) --- each with a tag of the program's choosing, and from which
+one context takes them back as they complete (`kal_event_wait`). Each is the
+operation of the same name elsewhere, with the same result: a read completes when something was read or the
 stream ended, an accept with the connection, an exit when the program has been
 waited for.
 
@@ -1527,12 +1527,20 @@ waited for.
    so is a stream another program opened in a way the environment cannot
    complete operations upon (a pipe opened synchronously, received or given as a
    standard stream).
+6. A send (version 0.27.4, entry 77, `KAL_EVENT_PROP_SEND`) is submitted upon
+   the shapes the queue takes. A peer that does not read keeps the operation and
+   not the context that submitted it, so a program that serves many connections
+   from one context is held by none of them. A message is delivered whole or not
+   at all (clause 7.22), a cancelled one too: where a part of it had left, the
+   connection takes no other, and its peer receives what was sent before and
+   then the end. For the same reason a receive is performed once the message is
+   whole, not once its first bytes have come.
 
 The natural shapes: an I/O completion port (Windows), whose operations are the
 environment's own overlapped ones, whose pipes `kal_process_pipe` opens
-overlapped, and whose programs' ends are waits associated with the port; epoll (Linux) and kqueue (macOS, FreeBSD), whose
-readiness the implementation acts upon within `kal_event_wait` (clause 6.3). An
-environment that offers neither does not provide the interface. Clause 11,
+overlapped, and whose programs' ends are waits associated with the port; epoll
+(Linux) and kqueue (macOS, FreeBSD), whose readiness the implementation acts upon
+within `kal_event_wait` (clause 6.3). An environment that offers neither does not provide the interface. Clause 11,
 entry 74.
 
 ### 7.25 A started program off the network, and what a unit's programs used
@@ -3038,14 +3046,15 @@ The following are recorded so that they are not mistaken for oversights.
     0.27.4**, clauses 7.26 to 7.30, as `KAL_SPAWN_KEEP_UNIT`, `KAL_SPAWN_GRANT_NAMES`,
     `KAL_SPAWN_OWN_NETWORK` and `KAL_SPAWN_STARTS_IMAGES`, the operations upon a unit,
     `kal_process_name`, `KAL_CONN_PROP_JOBS`, `kal_fs_dir_apart` and
-    `KAL_FS_PROP_DURABLE_FLUSH`. An environment that runs programs for agents was
-    written above the interface, and what it could not do through it was collected
-    and measured: end what a run had started once the program that started it was
+    `KAL_FS_PROP_DURABLE_FLUSH`, and clause 7.24, as `kal_event_send`. An
+    environment that runs programs for agents was written above the interface, and
+    what it could not do through it was collected and measured: end what a run had started once the program that started it was
     itself ended; pause a run; show a program that opens files by itself the branch
     of a project at the project's own name; keep a run from ending the programs of
     the person it runs for; let its tools use a loopback without the person's; let
-    a shell in it start an image. Each was done until then by a program of one
-    system beside the image, which is what clause 12 exists to remove. Each addition
+    a shell in it start an image; answer many programs from one context, though one
+    of them reads nothing. Each was done until then by a program of one system
+    beside the image, which is what clause 12 exists to remove. Each addition
     is stated by what holds afterwards and not by the means, is claimed where it
     can be done, and is refused before anything starts where it cannot. Not
     admitted with them: a directory a program answers for, which several

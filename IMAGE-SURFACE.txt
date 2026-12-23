@@ -260,5 +260,6 @@ kal_event_open                  21  0.27.1
 kal_event_post                  21  0.27.1
 kal_event_read                  21  0.27.1
 kal_event_recv                  21  0.27.1
+kal_event_send                  21  0.27.4
 kal_event_wait                  21  0.27.1
 kal_event_write                 21  0.27.1

@@ -18,8 +18,7 @@
  * was ready --- nothing watches between two waits.
  *
  * WHAT CAN BE SUBMITTED IS A PROPERTY (kal_props(KAL_IFACE_EVENT)). An environment completes
- * operations upon some resources and not others --- one has no overlapped console, and its
- * message pipes are opened synchronously --- and a
+ * operations upon some resources and not others --- one has no overlapped console --- and a
  * resource the implementation does not state is refused at submission with
  * kal_err_not_supported, so a caller that also runs where it is refused reads that source another
  * way (a context of its own) and the rest through the queue.
@@ -52,6 +51,7 @@
 #define KAL_EVENT_PROP_TERMINAL ((kal_uintptr)1u << 3)   /* a standard stream that is a terminal */
 #define KAL_EVENT_PROP_EXIT     ((kal_uintptr)1u << 4)   /* the end of a started program */
 #define KAL_EVENT_PROP_MESSAGE  ((kal_uintptr)1u << 5)   /* a message-shaped connection (recv) and its listener (accept) */
+#define KAL_EVENT_PROP_SEND     ((kal_uintptr)1u << 6)   /* kal_event_send, upon each shape stated above (version 0.27.4) */
 
 /* kal_event_wait without a bound. */
 #define KAL_EVENT_FOREVER (~(kal_u64)0)
@@ -65,7 +65,7 @@ struct kal_event { kal_uintptr h; };
  *
  *   tag     the caller's, as submitted (a post's, for kal_event_post)
  *   result  read, write: the bytes moved (0 for a read at the stream's end); recv: the bytes
- *           received; accept, exit, post: 0; or the negated error value
+ *           received; send: the bytes sent; accept, exit, post: 0; or the negated error value
  *   word    accept: the connection's word (struct kal_conn, the caller's to release); exit: the
  *           status, as kal_process_wait writes it
  *   count   recv: the handles that arrived (written into the message's room); exit: whether the
@@ -104,6 +104,21 @@ int kal_event_write(struct kal_event q, struct kal_stream s, const void* buf, ka
  * it names stay the implementation's until the completion. kal_err_again: a receive is already
  * submitted upon it. */
 int kal_event_recv(struct kal_event q, struct kal_conn c, struct kal_message* m, kal_u64 tag);
+
+/* Sends `m' upon a connection, completing as kal_conn_send returns, the bytes sent in the result:
+ * a message is delivered whole, a stream takes what it has room for. A peer that does not read
+ * keeps the operation and not the caller, so one context serves many connections though one of
+ * them reads nothing (version 0.27.4).
+ *
+ * `m', its bytes and the handles it names stay the implementation's until the completion, and the
+ * handles are the caller's still after it, as kal_conn_send leaves them.
+ *
+ *   kal_err_not_supported  the implementation does not state KAL_EVENT_PROP_SEND, or this shape
+ *   kal_err_again          a send or a write is already submitted upon it
+ *
+ * A message is never delivered in part. Where one was cancelled after a part of it had left, the
+ * connection takes no other: its peer receives what was sent before, and then the end. */
+int kal_event_send(struct kal_event q, struct kal_conn c, const struct kal_message* m, kal_u64 tag);
 
 /* Accepts the next connection at `l', completing with it in `word'. kal_err_again: an accept is
  * already submitted upon it. */

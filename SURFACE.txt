@@ -197,5 +197,6 @@ kal_event_open
 kal_event_post
 kal_event_read
 kal_event_recv
+kal_event_send
 kal_event_wait
 kal_event_write
