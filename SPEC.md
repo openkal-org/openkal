@@ -1641,7 +1641,10 @@ rights of its handle.
    a file read-only at its name is read-only through the preopen of the directory
    above it.
 2. Without `KAL_SPAWN_CONFINE`, everything else is found as the caller finds it, and
-   a name is one at which there is a directory. With it, nothing else is found but
+   a name is one at which there is a directory. A directory granted where it is
+   found already changes nothing there, and `/` is one: a program that asks this
+   interface has its grants and no other preopen, and finds the rest by that one.
+   With it, nothing else is found but
    what a program of the environment needs in order to run, which an
    implementation states and which holds nothing of a person's; any name serves,
    except that beneath an earlier grant the directory is that grant's to have.

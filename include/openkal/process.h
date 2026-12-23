@@ -433,7 +433,10 @@ struct kal_spawn {
  *   - A grant whose name lies beneath an earlier one's covers that part of it:
  *     a directory granted read-only beneath a writable one cannot be written
  *     through either.
- *   - Without KAL_SPAWN_CONFINE the rest is what the caller finds. With it there
+ *   - Without KAL_SPAWN_CONFINE the rest is what the caller finds; a program that
+ *     asks this interface has its grants and no other preopen, and finds the rest
+ *     by one of `/' beside them. A directory granted where it is found already
+ *     changes nothing there. With KAL_SPAWN_CONFINE there
  *     is nothing else but what a program of the environment needs in order to
  *     run --- its null device, random numbers, a terminal, what it is told of
  *     itself --- which holds nothing of a person's.

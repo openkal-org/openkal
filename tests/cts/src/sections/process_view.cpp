@@ -50,6 +50,16 @@ struct made_dir {
     char    name[1100];
     kal_uintptr len = 0;
 
+    // The directory everything is beneath, where the environment has one.
+    bool top() {
+        for (kal_uintptr i = 0; i < kal_fs_preopen_count(); ++i) {
+            kal_dir from{};
+            if (kal_fs_preopen(i, &from, name, sizeof name, &len) == kal_ok && len == 1 && name[0] == '/')
+                return kal_fs_open_dir(from, ".", 1, &d) == kal_ok;
+        }
+        len = 0;
+        return false;
+    }
     bool make(kal_dir in, const char* leaf) {
         kal_fs_mkdir(in, leaf, length(leaf));
         if (kal_fs_open_dir(in, leaf, length(leaf), &d) != kal_ok) return false;
@@ -92,7 +102,7 @@ struct program_dir : made_dir {
 // libraries are elsewhere does not start, and the observation says so.
 struct needed {
     static constexpr kal_uintptr room = 32;
-    kal_preopen at[room + 3];
+    kal_preopen at[room + 4];
     char        name[room][64];
     kal_uintptr count = 0;
 
@@ -148,13 +158,20 @@ void remove_all(kal_dir here, made_dir& root, made_dir& a, made_dir& b, made_dir
     kal_fs_remove(here, kRoot, length(kRoot));
 }
 
+// Who looks: any program, which opens files by itself; one held to its grants; or one that asks
+// this interface, whose preopens are its grants and the directory everything is beneath.
+enum class looks { any, confined, asking };
+
 // N holds the marker `N' and three directories: `a', shown at N/b; `b', whose
 // marker the caller goes on reading; and `c', shown read-only at N/b/inner, beneath
 // the first.
-void names(bool confined) {
+void names(looks who) {
     const kal_dir here = kal::fs::working();
+    const bool confined = who == looks::confined;
     const char* what = confined ? "a confined program finds its grants at their names, with their rights, and nothing else"
-                                : "each grant is found at its name, with its rights, and the rest as before";
+                     : who == looks::any
+                                ? "each grant is found at its name, with its rights, and the rest as before"
+                                : "a directory granted where it is found already changes nothing, and gives a program that asks the rest";
     made_dir root, a, b, c, inner;
     kal_dir_rights read_only{};
     read_only.self_size = sizeof read_only;
@@ -172,21 +189,30 @@ void names(bool confined) {
     needed grants(program, root.name);
     grants.then({ a.d, at_b.text, at_b.len });
     grants.then({ shown, at_inner.text, at_inner.len });
+    made_dir top;
+    if (who == looks::asking) {
+        if (!top.top()) {
+            unobserved(kind::behaviour, what, "the environment gives this program no directory of which everything is beneath");
+            remove_all(here, root, a, b, c);
+            return;
+        }
+        grants.then({ top.d, top.name, top.len });
+    }
     // Where this program's own directory holds N, as beneath a temporary one, that grant shows it.
     bool beside = root.len > program.len;
     for (kal_uintptr i = 0; beside && i < program.len; ++i) beside = root.name[i] == program.name[i];
     beside = beside && (root.name[program.len] == '/' || root.name[program.len] == '\\');
     const char* after[2] = { argument_for(errand::look_at_names), root.name };
     described how;
-    how.after = after;
-    how.after_count = 2;
+    how.after = after + (who == looks::asking ? 1 : 0);
+    how.after_count = who == looks::asking ? 1 : 2;
     how.work = a.d;      // the program starts in a directory its grants hold
     how.grants = grants.at + (confined ? 0 : grants.count);   // the rest is found without them
     how.grant_count = grants.all() - (confined ? 0 : grants.count);
     how.flags = quiet | kal::process::grant_names_flag.bits | (confined ? kal::process::confine_flag.bits : 0);
     kal_process child{};
     int status = -1, terminated = -1;
-    const int started = start_copy_as(errand::relay_by_default, how, child);
+    const int started = start_copy_as(who == looks::asking ? errand::look_at_names : errand::relay_by_default, how, child);
     if (started == kal_ok) await_copy(child, status, terminated);
     if (started == kal_err_not_supported) {
         unobserved(kind::behaviour, what, "the environment shows no directory at another name where this program runs");
@@ -360,8 +386,9 @@ void run_views() {
         observe(kind::behaviour, start_copy_as(errand::exit_with_33, how, child) == kal_err_not_supported,
                 "grants at their names where the environment shows none are refused, not ignored");
     } else {
-        names(false);
-        if (kal::process::has(kal::process::confine)) names(true);
+        names(looks::any);
+        names(looks::asking);
+        if (kal::process::has(kal::process::confine)) names(looks::confined);
         refused_names();
         if (kal::process::has(kal::process::confine_programs)) programs();
     }

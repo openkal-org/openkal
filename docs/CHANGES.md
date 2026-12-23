@@ -37,6 +37,8 @@ A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7
   implementation answered such a wait with the pause.
 - **A clarification.** The name a listener is at is a node of its directory (clause 7.22), a file or neither a
   file nor a directory, and is not reported as a link.
+- **A clarification.** A directory granted where it is found already changes nothing there (clause 7.27): one of
+  `/` beside the other grants gives the rest to a program that asks this interface, whose preopens are its grants.
 - **The suite** submits to a queue in both directions of a connection at once, and upon a connection whose
   handle has the value of one released a moment before (clause 7.24).
 
