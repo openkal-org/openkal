@@ -7,6 +7,8 @@ import openkal.stream;
 import openkal.process;
 import openkal.conn;
 import openkal.fs;      // a message connection reached at a name is in a directory
+import openkal.task;
+import openkal.time;
 import okc.report;
 import okc.spec;
 
@@ -88,6 +90,51 @@ void messages() {
     conn_close(b);
 }
 
+// A CONNECTION'S TWO DIRECTIONS ARE INDEPENDENT (clause 6.6), as conn_stream.cpp observes of a
+// stream: one context waits in a receive, another sends on the same end, and a third ends the wait after
+// two seconds, so an implementation that serialises the directions is observed and not waited for.
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
+constexpr kal_duration kReleaseAfterNs = 2ull * 1000ull * 1000ull * 1000ull;
+kal_conn g_near{}, g_far{};
+
+void waits_for_a_message(void*) {
+    char b[4];
+    kal_uintptr len = 0, count = 0;
+    msg_receive(g_near, b, sizeof b, &len, nullptr, 0, &count);
+}
+void ends_the_wait(void*) {
+    kal_time_sleep(kReleaseAfterNs);
+    msg_send(g_far, "r", 1, nullptr, 0);
+}
+#endif
+
+void directions() {
+    const char* what = "a send is not delayed by a receive waiting on the same connection";
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
+    if (kal_conn_pair(kMessages, &g_near, &g_far) != kal_ok) {
+        unobserved(kind::behaviour, what, "no pair of message connections was made");
+        return;
+    }
+    kal_task waiter{}, releaser{};
+    const bool waits = kal_task_start(waits_for_a_message, nullptr, &waiter) == kal_ok;
+    if (waits && kal_task_start(ends_the_wait, nullptr, &releaser) == kal_ok) {
+        kal_time_sleep(200ull * 1000ull * 1000ull);
+        const kal_duration began = kal_time_monotonic();
+        const int e = msg_send(g_near, "w", 1, nullptr, 0);
+        observe(kind::behaviour, e == kal_ok && kal_time_monotonic() - began < kReleaseAfterNs / 2, what);
+        kal_task_join(releaser);
+    } else {
+        unobserved(kind::behaviour, what, "an execution context could not be started");
+        if (waits) msg_send(g_far, "r", 1, nullptr, 0);
+    }
+    if (waits) kal_task_join(waiter);
+    conn_close(g_near);
+    conn_close(g_far);
+#else
+    unobserved(kind::behaviour, what, "the observation needs openkal.task and openkal.time");
+#endif
+}
+
 void handles() {
     kal_conn a{}, b{}, c{}, d{};
     if (kal_conn_pair(kMessages, &a, &b) != kal_ok || kal_conn_pair(kMessages, &c, &d) != kal_ok) {
@@ -136,6 +183,40 @@ void handles() {
         kal_close(kal_handle{kal::macros::KAL_KIND_STREAM_OWNED_M, (mine).h});
     }
 
+#ifdef MCPP_FEATURE_FS
+    // A directory with less (clause 7.16) arrives with what its handle had; beside a stream's bytes, whose
+    // convention has no place for that, it is refused rather than given whole.
+    kal_dir_rights rights{};
+    rights.self_size = sizeof rights;
+    rights.flags = kal::fs::dir_read_only.bits;
+    kal_dir less{};
+    if (kal_fs_dir_attenuate(kal::fs::working(), &rights, &less) == kal_ok) {
+        const kal_handle dir{ kal::macros::KAL_KIND_DIR_M, less.h };
+        const char* what = "a directory with fewer rights is received with those, and no more";
+        const int e = msg_send(a, "d", 1, &dir, 1);
+        if (e == kal_err_not_supported) {
+            unobserved(kind::behaviour, what, "the implementation carries none, and says so");
+        } else {
+            const bool taken = e == kal_ok && msg_receive(b, buf, sizeof buf, &len, got, 2, &count) == kal_ok && count == 1
+                            && got[0].kind == kal::macros::KAL_KIND_DIR_M;
+            const kal_dir theirs_dir{ taken ? got[0].h : 0 };
+            observe(kind::behaviour, taken && (kal_fs_props(theirs_dir) & kal::fs::read_only.bits) != 0
+                                         && kal_fs_mkdir(theirs_dir, "okc-conformance-not-made", 24) == kal_err_permission, what);
+            if (taken) kal_close(got[0]);
+        }
+        if ((kal_props(kal::macros::KAL_IFACE_CONN_M) & kal::macros::KAL_CONN_PROP_STREAM_HANDLES_M) != 0) {
+            kal_conn s{}, t{};
+            if (kal_conn_pair(kal::macros::KAL_CONN_HANDLES_M, &s, &t) == kal_ok) {
+                observe(kind::behaviour, msg_send(s, "d", 1, &dir, 1) == kal_err_not_supported,
+                        "beside the bytes of a stream, which cannot say so, it is refused");
+                conn_close(s);
+                conn_close(t);
+            }
+        }
+        kal::fs::close(less);
+    }
+#endif
+
     // A stream that is not one end of a message connection is not adopted as one; an end's own stream is.
     kal_conn adopted{};
     observe(kind::behaviour, kal_conn_adopt(conn_stream(b), kMessages, &adopted) == kal_ok,
@@ -177,6 +258,7 @@ void rendezvous() {
         kal_listener second{};
         observe(kind::behaviour, listen_name(kMessages, here, name, len, &second) == kal_err_exists,
                 "a second listener at the same name is refused with kal_err_exists");
+        observe(kind::behaviour, is_a_node(here, name, len), "the name is a node of its directory, neither absent nor a link");
         kal_conn c{}, s{};
         const int cr = connect_name(kMessages, here, name, len, &c);
         observe(kind::behaviour, cr == kal_ok, "a message connection is connected at the name");
@@ -249,6 +331,7 @@ void run_messages() {
             kal_conn_limits(kMessages, &bytes, &handles_max) == kal_ok && bytes >= 4096 && handles_max >= 16,
             "a message carries at least 4096 bytes and 16 handles");
     messages();
+    directions();
     handles();
     rendezvous();
 #endif

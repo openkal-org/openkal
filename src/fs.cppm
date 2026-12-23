@@ -64,6 +64,7 @@ export using ::kal_fs_hard_link;
 export using ::kal_fs_resolved_name;
 export using ::kal_fs_list_next_info;
 export using ::kal_fs_dir_attenuate;
+export using ::kal_fs_dir_apart;   // 0.27.4
 export using ::kal_dir_rights;
 
 static_assert(sizeof(kal_dir)  == sizeof(kal_uintptr), "clause 7.2");
@@ -99,7 +100,9 @@ static_assert(__builtin_offsetof(kal_node_info, writable)    == 44);
 // implementation learns which size a caller holds.
 static_assert(__builtin_offsetof(kal_node_info, executable)  == 48);
 static_assert(__builtin_offsetof(kal_node_info, reserved)    == 52);
-static_assert(sizeof(kal_node_info) == 56);
+// Version 0.27.4 appends `changed_ns'.
+static_assert(__builtin_offsetof(kal_node_info, changed_ns)  == 56);
+static_assert(sizeof(kal_node_info) == 64);
 // The rights of an attenuation (0.23): two words of size and reserve, the
 // flags, and the record's handle --- one machine word each after the first.
 static_assert(__builtin_offsetof(kal_dir_rights, flags) == 8, "clause 5.3");
@@ -147,6 +150,10 @@ inline constexpr props unchanging{KAL_FS_PROP_UNCHANGING};
 inline constexpr props list_info{KAL_FS_PROP_LIST_INFO};
 // A file may be given a second name (kal_fs_hard_link). Version 0.25.
 inline constexpr props hard_links{KAL_FS_PROP_HARD_LINKS};
+// A directory whose changes are kept apart in this one (kal_fs_dir_apart), and
+// a flush that outlasts the loss of power. Version 0.27.4.
+inline constexpr props apart{KAL_FS_PROP_APART};
+inline constexpr props durable_flush{KAL_FS_PROP_DURABLE_FLUSH};
 
 // What kal_fs_dir_attenuate takes away or states (0.23).
 struct dir_right_tag;
@@ -216,6 +223,37 @@ inline dir working() {
     return d;
 }
 
+// WHERE A PATH IS AMONG WHAT THIS PROGRAM HOLDS: the directory whose name is
+// the longest that holds `path', and where in `path' what is beneath it begins
+// --- `len' when the path is the directory itself. A path that does not begin at
+// a root is beneath the first; where nothing holds it, `base.h' is zero. It is
+// what a C library does with every path it is given, for a program that is given
+// one by a person and opens it here. Names beneath a volume (`C:/work') are
+// written with either separator, and the volume's letter in either case.
+struct located { dir base; kal_uintptr rest; };
+inline located locate(const char* path, kal_uintptr len) {
+    const bool volumes = len > 1 && path[1] == ':';
+    const auto slash = [volumes](char c) { return c == '/' || (volumes && c == '\\'); };
+    if (!volumes && (len == 0 || path[0] != '/')) return {working(), 0};
+    located best{};
+    kal_uintptr longest = 0;
+    char name[4096];
+    for (kal_uintptr i = 0; i < kal_fs_preopen_count(); ++i) {
+        dir d{}; kal_uintptr n = 0;
+        if (kal_fs_preopen(i, &d, name, sizeof name, &n) != kal_ok || n == 0 || n > sizeof name) continue;
+        while (n != 0 && slash(name[n - 1])) --n;
+        if (n > len || (n < len && !slash(path[n])) || (best.base.h != 0 && n < longest)) continue;
+        kal_uintptr at = 0;
+        while (at < n && (name[at] == path[at] || (slash(name[at]) && slash(path[at]))
+                          || (volumes && at == 0 && (name[0] | 0x20) == (path[0] | 0x20)))) ++at;
+        if (at != n) continue;
+        while (at < len && slash(path[at])) ++at;
+        longest = n;
+        best = {d, at};
+    }
+    return best;
+}
+
 // The properties of the volume a directory is on. An enquiry taking the
 // resource, because every position is a property of the format rather than of
 // the environment: one machine mounts a case-sensitive volume beside a
@@ -235,6 +273,7 @@ inline constexpr kal_u32 modified = KAL_INFO_MODIFIED;
 inline constexpr kal_u32 writable = KAL_INFO_WRITABLE;
 inline constexpr kal_u32 identity = KAL_INFO_IDENTITY;
 inline constexpr kal_u32 executable = KAL_INFO_EXECUTABLE;
+inline constexpr kal_u32 changed  = KAL_INFO_CHANGED;   // 0.27.4; not in `all'
 inline constexpr kal_u32 all      = KAL_INFO_ALL;
 }
 

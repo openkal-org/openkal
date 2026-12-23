@@ -130,6 +130,27 @@ struct kal_preopen {
  * KAL_JOB_LIMIT_PROCESSOR, held as KAL_PROCESS_PROP_JOB_LIMIT_HARD or
  * ..._SUPERVISED says of the memory limit. Clause 11 entry 75. Version 0.27.2. */
 #define KAL_PROCESS_PROP_JOB_CPU        ((kal_uintptr)1u << 21)
+/* KAL_SPAWN_KEEP_UNIT is honoured. Clause 7.26. Version 0.27.4. */
+#define KAL_PROCESS_PROP_KEEP_UNIT      ((kal_uintptr)1u << 22)
+/* kal_process_job_members answers. Clause 7.26. Version 0.27.4. */
+#define KAL_PROCESS_PROP_JOB_MEMBERS    ((kal_uintptr)1u << 23)
+/* kal_process_job_pause and kal_process_job_resume answer. Clause 7.26.
+ * Version 0.27.4. */
+#define KAL_PROCESS_PROP_JOB_PAUSE      ((kal_uintptr)1u << 24)
+/* KAL_SPAWN_GRANT_NAMES is honoured. Clause 7.27. Version 0.27.4. */
+#define KAL_PROCESS_PROP_GRANT_NAMES    ((kal_uintptr)1u << 25)
+/* A program started with both KAL_SPAWN_CONFINE and KAL_SPAWN_GRANT_NAMES
+ * reaches no program outside its start, and leaves a kept unit by no operation
+ * of its own. Clause 7.27. Version 0.27.4. */
+#define KAL_PROCESS_PROP_CONFINE_PROGRAMS ((kal_uintptr)1u << 26)
+/* KAL_SPAWN_OWN_NETWORK is honoured. Clause 7.28. Version 0.27.4. */
+#define KAL_PROCESS_PROP_OWN_NETWORK    ((kal_uintptr)1u << 27)
+/* KAL_SPAWN_STARTS_IMAGES is honoured. Clause 7.29. Version 0.27.4. */
+#define KAL_PROCESS_PROP_STARTS_IMAGES  ((kal_uintptr)1u << 28)
+/* kal_process_terminate reaches a program that takes requests over
+ * (kal_process_stop_requested) as a request: the program learns of it and ends
+ * as it will. Clause 7.31. Version 0.27.4. */
+#define KAL_PROCESS_PROP_TERMINATE_ASKS ((kal_uintptr)1u << 29)
 
 /* HOW A PROGRAM IS STARTED, AND IT IS ONE OPERATION BECAUSE 0.11 STOPPED
  * MAKING IT A FAMILY.
@@ -378,6 +399,78 @@ struct kal_spawn {
  * KAL_PROCESS_PROP_NO_NETWORK reports kal_err_not_supported and starts nothing. */
 #define KAL_SPAWN_NO_NETWORK            ((kal_uintptr)1u << 11)
 
+/* THE UNIT THIS START FORMS KEEPS ITS PROGRAMS (version 0.27.4, clause 7.26).
+ * Every program its members start, at any depth, is in the unit, whatever
+ * session, group or terminal it takes for itself: what a caller lists, pauses,
+ * measures and ends is all that the start began.
+ *
+ * WHY IT IS ASKED FOR. Where a unit is a process group, a program leaves it by
+ * the operation every background service performs, and a caller that ended the
+ * unit leaves that service running. An environment that can keep it does so
+ * with a set of another kind, which costs more than a group; most starts do not
+ * need it, and one that does cannot be served by a claim about every unit.
+ *
+ * A program that sets out to leave is another matter: KAL_PROCESS_PROP_UNIT_HELD
+ * states that none can, and KAL_PROCESS_PROP_CONFINE_PROGRAMS that one held to
+ * its grants cannot. A program another one starts at a member's request --- a
+ * service of the environment, asked over a connection --- is not a program the
+ * member started, and is not in the unit.
+ *
+ * With a null `job', or one that names an existing unit, kal_err_invalid. An
+ * implementation that does not claim KAL_PROCESS_PROP_KEEP_UNIT, or cannot keep
+ * a unit where it runs, reports kal_err_not_supported and starts nothing. */
+#define KAL_SPAWN_KEEP_UNIT             ((kal_uintptr)1u << 12)
+
+/* EACH GRANT IS FOUND AT ITS NAME BY ANY MEANS (version 0.27.4, clause 7.27).
+ * The started program, and every program it starts, finds each granted directory
+ * at the name it was granted under, with the handle's rights, whether it opens
+ * files through this interface or not.
+ *
+ *   - A name is absolute, in the environment's own form; another is
+ *     kal_err_invalid. Without KAL_SPAWN_CONFINE, and beneath an earlier grant
+ *     with it, there is a directory at it, or the start is kal_err_not_found;
+ *     elsewhere any name serves.
+ *   - A grant whose name lies beneath an earlier one's covers that part of it:
+ *     a directory granted read-only beneath a writable one cannot be written
+ *     through either.
+ *   - Without KAL_SPAWN_CONFINE the rest is what the caller finds; a program that
+ *     asks this interface has its grants and no other preopen, and finds the rest
+ *     by one of `/' beside them. A directory granted where it is found already
+ *     changes nothing there. With KAL_SPAWN_CONFINE there
+ *     is nothing else but what a program of the environment needs in order to
+ *     run --- its null device, random numbers, a terminal, what it is told of
+ *     itself --- which holds nothing of a person's.
+ *   - The program starts in `work', at the name it is found at under the grants
+ *     (kal_err_not_found where they hold it at none), and is the one the caller
+ *     names, whether or not a grant holds it. What it needs beside itself, the
+ *     libraries it is linked to or a script's interpreter, a grant holds or it does
+ *     not start.
+ *   - What the caller, or any program outside, finds at a name does not change.
+ *
+ * A directory the environment cannot show at another name is
+ * kal_err_not_supported, as the flag is where KAL_PROCESS_PROP_GRANT_NAMES is not
+ * claimed. In each nothing is started. */
+#define KAL_SPAWN_GRANT_NAMES           ((kal_uintptr)1u << 13)
+
+/* THE STARTED PROGRAM HAS A NETWORK OF ITS OWN (version 0.27.4, clause 7.28).
+ * It and the programs it starts reach one another by the loopback addresses, and
+ * nothing else: no other address, no service of the environment on its loopback,
+ * and no program outside by a name the environment keeps outside its file
+ * system. A connection at a name in a directory (clause 7.22), a pipe and a file
+ * stay. It is not KAL_SPAWN_NO_NETWORK, under which there is no loopback either;
+ * both together are kal_err_invalid. An implementation that does not claim
+ * KAL_PROCESS_PROP_OWN_NETWORK reports kal_err_not_supported and starts
+ * nothing. */
+#define KAL_SPAWN_OWN_NETWORK           ((kal_uintptr)1u << 14)
+
+/* THE STARTED PROGRAM STARTS IMAGES AS IT STARTS PROGRAMS (version 0.27.4,
+ * clause 7.29). An image (clause 12) given to the environment's own means of
+ * starting a program, by the started program or any it starts, is run by the
+ * loader that runs the caller. Programs outside are not affected. A caller no
+ * loader runs has none to give: kal_err_not_supported, as where
+ * KAL_PROCESS_PROP_STARTS_IMAGES is not claimed, and nothing is started. */
+#define KAL_SPAWN_STARTS_IMAGES         ((kal_uintptr)1u << 15)
+
 /* A set of started programs that end together --- see `kal_spawn.job'. One
  * machine word, as every handle here is. */
 struct kal_job { kal_uintptr h; };
@@ -475,7 +568,13 @@ int kal_process_wait(struct kal_process, int* status, int* terminated);
  * which this operation reached one program or a whole tree according to a
  * property of the handle that no caller could see. An operation whose meaning
  * turns on invisible state is the thing this interface exists to avoid, so the
- * unit has an operation of its own and the caller says which it means. */
+ * unit has an operation of its own and the caller says which it means.
+ *
+ * WHETHER THE PROGRAM HEARS OF IT is claimed (KAL_PROCESS_PROP_TERMINATE_ASKS,
+ * version 0.27.4). Where it is, a program that takes requests over is asked: the
+ * word of kal_process_stop_requested changes, and the program ends when it will.
+ * Any other program is ended, and where the property is not claimed every one
+ * is. */
 int kal_process_terminate(struct kal_process);
 /* A program's handle is released with kal_close (KAL_KIND_PROCESS); releasing it does not end the
  * program. Version 0.27. */
@@ -872,6 +971,47 @@ int kal_process_job_usage(struct kal_job, struct kal_job_usage* out);
  * A program that sets no limit pays nothing for this operation's existence:
  * whatever observes a unit begins with the first limit. */
 int kal_process_job_limit(struct kal_job, kal_uintptr kind, kal_u64 value);
+
+/* THE PROGRAMS OF A UNIT (version 0.27.4, clause 7.26). Writes the identifiers
+ * of the programs in the unit at one moment, as `kal_program_info' states them,
+ * at most `capacity', and in `*count' how many there are: more than `capacity'
+ * and the caller has the first ones. An identifier is asked about with
+ * kal_process_open_id. A program that has ended is not listed, although its
+ * starter has not collected it. An implementation that does not claim
+ * KAL_PROCESS_PROP_JOB_MEMBERS reports kal_err_not_supported. */
+int kal_process_job_members(struct kal_job, kal_u64* ids, kal_uintptr capacity,
+                            kal_uintptr* count);
+
+/* PAUSES EVERY PROGRAM OF A UNIT, AND LETS THEM RUN AGAIN (version 0.27.4,
+ * clause 7.26). When `pause' returns no member runs, those started while it
+ * worked included, and none runs until `resume'. What a member waits for goes on
+ * without it: time passes, and bytes arrive. A paused program has not ended, and
+ * a wait for it goes on. A paused unit can be ended without being resumed.
+ * Pausing a paused unit and resuming a running one change nothing.
+ *
+ * The caller is not in the unit: kal_err_invalid. A program is not started into
+ * a paused unit; the caller resumes it first. An implementation that does not
+ * claim KAL_PROCESS_PROP_JOB_PAUSE reports kal_err_not_supported. */
+int kal_process_job_pause (struct kal_job);
+int kal_process_job_resume(struct kal_job);
+
+/* THE REFERENCE OF A UNIT THE CALLER HOLDS (version 0.27.4, clause 7.26), of
+ * which it need not be a member: a value `kal_process_job_open' takes, with the
+ * same meaning and the same rules as the one `kal_process_job_create' writes for
+ * the caller's own. A caller that guards a unit is outside it --- it is neither
+ * paused nor ended with it --- and keeps the reference where another invocation
+ * finds it. A unit whose reference the environment cannot make is
+ * kal_err_not_supported; a buffer smaller than it is kal_err_no_space. */
+int kal_process_job_reference(struct kal_job, char* reference,
+                              kal_uintptr capacity, kal_uintptr* used);
+
+/* WHAT A PROGRAM IS CALLED (version 0.27.4, clause 7.26): the name the environment
+ * keeps for it, ordinarily the last part of the name it was started by. It is for
+ * a person to read. It identifies nothing, a program may have changed its own,
+ * and two programs may have one. Takes any handle kal_process_info takes, and
+ * answers as kal_env_image does: the length, or an error negated; an environment
+ * that keeps none reports kal_err_not_supported. */
+kal_intptr kal_process_name(struct kal_process, char* out, kal_uintptr cap);
 
 #ifdef __cplusplus
 }

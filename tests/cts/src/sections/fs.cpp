@@ -626,6 +626,26 @@ void run() {
             if (d.h) kal::fs::close(d);
         }
         kal_fs_remove(here(), kHeld, length(kHeld));
+
+        // And it is replaced as it is removed (0.27.4): the name is the new
+        // file's, the handle the old one's.
+        const char* kNew = "okc-conformance-new.tmp";
+        put_file(kHeld, "old");
+        put_file(kNew, "newer");
+        kal_file f{};
+        if (kal::fs::open_file(here(), kHeld, length(kHeld), kal::fs::open::read, &f) == kal_ok) {
+            const int renamed = kal_fs_rename(here(), kNew, length(kNew), here(), kHeld, length(kHeld));
+            kal_node_info now = fresh();
+            const int ge = kal_fs_info(here(), kHeld, length(kHeld), kal::fs::no_resolve, kal::fs::field::size, &now);
+            observe(kind::behaviour, renamed == kal_ok && ge == kal_ok && now.size == 5,
+                    "a file is replaced by a rename while it is open");
+            char old[8]{};
+            observe(kind::behaviour, kal_fs_read_at(f, old, sizeof old, 0) == 3 && old[0] == 'o' && old[2] == 'd',
+                    "and stays what it was through the handle that holds it");
+            kal::fs::close(f);
+        }
+        kal_fs_remove(here(), kNew, length(kNew));
+        kal_fs_remove(here(), kHeld, length(kHeld));
     } else {
         unobserved(kind::behaviour, "a name held open is removed at once",
                    "the volume does not claim KAL_FS_PROP_REMOVE_OPEN");
@@ -737,12 +757,35 @@ void run() {
         // enquiry, so an implementation that reported none of it is one that
         // answered nothing.
         kal_node_info full = fresh();
-        const int e = kal_fs_info(here(), kName, length(kName), 0, kal::fs::field::all, &full);
+        const int e = kal_fs_info(here(), kName, length(kName), 0, kal::fs::field::all | kal::fs::field::changed, &full);
         observe(kind::behaviour, e == kal_ok && (full.present & kal::fs::field::kind) != 0,
                 "an enquiry reports which of the fields it filled");
         observe(kind::behaviour, e == kal_ok
-                    && (full.present & ~kal::fs::field::all) == 0,
+                    && (full.present & ~(kal::fs::field::all | kal::fs::field::changed)) == 0,
                 "it reports no position the specification has not assigned");
+
+        // WHEN THE ENVIRONMENT CHANGED IT (0.27.4): a file rewritten to its former
+        // length and given its former modification time differs in this alone.
+        {
+            kal_node_info before = fresh(), after = fresh();
+            const kal_u32 both = kal::fs::field::modified | kal::fs::field::changed;
+            kal_fs_info(here(), kName, length(kName), 0, both, &before);
+            if ((before.present & kal::fs::field::changed) == 0 || (kal_fs_props(here()) & kal::fs::modified_time.bits) == 0) {
+                unobserved(kind::behaviour, "a rewritten file whose modification time was put back is told by when it was changed",
+                           "the implementation does not report KAL_INFO_CHANGED");
+            } else {
+                // Rewritten until the environment's clock has taken a step, which is some
+                // milliseconds on some systems.
+                for (int i = 0; i < 2000 && (i == 0 || after.changed_ns == before.changed_ns); ++i) {
+                    put_file(kName, "9876543210");
+                    kal_fs_set_modified_at(here(), kName, length(kName), before.modified_ns);
+                    kal_fs_info(here(), kName, length(kName), 0, both, &after);
+                }
+                observe(kind::behaviour, after.modified_ns / 1000000000u == before.modified_ns / 1000000000u && after.changed_ns != before.changed_ns,
+                        "a rewritten file whose modification time was put back is told by when it was changed");
+                put_file(kName, "0123456789");
+            }
+        }
 
         // AN IMPLEMENTATION WRITES NO MORE THAN THE CALLER SAID EXISTS. A
         // consumer built against a later revision holds a larger structure than
@@ -1151,7 +1194,8 @@ void run() {
                                     | kal::fs::local_endpoint | kal::fs::remove_open
                                     | kal::fs::resolved_name | kal::fs::attenuate
                                     | kal::fs::read_only | kal::fs::unchanging
-                                    | kal::fs::list_info | kal::fs::hard_links).bits;
+                                    | kal::fs::list_info | kal::fs::hard_links
+                                    | kal::fs::apart | kal::fs::durable_flush).bits;
         observe(kind::abi, (kal_fs_props(here()) & ~assigned) == 0,
                 "the capability word contains no position the specification has not assigned");
 
@@ -1201,6 +1245,7 @@ void run() {
 
     listing_with_attributes();
     attenuation();
+    run_apart();
 #endif
 }
 

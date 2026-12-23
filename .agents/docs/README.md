@@ -11,6 +11,9 @@ A record is dated and describes the surface of its date. **The current surface i
 
 ## Active
 
+- [openkal 0.27.4: a run held from outside, and shown what it is given](2026-12-23-openkal-0.27.4-runs-design.md)
+  --- a kept unit and what its holder does with it, grants at their names, a network and images of a
+  program's own, a directory whose changes are kept apart.
 - [openkal 0.27.3: the names a built image may import](2026-12-23-openkal-0.27.3-image-surface-design.md)
   --- `IMAGE-SURFACE.txt`, the note of type 6 and clause 12.5.
 - [Observable process units: inventory and recovery draft](2026-11-06-observable-unit-design-draft.md)

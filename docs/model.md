@@ -75,7 +75,7 @@ end in `kal_spawn_streams`; the started program calls `kal_conn_adopt`).
 | read or write a stream-shaped connection | `kal_stream_read(kal_stream_of(h), ...)`, or `kal_conn_send` / `kal_conn_recv` |
 | bound a wait | `openkal.timeout` on the stream, `kal_timeout_accept` on a listener |
 | end one direction | `kal_conn_shutdown` (where `KAL_CONN_PROP_HALFCLOSE`) |
-| wait for several at once | `openkal.event`: submit `kal_event_read`, `kal_event_recv`, `kal_event_accept`, `kal_event_exit` on a queue, take them back with `kal_event_wait` |
+| wait for several at once | `openkal.event`: submit `kal_event_read`, `kal_event_recv`, `kal_event_send`, `kal_event_accept`, `kal_event_exit` on a queue, take them back with `kal_event_wait` |
 
 A message carries streams, directories, files and message-shaped connections (a stream-shaped connection travels as
 its stream, taken back with `kal_conn_adopt`). A handle carried keeps its kind on a message connection, except a
@@ -86,7 +86,7 @@ so a handle arrives as `KAL_KIND_FILE`. Every handle received is the receiver's 
 
 A **queue** (`openkal.event`, 0.27.1) takes operations, not handles: `kal_event_read(q, s, buf, len, tag)` reads
 into the caller's buffer, `kal_event_accept`, `kal_event_recv`, `kal_event_exit` wait for a connection, a message
-and a program's end; `kal_event_wait(q, out, n, timeout_ns)` hands back what completed, each with its tag and the
+and a program's end, `kal_event_send` (0.27.4) sends without waiting for a peer that does not read; `kal_event_wait(q, out, n, timeout_ns)` hands back what completed, each with its tag and the
 result the operation of the same name returns. `kal_event_post` wakes the waiting context from another;
 `kal_event_cancel` completes an outstanding operation with `kal_err_closed`. Until an operation completes its
 buffer is the implementation's and its handle is not released. What can be submitted is

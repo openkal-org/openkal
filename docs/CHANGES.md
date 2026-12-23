@@ -3,6 +3,50 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.4
+
+A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7.31; a patch, clause
+8). Every addition is optional: an implementation written against 0.27.3 conforms, claiming none.
+
+- **A unit.** `KAL_SPAWN_KEEP_UNIT` forms a unit no background service leaves;
+  `kal_process_job_members`, `_pause`, `_resume` and `_reference` list it, stop it and refer to it from
+  outside; a message carries one (`KAL_CONN_PROP_JOBS`). `kal_process_name` is what a program is called.
+- **A request to end.** `KAL_PROCESS_PROP_TERMINATE_ASKS` states that `kal_process_terminate` reaches a
+  program that takes requests over as a request, and does not end it (7.31).
+- **A start.** `KAL_SPAWN_GRANT_NAMES` shows each grant at its name to a program that opens files by
+  itself, and with `KAL_SPAWN_CONFINE` nothing else, nor any program outside
+  (`KAL_PROCESS_PROP_CONFINE_PROGRAMS`); `KAL_SPAWN_OWN_NETWORK` gives a loopback and no other network;
+  `KAL_SPAWN_STARTS_IMAGES` lets the program start images as programs.
+- **A directory.** `kal_fs_dir_apart` reads one directory and keeps what is written in another
+  (`KAL_FS_PROP_APART`); `KAL_FS_PROP_DURABLE_FLUSH` states that a flushed file outlasts the loss of
+  power.
+- **A queue.** `kal_event_send` submits a send (`KAL_EVENT_PROP_SEND`): a peer that does not read keeps
+  the operation and not the context that submitted it.
+- **An enquiry.** `kal_node_info.changed_ns` (`KAL_INFO_CHANGED`) is when the environment last changed a
+  node, which no program sets. The structure grows to sixty-four bytes; its size is the caller's to
+  state, as before.
+- **An image.** The bytes `OPENKAL` in its identification mark one whose name does not end in `.oke` or
+  `.okb` (12.2); a note of type 7 marks a loader's own program (12.4).
+- **A clarification.** A directory attenuated and sent to another program arrives with the rights its
+  handle had (clause 7.22), or is refused. The text left it open, and implementations sent it whole.
+- **A clarification.** A rename the environment could do only by copying, between two volumes, is
+  `kal_err_not_supported` and changes nothing, as a second name for a file was already.
+- **A clarification.** A rename replaces a file that is open, where the volume claims `KAL_FS_PROP_REMOVE_OPEN`
+  (clause 7.14). One implementation refused it.
+- **A clarification.** A paused program has not ended, and a wait for it goes on (clause 7.26). One
+  implementation answered such a wait with the pause.
+- **A clarification.** The name a listener is at is a node of its directory (clause 7.22), a file or neither a
+  file nor a directory, and is not reported as a link.
+- **A clarification.** A directory granted where it is found already changes nothing there (clause 7.27): one of
+  `/` beside the other grants gives the rest to a program that asks this interface, whose preopens are its grants.
+- **The suite** submits to a queue in both directions of a connection at once, and upon a connection whose
+  handle has the value of one released a moment before (clause 7.24).
+
+- **In the C++ modules**, `kal::fs::locate`: which of the program's directories holds a path, and where in
+  the path what is beneath it begins.
+
+Design: `.agents/docs/2026-12-23-openkal-0.27.4-runs-design.md`.
+
 ## Version 0.27.3
 
 Images across versions (entry 76; a patch, clause 8). `IMAGE-SURFACE.txt` is the ledger of the names a

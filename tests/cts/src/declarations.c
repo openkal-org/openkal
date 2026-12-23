@@ -63,6 +63,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_event_post);
     (void)sizeof(&kal_event_read);
     (void)sizeof(&kal_event_recv);
+    (void)sizeof(&kal_event_send);
     (void)sizeof(&kal_event_wait);
     (void)sizeof(&kal_event_write);
     (void)sizeof(&kal_exec_alloc);
@@ -76,6 +77,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_exit);
     (void)sizeof(&kal_free);
     (void)sizeof(&kal_fs_capacity);
+    (void)sizeof(&kal_fs_dir_apart);
     (void)sizeof(&kal_fs_dir_attenuate);
     (void)sizeof(&kal_fs_file_info);
     (void)sizeof(&kal_fs_hard_link);
@@ -117,11 +119,16 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_process_job_enter);
     (void)sizeof(&kal_process_job_foreground);
     (void)sizeof(&kal_process_job_limit);
+    (void)sizeof(&kal_process_job_members);
     (void)sizeof(&kal_process_job_observe);
     (void)sizeof(&kal_process_job_open);
+    (void)sizeof(&kal_process_job_pause);
+    (void)sizeof(&kal_process_job_reference);
+    (void)sizeof(&kal_process_job_resume);
     (void)sizeof(&kal_process_job_retire);
     (void)sizeof(&kal_process_job_terminate);
     (void)sizeof(&kal_process_job_usage);
+    (void)sizeof(&kal_process_name);
     (void)sizeof(&kal_process_open_id);
     (void)sizeof(&kal_process_pipe);
     (void)sizeof(&kal_process_self);
@@ -225,6 +232,7 @@ void okc_declarations_c(void)
 #pragma weak kal_event_post
 #pragma weak kal_event_read
 #pragma weak kal_event_recv
+#pragma weak kal_event_send
 #pragma weak kal_event_wait
 #pragma weak kal_event_write
 #pragma weak kal_exec_alloc
@@ -238,6 +246,7 @@ void okc_declarations_c(void)
 #pragma weak kal_exit
 #pragma weak kal_free
 #pragma weak kal_fs_capacity
+#pragma weak kal_fs_dir_apart
 #pragma weak kal_fs_dir_attenuate
 #pragma weak kal_fs_file_info
 #pragma weak kal_fs_hard_link
@@ -279,11 +288,16 @@ void okc_declarations_c(void)
 #pragma weak kal_process_job_enter
 #pragma weak kal_process_job_foreground
 #pragma weak kal_process_job_limit
+#pragma weak kal_process_job_members
 #pragma weak kal_process_job_observe
 #pragma weak kal_process_job_open
+#pragma weak kal_process_job_pause
+#pragma weak kal_process_job_reference
+#pragma weak kal_process_job_resume
 #pragma weak kal_process_job_retire
 #pragma weak kal_process_job_terminate
 #pragma weak kal_process_job_usage
+#pragma weak kal_process_name
 #pragma weak kal_process_open_id
 #pragma weak kal_process_pipe
 #pragma weak kal_process_self
@@ -387,6 +401,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_event_post != 0;
     n += (const void*)&kal_event_read != 0;
     n += (const void*)&kal_event_recv != 0;
+    n += (const void*)&kal_event_send != 0;
     n += (const void*)&kal_event_wait != 0;
     n += (const void*)&kal_event_write != 0;
     n += (const void*)&kal_exec_alloc != 0;
@@ -400,6 +415,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_exit != 0;
     n += (const void*)&kal_free != 0;
     n += (const void*)&kal_fs_capacity != 0;
+    n += (const void*)&kal_fs_dir_apart != 0;
     n += (const void*)&kal_fs_dir_attenuate != 0;
     n += (const void*)&kal_fs_file_info != 0;
     n += (const void*)&kal_fs_hard_link != 0;
@@ -441,11 +457,16 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_process_job_enter != 0;
     n += (const void*)&kal_process_job_foreground != 0;
     n += (const void*)&kal_process_job_limit != 0;
+    n += (const void*)&kal_process_job_members != 0;
     n += (const void*)&kal_process_job_observe != 0;
     n += (const void*)&kal_process_job_open != 0;
+    n += (const void*)&kal_process_job_pause != 0;
+    n += (const void*)&kal_process_job_reference != 0;
+    n += (const void*)&kal_process_job_resume != 0;
     n += (const void*)&kal_process_job_retire != 0;
     n += (const void*)&kal_process_job_terminate != 0;
     n += (const void*)&kal_process_job_usage != 0;
+    n += (const void*)&kal_process_name != 0;
     n += (const void*)&kal_process_open_id != 0;
     n += (const void*)&kal_process_pipe != 0;
     n += (const void*)&kal_process_self != 0;

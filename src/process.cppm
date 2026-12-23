@@ -42,6 +42,11 @@ export using ::kal_process_job_open;
 export using ::kal_process_job_observe;
 export using ::kal_process_job_retire;
 export using ::kal_process_job_limit;
+export using ::kal_process_job_members;     // 0.27.4
+export using ::kal_process_job_pause;       // 0.27.4
+export using ::kal_process_job_resume;      // 0.27.4
+export using ::kal_process_job_reference;   // 0.27.4
+export using ::kal_process_name;            // 0.27.4
 export using ::kal_job_usage;
 export using ::kal_process_stop_requested;
 export using ::kal_process_end_as_requested;
@@ -100,6 +105,14 @@ inline constexpr props no_terminal   {KAL_PROCESS_PROP_NO_TERMINAL};   // 0.26.3
 inline constexpr props unit_held     {KAL_PROCESS_PROP_UNIT_HELD};     // 0.26.3
 inline constexpr props no_network    {KAL_PROCESS_PROP_NO_NETWORK};    // 0.27.2
 inline constexpr props job_cpu       {KAL_PROCESS_PROP_JOB_CPU};       // 0.27.2
+inline constexpr props keep_unit     {KAL_PROCESS_PROP_KEEP_UNIT};     // 0.27.4
+inline constexpr props job_members   {KAL_PROCESS_PROP_JOB_MEMBERS};   // 0.27.4
+inline constexpr props job_pause     {KAL_PROCESS_PROP_JOB_PAUSE};     // 0.27.4
+inline constexpr props grant_names   {KAL_PROCESS_PROP_GRANT_NAMES};   // 0.27.4
+inline constexpr props confine_programs{KAL_PROCESS_PROP_CONFINE_PROGRAMS};   // 0.27.4
+inline constexpr props own_network   {KAL_PROCESS_PROP_OWN_NETWORK};   // 0.27.4
+inline constexpr props starts_images {KAL_PROCESS_PROP_STARTS_IMAGES}; // 0.27.4
+inline constexpr props terminate_asks{KAL_PROCESS_PROP_TERMINATE_ASKS}; // 0.27.4
 namespace job_state {
 inline constexpr kal_u32 unknown = KAL_JOB_UNKNOWN;
 inline constexpr kal_u32 occupied = KAL_JOB_OCCUPIED;
@@ -137,6 +150,10 @@ inline constexpr spawn_flags economy_flag    {KAL_SPAWN_RESOURCES_ECONOMY};     
 inline constexpr spawn_flags foreground_flag {KAL_SPAWN_FOREGROUND};             // 0.26.3
 inline constexpr spawn_flags no_terminal_flag{KAL_SPAWN_NO_TERMINAL};            // 0.26.3
 inline constexpr spawn_flags no_network_flag{KAL_SPAWN_NO_NETWORK};              // 0.27.2
+inline constexpr spawn_flags keep_unit_flag  {KAL_SPAWN_KEEP_UNIT};              // 0.27.4
+inline constexpr spawn_flags grant_names_flag{KAL_SPAWN_GRANT_NAMES};            // 0.27.4
+inline constexpr spawn_flags own_network_flag{KAL_SPAWN_OWN_NETWORK};            // 0.27.4
+inline constexpr spawn_flags starts_images_flag{KAL_SPAWN_STARTS_IMAGES};        // 0.27.4
 
 using how = kal_spawn;
 using job_handle = kal_job;

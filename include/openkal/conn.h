@@ -49,6 +49,7 @@ struct kal_listener { kal_uintptr h; };
 #define KAL_CONN_PROP_HALFCLOSE      ((kal_uintptr)1u << 1)   /* kal_conn_shutdown ends one direction */
 #define KAL_CONN_PROP_ADDRESS        ((kal_uintptr)1u << 2)   /* a stream reaches an address and a port */
 #define KAL_CONN_PROP_STREAM_HANDLES ((kal_uintptr)1u << 3)   /* the shape KAL_CONN_HANDLES */
+#define KAL_CONN_PROP_JOBS           ((kal_uintptr)1u << 4)   /* a message carries a kept unit; 0.27.4 */
 
 /* Which end kal_conn_endpoint reports. */
 #define KAL_CONN_PEER  0
@@ -126,6 +127,12 @@ int kal_conn_adopt(struct kal_stream s, kal_uintptr shape, struct kal_conn* out)
  * WHAT A MESSAGE CARRIES: streams, directories, files, and message-shaped connections. A connection is openkal's
  * own and travels only in a message; a stream-shaped connection travels as its stream (kal_stream_of) and is
  * taken back with kal_conn_adopt. A handle of another kind is kal_err_invalid.
+ *
+ * A UNIT, WHERE KAL_CONN_PROP_JOBS IS CLAIMED (version 0.27.4, clause 7.26): one formed with
+ * KAL_SPAWN_KEEP_UNIT. The receiver's handle has every right the sender's has --- it lists, pauses, measures,
+ * limits and ends the unit --- and neither release ends it. That is what a caller asks for that hands a unit to
+ * a program that will outlive it, and nobody is given one who was not sent it. Elsewhere, and for a unit formed
+ * without the flag, kal_err_not_supported and nothing is sent.
  *
  * A handle sent remains the sender's. The peer gone is kal_err_closed. */
 int kal_conn_send(struct kal_conn l, const struct kal_message* m, kal_uintptr* sent);

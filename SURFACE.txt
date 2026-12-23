@@ -57,6 +57,7 @@ kal_time_wall
 kal_random_fill
 # openkal.fs
 kal_fs_capacity
+kal_fs_dir_apart
 kal_fs_dir_attenuate
 kal_fs_file_info
 kal_fs_hard_link
@@ -94,11 +95,16 @@ kal_process_job_create
 kal_process_job_enter
 kal_process_job_foreground
 kal_process_job_limit
+kal_process_job_members
 kal_process_job_observe
 kal_process_job_open
+kal_process_job_pause
+kal_process_job_reference
+kal_process_job_resume
 kal_process_job_retire
 kal_process_job_terminate
 kal_process_job_usage
+kal_process_name
 kal_process_open_id
 kal_process_self
 kal_process_spawn
@@ -191,5 +197,6 @@ kal_event_open
 kal_event_post
 kal_event_read
 kal_event_recv
+kal_event_send
 kal_event_wait
 kal_event_write

@@ -83,6 +83,7 @@ static_assert(kal::macros::KAL_IFACE_EVENT_M == (kal_uintptr)1u << 21);
 static_assert(kal::macros::KAL_KIND_EVENT_M == 11u);
 static_assert(kal::macros::KAL_EVENT_PROP_EXIT_M == (kal_uintptr)1u << 4);
 static_assert(kal::macros::KAL_EVENT_PROP_MESSAGE_M == (kal_uintptr)1u << 5);
+static_assert(kal::macros::KAL_EVENT_PROP_SEND_M == (kal_uintptr)1u << 6);
 
 }  // namespace
 

@@ -69,6 +69,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # What an ordinary login of this system has: its user's service manager, which gives
+      # a unit that keeps its programs, and namespaces its programs may use (Ubuntu
+      # asks for a rule of its security module; openkal-linux's own CI examines that way).
+      - name: The user's own service manager, and namespaces
+        if: matrix.implementation == 'openkal-linux'
+        run: |
+          set -euo pipefail
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo loginctl enable-linger "$(id -un)"
+          at="/run/user/$(id -u)"
+          for _ in $(seq 100); do [ ! -S "$at/systemd/private" ] || break; sleep 0.1; done
+          test -S "$at/systemd/private"
+          echo "XDG_RUNTIME_DIR=$at" >> "$GITHUB_ENV"
+
       - name: Install xlings and mcpp (Unix)
         if: runner.os != 'Windows'
         run: |
@@ -370,11 +384,11 @@ jobs:
           # deviation: a set that demanded every one of them from every
           # implementation would report a link failure where the specification
           # says there is nothing to report.
-          - { os: ubuntu-24.04, toolchain: 'gcc@16.1.0',  implementation: openkal-linux,   features: 'full,optional,secret,foreground,event' }
-          - { os: ubuntu-24.04, toolchain: 'llvm@22.1.8', implementation: openkal-linux,   features: 'full,optional,secret,foreground,event' }
-          - { os: macos-15,     toolchain: 'llvm@20.1.7', implementation: openkal-macos,   features: 'full,optional,secret,foreground,event' }
-          - { os: windows-2022, toolchain: 'llvm@20.1.7', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,conn,event' }
-          - { os: windows-2022, toolchain: 'msvc@system', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,conn,event' }
+          - { os: ubuntu-24.04, toolchain: 'gcc@16.1.0',  implementation: openkal-linux,   features: 'full,optional,secret,foreground,event,unit,apart,send' }
+          - { os: ubuntu-24.04, toolchain: 'llvm@22.1.8', implementation: openkal-linux,   features: 'full,optional,secret,foreground,event,unit,apart,send' }
+          - { os: macos-15,     toolchain: 'llvm@20.1.7', implementation: openkal-macos,   features: 'full,optional,secret,foreground,event,unit,apart,send' }
+          - { os: windows-2022, toolchain: 'llvm@20.1.7', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,conn,event,unit,apart,send' }
+          - { os: windows-2022, toolchain: 'msvc@system', implementation: openkal-windows, features: 'full,region,exec,map,secret,foreground,conn,event,unit,apart,send' }
     defaults:
       run:
         shell: bash
