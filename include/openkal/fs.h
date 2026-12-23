@@ -397,7 +397,10 @@ int kal_fs_mkdir (struct kal_dir base, const char* name, kal_uintptr len);
  * that name is open: the name is absent when the call returns, the open file
  * stays usable until it is closed, and the directory that held it may be
  * removed. Clause 7.14. On a volume that does not claim the position a held
- * file's name may remain until its last handle is closed. */
+ * file's name may remain until its last handle is closed.
+ *
+ * THE NAME IS THE DIRECTORY'S: whether the file may be written (KAL_INFO_WRITABLE)
+ * has no part in it, nor in the replacement a rename makes. Clause 7.14. */
 int kal_fs_remove(struct kal_dir base, const char* name, kal_uintptr len);
 /* Giving a node another name, in one act; a file of that name is replaced, one
  * that is open too where the volume claims KAL_FS_PROP_REMOVE_OPEN: it stays

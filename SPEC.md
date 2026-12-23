@@ -1164,6 +1164,12 @@ open succeeds on a volume that claims the position, and that file is then the on
 without a name. A program that writes a file anew beside it and renames it into
 place relies on it, whoever is reading the old one.
 
+A name is its directory's. Whether the file it names may be written
+(`KAL_INFO_WRITABLE`) decides neither a removal nor the replacement a rename makes:
+both succeed for a file that can only be read (stated in version 0.27.4). One
+environment refuses both unless it is told to pass over that record. Measured: git
+keeps its objects as such files, and no program could remove a repository there.
+
 ### 7.15 The null device at a position
 
 A position of `kal_spawn_streams` is inherited, or receives a stream the caller
