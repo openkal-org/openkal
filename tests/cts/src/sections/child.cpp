@@ -207,7 +207,7 @@ int creates(const word_of_vector& under, const char* leaf) {
     how.after_count = second.len != 0 ? 2 : first.len != 0 ? 1 : 0;
     kal_process child{};
     int status = -1, terminated = -1;
-    static constexpr errand relayed[] = { errand::look_at_names, errand::exit_with_33 };
+    static constexpr errand relayed[] = { errand::look_at_names, errand::exit_with_33, errand::count_in_file };
     for (errand e : relayed)
         if (same(wanted.text, wanted.len, argument_for(e)) && start_copy_as(e, how, child) == kal_ok
             && await_copy(child, status, terminated) && terminated == 0)
@@ -252,11 +252,14 @@ int creates(const word_of_vector& under, const char* leaf) {
 
 [[noreturn]] void count_in_file() {
 #if defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_TIME)
-    const word_of_vector name = argument(2);
+    const word_of_vector name = argument(2), until = argument(3);
     kal_file f{};
     if (kal_fs_open(kal::fs::working(), name.text, name.len,
                     (kal::fs::open::write | kal::fs::open::create | kal::fs::open::append).bits, &f) != kal_ok) kal_exit(94);
     for (int i = 0; i < 4000; ++i) {
+        kal_node_info there = kal::fs::info_for_caller();
+        if (until.len != 0 && kal_fs_info(kal::fs::working(), until.text, until.len, 0, kal::fs::field::kind, &there) == kal_ok
+            && there.kind != kal_node_absent) kal_exit(95);
         kal_stream_write(kal::fs::stream_of(f), ".", 1);
         kal_time_sleep(5u * 1000u * 1000u);
     }

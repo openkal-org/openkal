@@ -28,6 +28,27 @@ void conn_close(kal_conn l) { kal_close(kal_handle{kal::macros::KAL_KIND_CONN_M,
 void listener_close(kal_listener l) { kal_close(kal_handle{kal::macros::KAL_KIND_LISTENER_M, l.h}); }
 int endpoint_of(kal_uintptr kind, kal_uintptr h, int which, kal_endpoint* out) { return kal_conn_endpoint(kal_handle{kind, h}, which, out); }
 }
+
+bool is_a_node(kal_dir in, const char* name, kal_uintptr len) {
+    const auto stands = [](const kal_node_info& i) { return i.kind == kal_node_file || i.kind == kal_node_other; };
+    const kal_uintptr ways[] = { 0, kal::macros::KAL_FS_NO_RESOLVE_M };
+    for (const kal_uintptr flags : ways) {
+        kal_node_info i = kal::fs::info_for_caller();
+        if (kal_fs_info(in, name, len, flags, kal::fs::field::kind | kal::fs::field::identity, &i) != kal_ok || !stands(i)) return false;
+    }
+    kal_uintptr it = 0;
+    if (kal_fs_list_begin(in, &it) != kal_ok) return false;
+    bool met = false;
+    while (it != 0) {
+        char n[512]; kal_uintptr nlen = 0;
+        kal_node_info i = kal::fs::info_for_caller();
+        if (kal_fs_list_next_info(in, &it, n, sizeof n, &nlen, kal::fs::field::kind, &i) != kal_ok || (it == 0 && nlen == 0)) break;
+        bool same = nlen == len;
+        for (kal_uintptr k = 0; same && k < len; ++k) same = n[k] == name[k];
+        met = met || (same && stands(i));
+    }
+    return met;
+}
 #endif
 
 #ifdef MCPP_FEATURE_CONN
@@ -314,6 +335,8 @@ void run_streams() {
                 kal_listener second{};
                 observe(kind::behaviour, listen_name(kStream, here, name, len, &second) == kal_err_exists,
                         "a second listener at the same name is refused with kal_err_exists");
+                observe(kind::behaviour, is_a_node(here, name, len),
+                        "the name is a node of its directory, neither absent nor a link");
                 kal_conn c{}, s{};
                 const int cr = connect_name(kStream, here, name, len, &c);
                 observe(kind::behaviour, cr == kal_ok, "a connection is made at the name");

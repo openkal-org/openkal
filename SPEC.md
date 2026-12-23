@@ -1385,7 +1385,9 @@ name reaches every shape the implementation provides, with the rules of clause
 11 entry 27 --- one component, created by the listener and refused with
 `kal_err_exists` where it is, left behind when the listener is released,
 `kal_err_not_found` where nothing listens, `KAL_FS_PROP_LOCAL_ENDPOINT` on the
-directory. Reaching the name is the right to connect, so the directory is what is
+directory. While it is there the name is a node of its directory, which an enquiry and a
+listing report as a file or as neither a file nor a directory (`kal_node_other`), never
+as absent or a link. Reaching the name is the right to connect, so the directory is what is
 granted. A connection reached at a name has no address, and its endpoint is
 `kal_err_not_supported`.
 
@@ -1607,7 +1609,8 @@ identifiers of the programs in the unit at one moment
 program started while it worked included, and `kal_process_job_resume` lets them
 run (`KAL_PROCESS_PROP_JOB_PAUSE`); how an environment stops them --- as one set, or
 each in turn until none runs --- is its own concern, and what is promised is the
-state at the return. `kal_process_job_reference` gives the reference of clause 7.18
+state at the return. A paused program has not ended: a wait for it, a member's
+included, goes on until it does. `kal_process_job_reference` gives the reference of clause 7.18
 for a unit the caller holds and is not in, since a program that guards a unit is
 paused or ended with it when it is a member. `kal_process_name` gives what a
 program is called, for a person to read.

@@ -982,9 +982,9 @@ int kal_process_job_members(struct kal_job, kal_u64* ids, kal_uintptr capacity,
 /* PAUSES EVERY PROGRAM OF A UNIT, AND LETS THEM RUN AGAIN (version 0.27.4,
  * clause 7.26). When `pause' returns no member runs, those started while it
  * worked included, and none runs until `resume'. What a member waits for goes on
- * without it: time passes, and bytes arrive. A paused unit can be ended without
- * being resumed. Pausing a paused unit and resuming a running one change
- * nothing.
+ * without it: time passes, and bytes arrive. A paused program has not ended, and
+ * a wait for it goes on. A paused unit can be ended without being resumed.
+ * Pausing a paused unit and resuming a running one change nothing.
  *
  * The caller is not in the unit: kal_err_invalid. A program is not started into
  * a paused unit; the caller resumes it first. An implementation that does not

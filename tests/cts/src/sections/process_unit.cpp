@@ -9,6 +9,8 @@ import openkal.conn;
 import openkal.fs;
 import openkal.env;
 import openkal.time;
+import openkal.timeout;
+import openkal.event;
 import okc.report;
 import okc.spec;
 import okc.child;
@@ -72,6 +74,58 @@ void listed() {
             "a program that has ended is not listed, although its starter has not awaited it");
     await_copy(child, status, terminated);
     kal::process::close(unit);
+}
+
+// A PAUSED PROGRAM HAS NOT ENDED, to whoever started it and to one that waits for it and is paused as well: what
+// is waited for is the end, and the status is the one it ended with.
+void paused_is_not_ended() {
+    static constexpr char count[] = "okc-conformance-count.tmp", until[] = "okc-conformance-until.tmp";
+    const kal_dir here = kal::fs::working();
+    const auto size = [&]() -> kal_u64 {
+        kal_node_info info = kal::fs::info_for_caller();
+        return kal_fs_info(here, count, sizeof count - 1, 0, kal::fs::field::size, &info) == kal_ok ? info.size : 0;
+    };
+    kal_fs_remove(here, count, sizeof count - 1);
+    kal_fs_remove(here, until, sizeof until - 1);
+    const char* after[3] = { argument_for(errand::count_in_file), count, until };
+    kal_job unit{};
+    kal_process child{};
+    described how;
+    how.after = after;
+    how.after_count = 3;
+    how.job = &unit;
+    how.flags = quiet;
+    if (start_copy_as(errand::relay_by_default, how, child) != kal_ok) return;
+    const bool runs = eventually([&] { return size() >= 3; });
+    const bool stopped = kal_process_job_pause(unit) == kal_ok;
+    kal_time_sleep(20 * moment);
+    observe(kind::behaviour, runs && stopped && identifier(child) != 0, "a paused program is still described");
+#ifdef MCPP_FEATURE_TIMEOUT
+    int early = 0, by_environment = 0;
+    observe(kind::behaviour, kal_timeout_wait_process(child, 20 * moment, &early, &by_environment) == kal_err_again,
+            "a bounded wait for a paused program finds that it has not ended");
+#endif
+#ifdef MCPP_FEATURE_EVENT
+    kal_event q{};
+    kal_completion c = kal::event::blank();
+    const bool submitted = kal::event::has(kal::event::exit) && kal_event_open(&q) == kal_ok && kal_event_exit(q, child, 1) == kal_ok;
+    if (submitted) observe(kind::behaviour, kal_event_wait(q, &c, 1, 20 * moment) == 0, "its end submitted to a queue has not completed");
+#endif
+    kal_process_job_resume(unit);
+    kal_file f{};
+    if (kal_fs_open(here, until, sizeof until - 1, (kal::fs::open::write | kal::fs::open::create).bits, &f) == kal_ok) kal::fs::close(f);
+#ifdef MCPP_FEATURE_EVENT
+    if (submitted)
+        observe(kind::behaviour, kal_event_wait(q, &c, 1, 2000 * moment) == 1 && c.tag == 1 && c.result == 0 && c.word == 95 && c.count == 0,
+                "and completes with the status it ends with");
+    if (q.h != 0) kal::event::close(q);
+#endif
+    int status = 0, terminated = 0;
+    observe(kind::behaviour, await_copy(child, status, terminated) && terminated == 0 && status == 95,
+            "a program that was paused while it waited for another is told how that one ended");
+    kal::process::close(unit);
+    kal_fs_remove(here, count, sizeof count - 1);
+    kal_fs_remove(here, until, sizeof until - 1);
 }
 
 void paused() {
@@ -282,6 +336,7 @@ void run_units() {
 #else
     listed();
     paused();
+    if (kal::process::has(kal::process::job_pause)) paused_is_not_ended();
     if (kal::process::has(kal::process::keep_unit)) kept();
     carried();
     referred_to();

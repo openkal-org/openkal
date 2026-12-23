@@ -68,7 +68,8 @@ enum class errand {
     end_received_unit,   // takes its input as a message connection, receives a unit
                          // and ends it: 88 done, 89 anything else (0.27.4)
     count_in_file,       // appends a byte to the file its third argument names every
-                         // five milliseconds, for twenty seconds (0.27.4)
+                         // five milliseconds, for twenty seconds, or until the file
+                         // its fourth names is there: 95 (0.27.4)
     write_file,          // writes `kept' to the file its third argument names in its
                          // first preopen: 92 done, 93 not (0.27.4)
     look_at_names,       // looks beneath the directory its third argument names and

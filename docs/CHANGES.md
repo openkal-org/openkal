@@ -33,6 +33,12 @@ A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7
   `kal_err_not_supported` and changes nothing, as a second name for a file was already.
 - **A clarification.** A rename replaces a file that is open, where the volume claims `KAL_FS_PROP_REMOVE_OPEN`
   (clause 7.14). One implementation refused it.
+- **A clarification.** A paused program has not ended, and a wait for it goes on (clause 7.26). One
+  implementation answered such a wait with the pause.
+- **A clarification.** The name a listener is at is a node of its directory (clause 7.22), a file or neither a
+  file nor a directory, and is not reported as a link.
+- **The suite** submits to a queue in both directions of a connection at once, and upon a connection whose
+  handle has the value of one released a moment before (clause 7.24).
 
 - **In the C++ modules**, `kal::fs::locate`: which of the program's directories holds a path, and where in
   the path what is beneath it begins.

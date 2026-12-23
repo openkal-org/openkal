@@ -258,6 +258,7 @@ void rendezvous() {
         kal_listener second{};
         observe(kind::behaviour, listen_name(kMessages, here, name, len, &second) == kal_err_exists,
                 "a second listener at the same name is refused with kal_err_exists");
+        observe(kind::behaviour, is_a_node(here, name, len), "the name is a node of its directory, neither absent nor a link");
         kal_conn c{}, s{};
         const int cr = connect_name(kMessages, here, name, len, &c);
         observe(kind::behaviour, cr == kal_ok, "a message connection is connected at the name");

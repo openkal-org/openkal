@@ -241,7 +241,94 @@ void drop(kal_conn& c) {
     c = {};
 }
 
+// Waits for completions until `tag' is handed back, counting the others with `other' in `others'.
+taken until(kal_event q, kal_u64 tag, kal_u64 other, int& others, int& extra) {
+    taken t;
+    while (!t.found) {
+        kal_completion c = kal::event::blank();
+        if (kal_event_wait(q, &c, 1, 5 * second) != 1) break;
+        if (c.tag == tag) t = taken{ true, c.result, c.word, c.count };
+        else if (c.tag == other && c.result == -kal_err_closed) ++others;
+        else ++extra;
+    }
+    return t;
+}
+void collect(kal_event q, kal_u64 tag, int wanted, int& have, int& extra) {
+    while (have < wanted) {
+        kal_completion c = kal::event::blank();
+        if (kal_event_wait(q, &c, 1, 5 * second) != 1) break;
+        c.tag == tag && c.result == -kal_err_closed ? ++have : ++extra;
+    }
+}
+
+// A CONNECTION WHERE ANOTHER WAS A MOMENT BEFORE. A handle's value may be that of one released with a receive
+// outstanding, in this queue or in another of the program, and not handed back yet: what is submitted upon the
+// new one is its own.
+void in_the_place_of_one_released(kal_event q, kal_uintptr shape, const char* accepted, const char* received, const char* completed) {
+    kal_event other{};
+    if (kal_event_open(&other) != kal_ok) return;
+    constexpr int rounds = 8;
+    static char gone[rounds][8], here[8];
+    static kal_message lost[rounds], got;
+    int at_once = 0, came = 0, closed = 0, elsewhere = 0, extra = 0, released = 0;
+    for (int round = 0; round < rounds; ++round) {
+        kal_conn a{}, b{}, c{}, d{};
+        if (kal_conn_pair(shape, &a, &b) != kal_ok) break;
+        lost[round] = bytes_of(gone[round], sizeof gone[round]);
+        if (kal_event_recv(round % 2 ? other : q, b, &lost[round], 50) == kal_ok) ++released;
+        drop(b);
+        drop(a);
+        if (kal_conn_pair(shape, &c, &d) != kal_ok) break;
+        got = bytes_of(here, sizeof here);
+        if (kal_event_recv(q, d, &got, 51) == kal_ok) {
+            ++at_once;
+            const kal_message next = bytes_of(const_cast<char*>("next"), 4);
+            kal_uintptr sent = 0;
+            kal_conn_send(c, &next, &sent);
+            const taken t = until(q, 51, 50, closed, extra);
+            if (t.found && t.result == 4 && same(here, "next", 4)) ++came;
+        }
+        drop(d);
+        drop(c);
+    }
+    collect(other, 50, rounds / 2, elsewhere, extra);
+    collect(q, 50, rounds / 2, closed, extra);
+    observe(kind::behaviour, at_once == rounds, accepted);
+    observe(kind::behaviour, came == rounds, received);
+    observe(kind::behaviour, released == rounds && closed + elsewhere == rounds && extra == 0, completed);
+    kal::event::close(other);
+}
+
 #ifdef MCPP_FEATURE_SEND
+// BOTH DIRECTIONS AT ONCE: a send upon a connection whose receive is outstanding, which is how a program that
+// serves many connections holds each of them.
+void both_directions(kal_event q, kal_uintptr shape, const char* accepted, const char* delivered, const char* still) {
+    kal_conn a{}, b{};
+    if (kal_conn_pair(shape, &a, &b) != kal_ok) return;
+    char here[8] = {}, there[8] = {};
+    kal_message in = bytes_of(here, sizeof here), at_peer = bytes_of(there, sizeof there);
+    const kal_message ask = bytes_of(const_cast<char*>("ask"), 3), answer = bytes_of(const_cast<char*>("answer"), 6);
+    int extra = 0, held = 0;
+    bool taken_both = true, arrived = true;
+    for (int round = 0; round < 3; ++round) {
+        taken_both = taken_both && kal_event_recv(q, a, &in, 52) == kal_ok && kal_event_send(q, a, &ask, 53) == kal_ok;
+        if (!taken_both) break;
+        const taken sent = take(q, 53, 5 * second, extra);
+        at_peer.len = sizeof there;
+        arrived = arrived && sent.found && sent.result == 3 && kal_conn_recv(b, &at_peer) == kal_ok && at_peer.len == 3 && same(there, "ask", 3);
+        kal_uintptr moved = 0;
+        if (kal_conn_send(b, &answer, &moved) != kal_ok) break;
+        const taken got = take(q, 52, 5 * second, extra);
+        if (got.found && got.result == 6 && same(here, "answer", 6)) ++held;
+        in = bytes_of(here, sizeof here);
+    }
+    observe(kind::behaviour, taken_both, accepted);
+    observe(kind::behaviour, taken_both && arrived, delivered);
+    observe(kind::behaviour, held == 3 && extra == 0, still);
+    drop(a);
+    drop(b);
+}
+
 // A MESSAGE SENT THROUGH THE QUEUE (0.27.4). The peer is read through the same queue, as a context
 // that serves both does: where a send keeps its place, only the queue moves it on.
 constexpr kal_uintptr most = 65536;
@@ -357,6 +444,11 @@ void sends(kal_event q) {
     drop(a);
     drop(b);
     observe(kind::behaviour, extra == 0, "no completion came that was not asked for");
+    both_directions(q, shape, "a send is submitted upon a message-shaped connection whose receive is outstanding",
+                    "its peer receives it", "and the receive completes with what the peer answers");
+    if (kal::event::has(kal::event::conn))
+        both_directions(q, 0, "a send is submitted upon a stream-shaped connection whose receive is outstanding",
+                        "its peer receives it", "and the receive completes with what the peer answers");
 }
 #endif
 
@@ -419,6 +511,33 @@ void accepts(kal_event q) {
             "and the listener accepts the next connection");
     drop(c);
     drop(s);
+    // Connections that come and go with a receive outstanding on both sides, each side with a queue of its own.
+    kal_event theirs{};
+    if (kal_event_open(&theirs) == kal_ok) {
+        constexpr int visitors = 8;
+        static char bytes[2 * visitors][8];
+        static kal_message room[2 * visitors];
+        for (int i = 0; i < 2 * visitors; ++i) room[i] = bytes_of(bytes[i], sizeof bytes[i]);
+        int came = 0, submitted = 0, ours = 0;
+        for (int i = 0; i < visitors; ++i) {
+            kal_conn visitor{};
+            if (kal_event_accept(q, l, 44) != kal_ok) break;
+            const bool reached = kal_conn_open(shape, &at, &visitor) == kal_ok;
+            if (!reached) kal_event_cancel(q, 44);
+            const taken one = until(q, 44, 46, ours, extra);
+            kal_conn served{ one.word };
+            if (reached && one.found && one.result == 0 && served.h != 0) {
+                ++came;
+                if (kal_event_recv(theirs, visitor, &room[2 * i], 45) == kal_ok && kal_event_recv(q, served, &room[2 * i + 1], 46) == kal_ok) ++submitted;
+            }
+            drop(served);   // before its peer: what is outstanding upon each is cancelled, and nothing else ended it
+            drop(visitor);
+        }
+        observe(kind::behaviour, came == visitors, "a listener goes on accepting while the connections it accepted come and go");
+        observe(kind::behaviour, submitted == visitors, "and each of them takes a receive on both sides");
+        kal::event::close(theirs);
+        collect(q, 46, submitted, ours, extra);
+    }
     observe(kind::behaviour, kal_event_accept(q, l, 43) == kal_ok, "an accept is submitted before the listener is released");
     kal_close(kal_handle{kal::kind::listener, l.h});
     t = take(q, 43, 5 * second, extra);
@@ -464,6 +583,15 @@ void run() {
 #ifdef MCPP_FEATURE_CONN
     connections(q);
     messages(q);
+    if (kal::event::has(kal::event::message))
+        in_the_place_of_one_released(q, kal::macros::KAL_CONN_MESSAGE_M,
+                                     "a message-shaped connection in the place of one released takes a receive at once",
+                                     "and receives what is sent to it",
+                                     "what was submitted upon the ones released completes with kal_err_closed");
+    if (kal::event::has(kal::event::conn))
+        in_the_place_of_one_released(q, 0, "a stream-shaped connection in the place of one released takes a receive at once",
+                                     "and receives what is sent to it",
+                                     "what was submitted upon the ones released completes with kal_err_closed");
     accepts(q);
 #ifdef MCPP_FEATURE_SEND
     sends(q);
