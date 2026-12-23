@@ -1687,8 +1687,9 @@ the format of the volume that decides.
 **When a node was changed.** `kal_node_info.changed_ns`, at the position
 `KAL_INFO_CHANGED`, is when the environment last changed the node, on its own
 account. A modification time is a program's to set; this one is not, so whoever
-keeps what a file was learns from it that the file is to be read again. The
-position is outside `KAL_INFO_ALL`, which an implementation written before it
+keeps what a file was learns from it that the file is to be read again. It is as
+fine as the environment's clock, so two changes within one of its steps bear one
+time. The position is outside `KAL_INFO_ALL`, which an implementation written before it
 states as what it filled.
 
 **What a flush promises.** `KAL_FS_PROP_DURABLE_FLUSH`, asked of a directory, states

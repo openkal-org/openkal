@@ -138,7 +138,9 @@ struct kal_node_info {
  * nothing here sets it. Whoever keeps what a file was and asks later whether it
  * still is compares both: a file rewritten to its former length with its former
  * modification time differs in this one. That it differs does not say that the
- * contents do.
+ * contents do. It is as fine as the environment's clock, some milliseconds on some:
+ * two changes within one of its steps bear one time, so a file found changed at
+ * the very moment it was read is read again later.
  *
  * Not in KAL_INFO_ALL: an implementation written before this position existed
  * states ALL as what it filled, and it did not fill this. */

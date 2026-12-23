@@ -754,12 +754,13 @@ void run() {
                 unobserved(kind::behaviour, "a rewritten file whose modification time was put back is told by when it was changed",
                            "the implementation does not report KAL_INFO_CHANGED");
             } else {
-#ifdef MCPP_FEATURE_TIME
-                kal_time_sleep(20u * 1000u * 1000u);
-#endif
-                put_file(kName, "9876543210");
-                kal_fs_set_modified_at(here(), kName, length(kName), before.modified_ns);
-                kal_fs_info(here(), kName, length(kName), 0, both, &after);
+                // Rewritten until the environment's clock has taken a step, which is some
+                // milliseconds on some systems.
+                for (int i = 0; i < 2000 && (i == 0 || after.changed_ns == before.changed_ns); ++i) {
+                    put_file(kName, "9876543210");
+                    kal_fs_set_modified_at(here(), kName, length(kName), before.modified_ns);
+                    kal_fs_info(here(), kName, length(kName), 0, both, &after);
+                }
                 observe(kind::behaviour, after.modified_ns / 1000000000u == before.modified_ns / 1000000000u && after.changed_ns != before.changed_ns,
                         "a rewritten file whose modification time was put back is told by when it was changed");
                 put_file(kName, "0123456789");
