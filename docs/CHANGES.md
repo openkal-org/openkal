@@ -21,6 +21,8 @@ A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7
 - **An enquiry.** `kal_node_info.changed_ns` (`KAL_INFO_CHANGED`) is when the environment last changed a
   node, which no program sets. The structure grows to sixty-four bytes; its size is the caller's to
   state, as before.
+- **A clarification.** A directory attenuated and sent to another program arrives with the rights its
+  handle had (clause 7.22), or is refused. The text left it open, and implementations sent it whole.
 
 Design: `.agents/docs/2026-12-23-openkal-0.27.4-runs-design.md`.
 

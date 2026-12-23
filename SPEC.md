@@ -1406,11 +1406,13 @@ stream, a directory, a file and a message-shaped connection may be carried, each
 thing clause 7.13 lets a program be granted; a program may not, because conveying
 one would convey the right to end a program the receiver did not start
 (`kal_process_open_id`). A kept unit may, where the implementation says so, since
-that right is then what is conveyed (clause 7.26). A connection is openkal's own and travels only
-in a message; a stream-shaped connection travels as its stream (`kal_stream_of`) and
-is taken back with `kal_conn_adopt`, because a connection's shape is the transport's
-own and an environment need not be able to tell a stream from a message by the
-transport alone.
+that right is then what is conveyed (clause 7.26). A directory attenuated (clause 7.16)
+arrives with what its handle had and no more; where that cannot be conveyed, as beside
+the bytes of a stream, the send is `kal_err_not_supported` and nothing is sent. A
+connection is openkal's own and travels only in a message; a stream-shaped connection
+travels as its stream (`kal_stream_of`) and is taken back with `kal_conn_adopt`, because a
+connection's shape is the transport's own and an environment need not be able to tell a
+stream from a message by the transport alone.
 
 On a stream with handles, the handles of one send travel with its first byte,
 all of them or none: a send that wrote nothing conveyed nothing, so a send with

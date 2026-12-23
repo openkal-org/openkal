@@ -136,6 +136,40 @@ void handles() {
         kal_close(kal_handle{kal::macros::KAL_KIND_STREAM_OWNED_M, (mine).h});
     }
 
+#ifdef MCPP_FEATURE_FS
+    // A directory with less (clause 7.16) arrives with what its handle had; beside a stream's bytes, whose
+    // convention has no place for that, it is refused rather than given whole.
+    kal_dir_rights rights{};
+    rights.self_size = sizeof rights;
+    rights.flags = kal::fs::dir_read_only.bits;
+    kal_dir less{};
+    if (kal_fs_dir_attenuate(kal::fs::working(), &rights, &less) == kal_ok) {
+        const kal_handle dir{ kal::macros::KAL_KIND_DIR_M, less.h };
+        const char* what = "a directory with fewer rights is received with those, and no more";
+        const int e = msg_send(a, "d", 1, &dir, 1);
+        if (e == kal_err_not_supported) {
+            unobserved(kind::behaviour, what, "the implementation carries none, and says so");
+        } else {
+            const bool taken = e == kal_ok && msg_receive(b, buf, sizeof buf, &len, got, 2, &count) == kal_ok && count == 1
+                            && got[0].kind == kal::macros::KAL_KIND_DIR_M;
+            const kal_dir theirs_dir{ taken ? got[0].h : 0 };
+            observe(kind::behaviour, taken && (kal_fs_props(theirs_dir) & kal::fs::read_only.bits) != 0
+                                         && kal_fs_mkdir(theirs_dir, "okc-conformance-not-made", 24) == kal_err_permission, what);
+            if (taken) kal_close(got[0]);
+        }
+        if ((kal_props(kal::macros::KAL_IFACE_CONN_M) & kal::macros::KAL_CONN_PROP_STREAM_HANDLES_M) != 0) {
+            kal_conn s{}, t{};
+            if (kal_conn_pair(kal::macros::KAL_CONN_HANDLES_M, &s, &t) == kal_ok) {
+                observe(kind::behaviour, msg_send(s, "d", 1, &dir, 1) == kal_err_not_supported,
+                        "beside the bytes of a stream, which cannot say so, it is refused");
+                conn_close(s);
+                conn_close(t);
+            }
+        }
+        kal::fs::close(less);
+    }
+#endif
+
     // A stream that is not one end of a message connection is not adopted as one; an end's own stream is.
     kal_conn adopted{};
     observe(kind::behaviour, kal_conn_adopt(conn_stream(b), kMessages, &adopted) == kal_ok,
