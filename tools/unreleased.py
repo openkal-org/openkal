@@ -1,4 +1,4 @@
-"""unreleased.py <branch> -- what a branch of the openkal family holds, in this machine's index.
+"""unreleased.py <branch> [--okrun <directory>] -- what a branch of the openkal family holds, on this machine.
 
 The family's repositories are changed together on branches of one name and released one after the other,
 so until the first is released the second finds it in no index. This adds to the copy of the index mcpp
@@ -6,18 +6,26 @@ reads, on this machine alone, an entry for each package whose version on the bra
 list: the archive of the branch's commit, where a release's entry has the archive of its tag. Every
 manifest is then examined as it will be released. Once the versions are released it adds nothing.
 
+`--okrun` unpacks into the directory the okrun the branch's pull request packed for this system, instead: for
+a machine that runs images and builds nothing. It reads GitHub's artifacts, which needs GITHUB_TOKEN.
+
 It is for a machine that exists for one run, as continuous integration's do: on one that is kept, what
 was fetched for such an entry would stay in mcpp's store under the version's name.
 """
 
 import concurrent.futures
 import hashlib
+import io
+import json
+import os
 import pathlib
+import platform
 import re
 import subprocess
 import sys
 import urllib.error
 import urllib.request
+import zipfile
 
 HOME = "https://github.com/openkal-org/"
 RAW = "https://raw.githubusercontent.com/openkal-org/"
@@ -65,6 +73,48 @@ def on_branch(repository, branch):
     return heads[0], stated
 
 
+def unpack(archive, into):
+    """The files of an archive, each with the mode it states."""
+    for info in archive.infolist():
+        path = pathlib.Path(archive.extract(info, into))
+        mode = (info.external_attr >> 16) & 0o777
+        if mode and path.is_file():
+            path.chmod(mode)
+
+
+def okrun(branch, into):
+    """The newest okrun a pull request of the branch packed for this system, unpacked into `into`."""
+    machine = platform.machine().lower()
+    system = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
+    name = f"okrun-{system}-" + {'amd64': 'x86_64', 'arm64': 'aarch64'}.get(machine, machine)
+    authorized = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
+    api = "https://api.github.com/repos/openkal-org/openkal-image/actions/artifacts"
+    with urllib.request.urlopen(urllib.request.Request(f"{api}?name={name}&per_page=100", headers=authorized)) as found:
+        kept = [a for a in json.load(found)["artifacts"]
+                if a["workflow_run"]["head_branch"] == branch and not a["expired"]]
+    if not kept:
+        sys.exit(f"openkal-image keeps no {name} of the branch {branch}")
+    newest = max(kept, key=lambda a: a["created_at"])
+
+    # GitHub answers with the address of the archive, which takes no authorization of GitHub's.
+    class Addressed(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, request, *_):
+            return None
+    archive = newest["archive_download_url"]
+    try:
+        urllib.request.build_opener(Addressed).open(urllib.request.Request(archive, headers=authorized))
+        sys.exit(f"{archive}: no address")
+    except urllib.error.HTTPError as e:
+        if e.code not in (302, 307):
+            raise
+        address = e.headers["Location"]
+    with zipfile.ZipFile(io.BytesIO(fetch(address))) as artifact:
+        for packed in artifact.namelist():
+            with zipfile.ZipFile(io.BytesIO(artifact.read(packed))) as package:
+                unpack(package, into)
+    print(f"{name} of {newest['workflow_run']['head_sha'][:7]} is in {into}")
+
+
 def main(branch):
     at = index() / "pkgs" / "o"
     with concurrent.futures.ThreadPoolExecutor() as pool:
@@ -88,6 +138,9 @@ def main(branch):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) == 2:
+        main(sys.argv[1])
+    elif len(sys.argv) == 4 and sys.argv[2] == "--okrun":
+        okrun(sys.argv[1], sys.argv[3])
+    else:
         sys.exit(__doc__)
-    main(sys.argv[1])
