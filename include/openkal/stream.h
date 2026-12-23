@@ -27,7 +27,10 @@ kal_intptr kal_stream_write(struct kal_stream s, const void* buf, kal_uintptr le
  * error value when it moved none. Zero denotes end of input. */
 kal_intptr kal_stream_read(struct kal_stream s, void* buf, kal_uintptr len);
 
-/* Commits any buffering the implementation performs. */
+/* Commits any buffering the implementation performs and, for a file, any the
+ * environment does. Where the file's volume states KAL_FS_PROP_DURABLE_FLUSH
+ * (fs.h, version 0.27.4), what the file holds when this succeeds outlasts the
+ * loss of power. */
 int kal_stream_flush(struct kal_stream s);
 
 /* Properties of one stream.

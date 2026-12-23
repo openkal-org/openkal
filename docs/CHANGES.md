@@ -3,6 +3,27 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.4
+
+A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7.30; a patch, clause
+8). Every addition is optional: an implementation written against 0.27.3 conforms, claiming none.
+
+- **A unit.** `KAL_SPAWN_KEEP_UNIT` forms a unit no background service leaves;
+  `kal_process_job_members`, `_pause`, `_resume` and `_reference` list it, stop it and refer to it from
+  outside; a message carries one (`KAL_CONN_PROP_JOBS`). `kal_process_name` is what a program is called.
+- **A start.** `KAL_SPAWN_GRANT_NAMES` shows each grant at its name to a program that opens files by
+  itself, and with `KAL_SPAWN_CONFINE` nothing else, nor any program outside
+  (`KAL_PROCESS_PROP_CONFINE_PROGRAMS`); `KAL_SPAWN_OWN_NETWORK` gives a loopback and no other network;
+  `KAL_SPAWN_STARTS_IMAGES` lets the program start images as programs.
+- **A directory.** `kal_fs_dir_apart` reads one directory and keeps what is written in another
+  (`KAL_FS_PROP_APART`); `KAL_FS_PROP_DURABLE_FLUSH` states that a flushed file outlasts the loss of
+  power.
+- **An enquiry.** `kal_node_info.changed_ns` (`KAL_INFO_CHANGED`) is when the environment last changed a
+  node, which no program sets. The structure grows to sixty-four bytes; its size is the caller's to
+  state, as before.
+
+Design: `.agents/docs/2026-12-23-openkal-0.27.4-runs-design.md`.
+
 ## Version 0.27.3
 
 Images across versions (entry 76; a patch, clause 8). `IMAGE-SURFACE.txt` is the ledger of the names a

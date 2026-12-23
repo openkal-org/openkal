@@ -65,6 +65,7 @@ kal_random_props                5   0.7.0   kal_props
 kal_fs_capacity                 6   0.10.0
 kal_fs_close_dir                6   0.3.0   kal_close
 kal_fs_close_file               6   0.3.0   kal_close
+kal_fs_dir_apart                6   0.27.4
 kal_fs_dir_attenuate            6   0.23.0
 kal_fs_file_info                6   0.5.0
 kal_fs_hard_link                6   0.25.0
@@ -107,11 +108,16 @@ kal_process_job_create          7   0.24.0
 kal_process_job_enter           7   0.11.0
 kal_process_job_foreground      7   0.26.3
 kal_process_job_limit           7   0.20.0
+kal_process_job_members         7   0.27.4
 kal_process_job_observe         7   0.24.0
 kal_process_job_open            7   0.24.0
+kal_process_job_pause           7   0.27.4
+kal_process_job_reference       7   0.27.4
+kal_process_job_resume          7   0.27.4
 kal_process_job_retire          7   0.24.0
 kal_process_job_terminate       7   0.11.0
 kal_process_job_usage           7   0.20.0
+kal_process_name                7   0.27.4
 kal_process_open_id             7   0.17.0
 kal_process_pipe                7   0.27.0
 kal_process_props               7   0.3.0   kal_props

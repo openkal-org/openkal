@@ -1,0 +1,369 @@
+module okc.process;
+
+import openkal.version;
+import openkal.macros;
+import openkal.types;
+import openkal.process;
+import openkal.stream;
+import openkal.conn;
+import openkal.fs;
+import openkal.env;
+import okc.report;
+import okc.spec;
+import okc.child;
+
+// WHAT A STARTED PROGRAM IS SHOWN (0.27.4, clauses 7.27 to 7.29). A copy given its
+// grants starts another with the directories the environment supplies, and that one
+// looks: it found nothing through a grant, so what it sees is what any program
+// that opens files by itself sees.
+namespace okc::process {
+#if defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_FS)
+namespace {
+
+constexpr kal_uintptr quiet = (kal::process::null_in_flag | kal::process::null_out_flag | kal::process::null_err_flag).bits;
+
+kal_uintptr length(const char* s) { kal_uintptr n = 0; while (s[n]) ++n; return n; }
+
+bool put_marker(kal_dir d, char marker) {
+    kal_file f{};
+    if (kal::fs::open_file(d, "marker", 6, kal::fs::open::write | kal::fs::open::create | kal::fs::open::truncate, &f) != kal_ok) return false;
+    const bool written = kal_stream_write(kal::fs::stream_of(f), &marker, 1) == 1;
+    kal::fs::close(f);
+    return written;
+}
+char marker_of(kal_dir d) {
+    kal_file f{};
+    char marker = 0;
+    if (kal::fs::open_file(d, "marker", 6, kal::fs::open::read, &f) != kal_ok) return 0;
+    kal_stream_read(kal::fs::stream_of(f), &marker, 1);
+    kal::fs::close(f);
+    return marker;
+}
+bool there(kal_dir d, const char* name) {
+    kal_node_info info = kal::fs::info_for_caller();
+    return kal_fs_info(d, name, length(name), 0, kal::fs::field::kind, &info) == kal_ok && info.kind != kal_node_absent;
+}
+
+// A directory made for the observation, and its name.
+struct made_dir {
+    kal_dir d{};
+    char    name[1100];
+    kal_uintptr len = 0;
+
+    bool make(kal_dir in, const char* leaf) {
+        kal_fs_mkdir(in, leaf, length(leaf));
+        if (kal_fs_open_dir(in, leaf, length(leaf), &d) != kal_ok) return false;
+        const kal_intptr n = kal_fs_resolved_name(in, leaf, length(leaf), name, sizeof name - 64);
+        len = n > 0 && static_cast<kal_uintptr>(n) < sizeof name - 64 ? static_cast<kal_uintptr>(n) : 0;
+        name[len] = 0;
+        return true;
+    }
+    ~made_dir() { if (d.h != 0) kal::fs::close(d); }
+};
+struct name_beneath {
+    char        text[1200];
+    kal_uintptr len = 0;
+    name_beneath(const made_dir& d, const char* rest) {
+        for (; len < d.len; ++len) text[len] = d.name[len];
+        for (kal_uintptr i = 0; rest[i]; ++i) text[len++] = rest[i];
+        text[len] = 0;
+    }
+};
+
+// The directory this program is in, which a copy needs among its grants to start
+// another copy.
+struct program_dir : made_dir {
+    program_dir() {
+        kal_dir base{}; const char* rel = nullptr; kal_uintptr rel_len = 0;
+        if (!locate_self(base, rel, rel_len)) return;
+        while (rel_len > 0 && rel[rel_len - 1] != '/' && rel[rel_len - 1] != '\\') --rel_len;
+        const char* in = rel_len > 1 ? rel : ".";
+        const kal_uintptr in_len = rel_len > 1 ? rel_len - 1 : 1;
+        if (kal_fs_open_dir(base, in, in_len, &d) != kal_ok) return;
+        const kal_intptr n = kal_fs_resolved_name(base, in, in_len, name, sizeof name);
+        len = n > 0 && static_cast<kal_uintptr>(n) < sizeof name ? static_cast<kal_uintptr>(n) : 0;
+    }
+};
+
+// WHAT THIS PROGRAM NEEDS TO START AT ALL, WHERE NOTHING BUT ITS GRANTS IS FOUND: its own
+// directory, and the environment's for one that is linked to libraries. The latter
+// are the directories at the top, without those that hold the observation's own or
+// that the environment gives a confined program itself. A program whose loader or
+// libraries are elsewhere does not start, and the observation says so.
+struct needed {
+    static constexpr kal_uintptr room = 32;
+    kal_preopen at[room + 3];
+    char        name[room][64];
+    kal_uintptr count = 0;
+
+    needed(const made_dir& program, const char* hidden) {
+        kal_dir top{};
+        bool has_top = false;
+        for (kal_uintptr i = 0; i < kal_fs_preopen_count() && !has_top; ++i) {
+            char n[2]; kal_uintptr len = 0;
+            has_top = kal_fs_preopen(i, &top, n, sizeof n, &len) == kal_ok && len == 1 && n[0] == '/';
+        }
+        kal_uintptr iter = 0;
+        if (has_top && kal_fs_list_begin(top, &iter) == kal_ok) while (iter != 0) {
+            char* const n = name[count];
+            kal_uintptr len = 0; int k = 0;
+            if (kal_fs_list_next(top, &iter, n + 1, 62, &len, &k) != kal_ok || len == 0) break;
+            if (len > 62 || count + 1 == room) continue;
+            n[0] = '/';
+            n[len + 1] = 0;
+            const auto above = [&](const char* path) {
+                for (kal_uintptr i = 0; i <= len; ++i) if (path[i] != n[i]) return false;
+                return path[len + 1] == 0 || path[len + 1] == '/';
+            };
+            if (above(program.name) || above(hidden) || above("/proc") || above("/dev") || above("/sys")) continue;
+            kal_dir d{};
+            if (kal_fs_open_dir(top, n + 1, len, &d) == kal_ok) at[count++] = kal_preopen{ d, n, len + 1 };
+        }
+        at[count] = kal_preopen{ program.d, program.name, program.len };
+    }
+    // Adds one after the program's own.
+    void then(const kal_preopen& g) { at[count + 1 + added++] = g; }
+    kal_uintptr all() const { return count + 1 + added; }
+    ~needed() { for (kal_uintptr i = 0; i < count; ++i) kal::fs::close(at[i].dir); }
+    kal_uintptr added = 0;
+};
+constexpr const char* kCannotStart = "this program, as it was built, needs files to start that are in no grant of this observation";
+
+constexpr const char* kRoot = "okc-conformance-names.dir";
+
+void remove_all(kal_dir here, made_dir& root, made_dir& a, made_dir& b, made_dir& c) {
+    made_dir* const all[] = { &root, &a, &b, &c };
+    for (made_dir* d : all) {
+        if (d->d.h == 0) continue;
+        kal_fs_remove(d->d, "marker", 6);
+        kal_fs_remove(d->d, "made", 4);
+        if (d == &a) kal_fs_remove(d->d, "inner", 5);
+    }
+    if (root.d.h != 0) for (int i = 1; i < 4; ++i) {
+        if (all[i]->d.h != 0) { kal::fs::close(all[i]->d); all[i]->d = kal_dir{}; }
+        const char leaf = static_cast<char>('a' + i - 1);
+        kal_fs_remove(root.d, &leaf, 1);
+    }
+    if (root.d.h != 0) { kal::fs::close(root.d); root.d = kal_dir{}; }
+    kal_fs_remove(here, kRoot, length(kRoot));
+}
+
+// N holds the marker `N' and three directories: `a', shown at N/b; `b', whose
+// marker the caller goes on reading; and `c', shown read-only at N/b/inner, beneath
+// the first.
+void names(bool confined) {
+    const kal_dir here = kal::fs::working();
+    const char* what = confined ? "a confined program finds its grants at their names, with their rights, and nothing else"
+                                : "each grant is found at its name, with its rights, and the rest as before";
+    made_dir root, a, b, c, inner;
+    kal_dir_rights read_only{};
+    read_only.self_size = sizeof read_only;
+    read_only.flags = kal::fs::dir_read_only.bits;
+    kal_dir shown{};
+    const program_dir program;
+    if (!root.make(here, kRoot) || !a.make(root.d, "a") || !b.make(root.d, "b") || !c.make(root.d, "c") || !inner.make(a.d, "inner")
+        || !put_marker(root.d, 'N') || !put_marker(a.d, 'A') || !put_marker(b.d, 'B') || !put_marker(c.d, 'C')
+        || root.len == 0 || program.len == 0 || kal_fs_dir_attenuate(c.d, &read_only, &shown) != kal_ok) {
+        unobserved(kind::behaviour, what, "the directories could not be made, named and attenuated");
+        remove_all(here, root, a, b, c);
+        return;
+    }
+    const name_beneath at_b(root, "/b"), at_inner(root, "/b/inner");
+    needed grants(program, root.name);
+    grants.then({ a.d, at_b.text, at_b.len });
+    grants.then({ shown, at_inner.text, at_inner.len });
+    const char* after[2] = { argument_for(errand::look_at_names), root.name };
+    described how;
+    how.after = after;
+    how.after_count = 2;
+    how.work = a.d;      // the program starts in a directory its grants hold
+    how.grants = grants.at + (confined ? 0 : grants.count);   // the rest is found without them
+    how.grant_count = grants.all() - (confined ? 0 : grants.count);
+    how.flags = quiet | kal::process::grant_names_flag.bits | (confined ? kal::process::confine_flag.bits : 0);
+    kal_process child{};
+    int status = -1, terminated = -1;
+    const int started = start_copy_as(errand::relay_by_default, how, child);
+    if (started == kal_ok) await_copy(child, status, terminated);
+    if (started == kal_err_not_supported) {
+        unobserved(kind::behaviour, what, "the environment shows no directory at another name where this program runs");
+    } else if (confined && started == kal_err_not_found) {
+        unobserved(kind::behaviour, what, kCannotStart);
+    } else {
+        const int all = seen_grant + seen_writable + seen_covered + (confined ? 0 : seen_rest);
+        claim("what the copy saw", static_cast<kal_uintptr>(status));
+        observe(kind::behaviour, started == kal_ok && terminated == 0 && status == 100 + all, what);
+        observe(kind::behaviour, marker_of(b.d) == 'B' && there(a.d, "made") && !there(b.d, "made"),
+                "what it writes there is in the directory granted, and the caller finds its own names unchanged");
+    }
+    kal_close(kal_handle{ kal::macros::KAL_KIND_DIR_M, shown.h });
+    kal::fs::close(inner.d);
+    inner.d = kal_dir{};
+    remove_all(here, root, a, b, c);
+}
+
+void refused_names() {
+    const program_dir program;
+    if (program.len == 0) return;
+    kal_process child{};
+    described how;
+    const kal_preopen relative[1] = { { program.d, "okc-conformance-relative", 24 } };
+    how.grants = relative;
+    how.grant_count = 1;
+    how.flags = quiet | kal::process::grant_names_flag.bits;
+    observe(kind::behaviour, start_copy_as(errand::exit_with_33, how, child) == kal_err_invalid, "a grant whose name is not absolute is refused");
+    made_dir here;
+    const char dot[] = ".";
+    if (!here.make(kal::fs::working(), dot) || here.len == 0) return;
+    const name_beneath absent(here, "/okc-conformance-absent.dir");
+    const kal_preopen nowhere[1] = { { program.d, absent.text, absent.len } };
+    how.grants = nowhere;
+    const int e = start_copy_as(errand::exit_with_33, how, child);
+    observe(kind::behaviour, e == kal_err_not_found || e == kal_err_not_supported, "a name at which there is no directory is kal_err_not_found");
+}
+
+// A program outside, which a confined one is given the identifier of.
+void programs() {
+    static constexpr const char* what = "a confined program does not reach a program outside its start";
+    const program_dir program;
+    kal_process outside{};
+    described quietly;
+    quietly.flags = quiet;
+    if (program.len == 0 || start_copy_as(errand::wait_to_be_terminated, quietly, outside) != kal_ok) {
+        unobserved(kind::behaviour, what, "a copy of this program could not be started");
+        return;
+    }
+    kal_program_info info{};
+    info.self_size = sizeof info;
+    kal_process_info(outside, kal::process::info::id | kal::process::info::started, &info);
+    char id[24], started[24];
+    const auto decimal = [](kal_u64 v, char* out) {
+        char rev[24]; int n = 0;
+        do { rev[n++] = static_cast<char>('0' + v % 10); v /= 10; } while (v != 0);
+        for (int i = 0; i < n; ++i) out[i] = rev[n - 1 - i];
+        out[n] = 0;
+    };
+    decimal(info.id, id);
+    decimal(info.started_ns, started);
+    const char* after[2] = { id, started };
+    const needed grants(program, program.name);
+    described how;
+    how.after = after;
+    how.after_count = 2;
+    how.flags = quiet;
+    int status = -1, terminated = -1;
+    kal_process child{};
+    if (start_copy_as(errand::reach_program, how, child) == kal_ok && await_copy(child, status, terminated))
+        observe(kind::behaviour, terminated == 0 && status == 91, "one that is not confined reaches it by its identifier");
+    how.work = program.d;
+    how.grants = grants.at;
+    how.grant_count = grants.all();
+    how.flags |= (kal::process::grant_names_flag | kal::process::confine_flag).bits;
+    const int e = start_copy_as(errand::reach_program, how, child);
+    if (e == kal_err_not_supported)
+        unobserved(kind::behaviour, what, "the environment confines no program where this one runs");
+    else if (e == kal_err_not_found)
+        unobserved(kind::behaviour, what, kCannotStart);
+    else
+        observe(kind::behaviour, e == kal_ok && await_copy(child, status, terminated) && terminated == 0 && status == 90, what);
+    kal_process_terminate(outside);
+    await_copy(outside, status, terminated);
+}
+
+void network() {
+    static constexpr const char* what = "a program with a network of its own reaches itself by the loopback, and not a listener outside";
+    kal_process child{};
+    described how;
+    how.flags = quiet | kal::process::own_network_flag.bits;
+    if (!kal::process::has(kal::process::own_network)) {
+        observe(kind::behaviour, start_copy_as(errand::exit_with_33, how, child) == kal_err_not_supported,
+                "a network of a program's own where the environment has none is refused, not ignored");
+        return;
+    }
+    how.flags |= kal::process::no_network_flag.bits;
+    observe(kind::behaviour, start_copy_as(errand::exit_with_33, how, child) == kal_err_invalid,
+            "a network of its own and no network exclude each other");
+#ifndef MCPP_FEATURE_CONN
+    unobserved(kind::behaviour, what, "the observation needs openkal.conn");
+#else
+    kal_endpoint loopback{};
+    loopback.addr[0] = 127; loopback.addr[3] = 1; loopback.addr_len = 4;
+    kal_place at{};
+    at.size = sizeof at;
+    at.endpoint = &loopback;
+    kal_listener l{};
+    kal_endpoint bound{};
+    const kal_handle listener{ kal::macros::KAL_KIND_LISTENER_M, 0 };
+    if (kal_conn_listen(0, &at, &l) != kal_ok
+        || kal_conn_endpoint(kal_handle{ listener.kind, l.h }, kal::macros::KAL_CONN_LOCAL_M, &bound) != kal_ok) {
+        unobserved(kind::behaviour, what, "a listener at the loopback could not be opened");
+        return;
+    }
+    char port[8];
+    int n = 0;
+    for (kal_u32 v = 10000; v != 0; v /= 10) port[n++] = static_cast<char>('0' + bound.port / v % 10);
+    port[n] = 0;
+    const char* after[1] = { port };
+    how.after = after;
+    how.after_count = 1;
+    int status = -1, terminated = -1;
+    how.flags = quiet;
+    if (start_copy_as(errand::reach_loopback, how, child) == kal_ok && await_copy(child, status, terminated))
+        observe(kind::behaviour, terminated == 0 && status == 100 + reached_outside + reached_itself,
+                "one that shares the caller's network reaches both");
+    how.flags = quiet | kal::process::own_network_flag.bits;
+    const int e = start_copy_as(errand::reach_loopback, how, child);
+    if (e == kal_err_not_supported)
+        unobserved(kind::behaviour, what, "the environment makes no network where this program runs");
+    else
+        observe(kind::behaviour, e == kal_ok && await_copy(child, status, terminated) && terminated == 0 && status == 100 + reached_itself, what);
+    kal_close(kal_handle{ listener.kind, l.h });
+#endif
+}
+
+void images() {
+    kal_process child{};
+    described how;
+    how.flags = quiet | kal::process::starts_images_flag.bits;
+    const int e = start_copy_as(errand::exit_with_33, how, child);
+    if (!kal::process::has(kal::process::starts_images)) {
+        observe(kind::behaviour, e == kal_err_not_supported,
+                "a program that would start images where the environment starts none is refused, not ignored");
+        return;
+    }
+    // What an image does when the environment's own means starts it is the
+    // implementation's to examine: this program starts through openkal only.
+    int status = -1, terminated = -1;
+    observe(kind::behaviour, e == kal_err_not_supported || (e == kal_ok && await_copy(child, status, terminated) && terminated == 0 && status == 33),
+            "a program is started able to start images, or refused where no loader runs its caller");
+}
+
+}  // namespace
+#endif
+
+void run_views() {
+    heading("openkal.process: what a program is shown");
+#if !defined(MCPP_FEATURE_PROCESS) || !defined(MCPP_FEATURE_ENV) || !defined(MCPP_FEATURE_FS)
+    unobserved(kind::behaviour, "a grant is found at its name", "the interfaces the observation needs were not selected");
+#else
+    if (!kal::process::has(kal::process::grant_names)) {
+        const program_dir program;
+        const kal_preopen grants[1] = { { program.d, program.name, program.len } };
+        described how;
+        how.grants = grants;
+        how.grant_count = 1;
+        how.flags = quiet | kal::process::grant_names_flag.bits;
+        kal_process child{};
+        observe(kind::behaviour, start_copy_as(errand::exit_with_33, how, child) == kal_err_not_supported,
+                "grants at their names where the environment shows none are refused, not ignored");
+    } else {
+        names(false);
+        if (kal::process::has(kal::process::confine)) names(true);
+        refused_names();
+        if (kal::process::has(kal::process::confine_programs)) programs();
+    }
+    network();
+    images();
+#endif
+}
+
+}  // namespace okc::process

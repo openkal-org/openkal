@@ -64,6 +64,7 @@ export using ::kal_fs_hard_link;
 export using ::kal_fs_resolved_name;
 export using ::kal_fs_list_next_info;
 export using ::kal_fs_dir_attenuate;
+export using ::kal_fs_dir_apart;   // 0.27.4
 export using ::kal_dir_rights;
 
 static_assert(sizeof(kal_dir)  == sizeof(kal_uintptr), "clause 7.2");
@@ -99,7 +100,9 @@ static_assert(__builtin_offsetof(kal_node_info, writable)    == 44);
 // implementation learns which size a caller holds.
 static_assert(__builtin_offsetof(kal_node_info, executable)  == 48);
 static_assert(__builtin_offsetof(kal_node_info, reserved)    == 52);
-static_assert(sizeof(kal_node_info) == 56);
+// Version 0.27.4 appends `changed_ns'.
+static_assert(__builtin_offsetof(kal_node_info, changed_ns)  == 56);
+static_assert(sizeof(kal_node_info) == 64);
 // The rights of an attenuation (0.23): two words of size and reserve, the
 // flags, and the record's handle --- one machine word each after the first.
 static_assert(__builtin_offsetof(kal_dir_rights, flags) == 8, "clause 5.3");
@@ -147,6 +150,10 @@ inline constexpr props unchanging{KAL_FS_PROP_UNCHANGING};
 inline constexpr props list_info{KAL_FS_PROP_LIST_INFO};
 // A file may be given a second name (kal_fs_hard_link). Version 0.25.
 inline constexpr props hard_links{KAL_FS_PROP_HARD_LINKS};
+// A directory whose changes are kept apart in this one (kal_fs_dir_apart), and
+// a flush that outlasts the loss of power. Version 0.27.4.
+inline constexpr props apart{KAL_FS_PROP_APART};
+inline constexpr props durable_flush{KAL_FS_PROP_DURABLE_FLUSH};
 
 // What kal_fs_dir_attenuate takes away or states (0.23).
 struct dir_right_tag;
@@ -235,6 +242,7 @@ inline constexpr kal_u32 modified = KAL_INFO_MODIFIED;
 inline constexpr kal_u32 writable = KAL_INFO_WRITABLE;
 inline constexpr kal_u32 identity = KAL_INFO_IDENTITY;
 inline constexpr kal_u32 executable = KAL_INFO_EXECUTABLE;
+inline constexpr kal_u32 changed  = KAL_INFO_CHANGED;   // 0.27.4; not in `all'
 inline constexpr kal_u32 all      = KAL_INFO_ALL;
 }
 

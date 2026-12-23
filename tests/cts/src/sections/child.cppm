@@ -57,7 +57,37 @@ enum class errand {
                          // itself with 78 after twenty seconds (0.27.2)
     try_network,         // listens at the IPv4 loopback: 80 refused, 81 listening,
                          // 82 no network interface built in (0.27.2)
+    relay_by_default,    // starts a copy for the errand its third argument names, with
+                         // the arguments after it and the directories the
+                         // environment supplies, and ends with its status; 139 when
+                         // it could not (0.27.4)
+    start_apart_and_end, // starts a copy that waits, in a unit of its own and without
+                         // a controlling terminal, and ends: 84 started, 85 not (0.27.4)
+    pause_itself,        // enters a unit and asks that it be paused: 86 refused as
+                         // invalid, 87 anything else (0.27.4)
+    end_received_unit,   // takes its input as a message connection, receives a unit
+                         // and ends it: 88 done, 89 anything else (0.27.4)
+    count_in_file,       // appends a byte to the file its third argument names every
+                         // five milliseconds, for twenty seconds (0.27.4)
+    write_file,          // writes `kept' to the file its third argument names in its
+                         // first preopen: 92 done, 93 not (0.27.4)
+    look_at_names,       // looks beneath the directory its third argument names and
+                         // ends with 100 + the `seen_*' bits that hold (0.27.4)
+    reach_program,       // opens the program its third argument identifies, started
+                         // at its fourth, and ends it: 90 not reached, 91 reached (0.27.4)
+    reach_loopback,      // connects to the loopback at the port its third argument
+                         // states and to a listener of its own there, and ends with
+                         // 100 + the `reached_*' bits that hold (0.27.4)
 };
+
+// What a copy sees under `look_at_names', beneath the directory N it is given.
+inline constexpr int seen_grant    = 1;    // N/b holds the marker `A': another directory is granted there
+inline constexpr int seen_writable = 2;    // N/b/made is created
+inline constexpr int seen_covered  = 4;    // N/b/inner holds the marker `C' and creates nothing: read-only
+inline constexpr int seen_rest     = 8;    // N holds the marker `N', which no grant does
+// What a copy reaches under `reach_loopback'.
+inline constexpr int reached_outside = 1;
+inline constexpr int reached_itself  = 2;
 
 // A relaying copy was started by a bare name, which locates nothing; it locates
 // itself through kal_env_image, and where the environment names no image (the
@@ -144,5 +174,28 @@ bool start_copy_in_unit_with(const char* errand_argument, kal_job& unit, kal_uin
 bool start_copy_given(const char** argv, const kal_uintptr* lens, kal_uintptr count,
                       const char** env, const kal_uintptr* env_lens, kal_uintptr env_count,
                       int& spawned, int& status, int& terminated);
+
+// A START DESCRIBED WHOLE (0.27.4): what follows the errand in the copy's vector,
+// and every part of `kal_spawn' but the directory the program is named in. A
+// `work' of zero is the working directory.
+struct described {
+    const char* const*  after = nullptr;
+    kal_uintptr         after_count = 0;
+    kal_dir             work{};
+    kal_job*            job = nullptr;
+    const kal_preopen*  grants = nullptr;
+    kal_uintptr         grant_count = 0;
+    kal_uintptr         flags = 0;
+    kal_spawn_streams   streams{};
+};
+// Answers what the start answered; kal_err_not_found where this program does not
+// locate itself. The copy is the caller's to await.
+int start_copy_as(errand e, const described& how, kal_process& out);
+// Awaits a copy and releases its handle.
+bool await_copy(kal_process& child, int& status, int& terminated);
+
+// A name the environment resolves, expressed as `locate_self' expresses this
+// program's own: the supplied directory that is its longest prefix, and the rest.
+bool locate(const char* name, kal_uintptr len, kal_dir& base, const char*& relative, kal_uintptr& relative_len);
 
 }  // namespace okc

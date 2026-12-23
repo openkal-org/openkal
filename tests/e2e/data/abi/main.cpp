@@ -16,7 +16,8 @@ static_assert(__builtin_offsetof(kal_node_info, writable)    == 44);
 static_assert(__builtin_offsetof(kal_node_info, executable)  == 48);
 static_assert(__builtin_offsetof(kal_node_info, reserved)    == 52);
 // No field is pointer-sized, so the size is one at both widths.
-static_assert(sizeof(kal_node_info) == 56);
+static_assert(__builtin_offsetof(kal_node_info, changed_ns)  == 56);
+static_assert(sizeof(kal_node_info) == 64);
 static_assert(sizeof(kal_dir)  == sizeof(kal_uintptr));
 static_assert(sizeof(kal_file) == sizeof(kal_uintptr));
 // A transfer is one signed word of a pointer's width.

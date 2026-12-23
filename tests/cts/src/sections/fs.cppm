@@ -1,4 +1,5 @@
-// okc.fs --- the section that examines openkal.fs.
+// okc.fs --- the section that examines openkal.fs: its operations (fs.cpp) and a directory whose
+// changes are kept apart (fs_apart.cpp).
 //
 // The interface is one function. A section records observations through
 // okc.report and returns; whether it examined anything is decided inside, by
@@ -7,4 +8,5 @@ export module okc.fs;
 
 export namespace okc::fs {
 void run();
+void run_apart();
 }

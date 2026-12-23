@@ -737,12 +737,34 @@ void run() {
         // enquiry, so an implementation that reported none of it is one that
         // answered nothing.
         kal_node_info full = fresh();
-        const int e = kal_fs_info(here(), kName, length(kName), 0, kal::fs::field::all, &full);
+        const int e = kal_fs_info(here(), kName, length(kName), 0, kal::fs::field::all | kal::fs::field::changed, &full);
         observe(kind::behaviour, e == kal_ok && (full.present & kal::fs::field::kind) != 0,
                 "an enquiry reports which of the fields it filled");
         observe(kind::behaviour, e == kal_ok
-                    && (full.present & ~kal::fs::field::all) == 0,
+                    && (full.present & ~(kal::fs::field::all | kal::fs::field::changed)) == 0,
                 "it reports no position the specification has not assigned");
+
+        // WHEN THE ENVIRONMENT CHANGED IT (0.27.4): a file rewritten to its former
+        // length and given its former modification time differs in this alone.
+        {
+            kal_node_info before = fresh(), after = fresh();
+            const kal_u32 both = kal::fs::field::modified | kal::fs::field::changed;
+            kal_fs_info(here(), kName, length(kName), 0, both, &before);
+            if ((before.present & kal::fs::field::changed) == 0 || (kal_fs_props(here()) & kal::fs::modified_time.bits) == 0) {
+                unobserved(kind::behaviour, "a rewritten file whose modification time was put back is told by when it was changed",
+                           "the implementation does not report KAL_INFO_CHANGED");
+            } else {
+#ifdef MCPP_FEATURE_TIME
+                kal_time_sleep(20u * 1000u * 1000u);
+#endif
+                put_file(kName, "9876543210");
+                kal_fs_set_modified_at(here(), kName, length(kName), before.modified_ns);
+                kal_fs_info(here(), kName, length(kName), 0, both, &after);
+                observe(kind::behaviour, after.modified_ns / 1000000000u == before.modified_ns / 1000000000u && after.changed_ns != before.changed_ns,
+                        "a rewritten file whose modification time was put back is told by when it was changed");
+                put_file(kName, "0123456789");
+            }
+        }
 
         // AN IMPLEMENTATION WRITES NO MORE THAN THE CALLER SAID EXISTS. A
         // consumer built against a later revision holds a larger structure than
@@ -1151,7 +1173,8 @@ void run() {
                                     | kal::fs::local_endpoint | kal::fs::remove_open
                                     | kal::fs::resolved_name | kal::fs::attenuate
                                     | kal::fs::read_only | kal::fs::unchanging
-                                    | kal::fs::list_info | kal::fs::hard_links).bits;
+                                    | kal::fs::list_info | kal::fs::hard_links
+                                    | kal::fs::apart | kal::fs::durable_flush).bits;
         observe(kind::abi, (kal_fs_props(here()) & ~assigned) == 0,
                 "the capability word contains no position the specification has not assigned");
 
@@ -1201,6 +1224,7 @@ void run() {
 
     listing_with_attributes();
     attenuation();
+    run_apart();
 #endif
 }
 

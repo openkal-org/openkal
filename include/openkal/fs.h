@@ -71,6 +71,7 @@ struct kal_node_info {
     int     reserved;     /* zero; keeps the size a multiple of eight on
                            * every target, including one that aligns a
                            * sixty-four bit field to four bytes             */
+    kal_u64 changed_ns;   /* version 0.27.4; see KAL_INFO_CHANGED             */
 };
 
 /* EVERY FIELD IS A FIXED WIDTH, AND `self_size' AND `present' ARE `kal_u32'
@@ -78,8 +79,9 @@ struct kal_node_info {
  * a machine word here would freeze a difference between a thirty-two and a
  * sixty-four bit target that nothing in the structure needs: the size of a
  * structure is not a pointer, and thirty-two positions is more than this
- * enquiry will assign. The layout is consequently fifty-six bytes on both
- * widths (forty-eight before version 0.13 appended `executable'), and a
+ * enquiry will assign. The layout is consequently sixty-four bytes on both
+ * widths (forty-eight before version 0.13 appended `executable', fifty-six
+ * before 0.27.4 appended `changed_ns'), and a
  * consumer and an implementation built for different widths of the same target
  * agree on where each field is. A word of positions that is
  * only ever RETURNED --- every `kal_<interface>_props' --- keeps the machine
@@ -128,6 +130,19 @@ struct kal_node_info {
  * answer whether it is the same resource as another, which is why this is
  * admissible where a permission is not (clause 6.4, clause 11 item 6). */
 #define KAL_INFO_IDENTITY ((kal_u32)1u << 4)
+
+/* WHEN THE ENVIRONMENT LAST CHANGED THE NODE (version 0.27.4): its contents, its
+ * attributes or its names, by whomever. A program sets a modification time
+ * (`kal_fs_set_modified'), and one that unpacks an archive or restores a file
+ * does; this time is the environment's own, on the clock of `modified_ns', and
+ * nothing here sets it. Whoever keeps what a file was and asks later whether it
+ * still is compares both: a file rewritten to its former length with its former
+ * modification time differs in this one. That it differs does not say that the
+ * contents do.
+ *
+ * Not in KAL_INFO_ALL: an implementation written before this position existed
+ * states ALL as what it filled, and it did not fill this. */
+#define KAL_INFO_CHANGED ((kal_u32)1u << 6)
 
 #define KAL_INFO_ALL (KAL_INFO_KIND | KAL_INFO_SIZE | KAL_INFO_MODIFIED \
                     | KAL_INFO_WRITABLE | KAL_INFO_IDENTITY \
@@ -192,6 +207,15 @@ struct kal_node_info {
                                                             * further enquiry. 0.23 */
 #define KAL_FS_PROP_HARD_LINKS     ((kal_uintptr)1u << 16) /* kal_fs_hard_link is
                                                             * answered here. 0.25 */
+#define KAL_FS_PROP_APART          ((kal_uintptr)1u << 17) /* kal_fs_dir_apart is
+                                                            * answered with this
+                                                            * directory as `kept'.
+                                                            * 0.27.4 */
+#define KAL_FS_PROP_DURABLE_FLUSH  ((kal_uintptr)1u << 18) /* what a file here holds
+                                                            * when kal_stream_flush
+                                                            * of its stream succeeds
+                                                            * outlasts the loss of
+                                                            * power. 0.27.4 */
 
 /* Positions in the flags word of kal_fs_open. */
 #define KAL_OPEN_READ      ((kal_uintptr)1u << 0)
@@ -747,6 +771,37 @@ struct kal_dir_rights {
 
 int kal_fs_dir_attenuate(struct kal_dir d, const struct kal_dir_rights* rights,
                          struct kal_dir* out);
+
+/* A DIRECTORY WHOSE CHANGES ARE KEPT APART (version 0.27.4, clause 7.30). `out'
+ * reads as `base' does, and what is written, created, removed or renamed through
+ * it is kept in `kept': `base' does not change.
+ *
+ *   - `out' is a directory as any other. It is granted at a start, carried in a
+ *     message and opened beneath, and each holder sees what the others write. A
+ *     program given it need not know what it is.
+ *   - `kept' is a directory the caller made for this and leaves alone while `out'
+ *     is held: what it holds is the implementation's to arrange. With the same
+ *     `base' and `kept' again, once every holder has released it, `out' is what
+ *     it was. While one is held, another over the same `kept' is
+ *     kal_err_again.
+ *   - `base' is not changed by any means while `out' is held.
+ *   - An operation that would move a directory of `base' may be refused as one
+ *     across two volumes is, kal_err_not_supported; a caller copies it then.
+ *   - A flush through it (kal_stream_flush) commits what it commits anywhere, but
+ *     KAL_FS_PROP_DURABLE_FLUSH is stated for the volume it reads as, and an
+ *     implementation need not state it: changes that are to outlast the loss of
+ *     power are flushed where their holder keeps them.
+ *
+ * WHY THE ENVIRONMENT. Any program can copy a directory and write to the copy.
+ * That costs what the directory holds, at every use, and a project of some
+ * gigabytes is not copied for each of the programs that work on it. An
+ * environment that shares what does not change makes one in the time of a few
+ * calls, and only it can show it to a program that opens files by itself.
+ *
+ * kal_err_not_supported where the volume of `kept' does not state
+ * KAL_FS_PROP_APART, or it and that of `base' cannot be used together; nothing is
+ * then written to `out'. */
+int kal_fs_dir_apart(struct kal_dir base, struct kal_dir kept, struct kal_dir* out);
 
 #ifdef __cplusplus
 }

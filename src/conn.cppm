@@ -55,6 +55,7 @@ inline constexpr props ipv6          {KAL_CONN_PROP_IPV6};
 inline constexpr props halfclose     {KAL_CONN_PROP_HALFCLOSE};
 inline constexpr props address       {KAL_CONN_PROP_ADDRESS};
 inline constexpr props stream_handles{KAL_CONN_PROP_STREAM_HANDLES};
+inline constexpr props jobs          {KAL_CONN_PROP_JOBS};   // 0.27.4
 
 inline props properties() { return props{kal_props(KAL_IFACE_CONN)}; }
 inline bool  has(props p) { return properties().has(p); }

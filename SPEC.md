@@ -1,4 +1,4 @@
-# openkal Specification, version 0.27.3
+# openkal Specification, version 0.27.4
 
 ## 1. Scope
 
@@ -96,7 +96,7 @@ Version 0.15 specifies the core and optional interfaces, version 0.18 adds
 `openkal.prof` and `openkal.debug` (entries 44 and 45); versions 0.21 to 0.23 add no interface, and version 0.26.2 adds
 `openkal.secret` (entry 67), version 0.26.3 adds `openkal.channel` (entry 70), and version 0.27 replaces
 `openkal.net` and `openkal.channel` with `openkal.conn` (entry 72), and version 0.27.1 adds `openkal.event` (entry 74), the row
-this table had reserved since version 0.8; no row is reserved now (versions 0.27.2 and 0.27.3 add no interface).
+this table had reserved since version 0.8; no row is reserved now (versions 0.27.2 to 0.27.4 add no interface).
 
 The S, L and X columns state which boundaries an interface's declarations can
 cross. They are defined in clause 4.4 and are a statement about the shape of the
@@ -498,7 +498,7 @@ One structure is excepted, and the exception is stated in clause 4.2:
 appended field does not move a field that exists, and an implementation writes
 no more of the structure than the caller's `self_size` states. Version 0.13
 appends `executable` and a reserved field that keeps the size a multiple of
-eight on every target.
+eight on every target; version 0.27.4 appends `changed_ns`.
 
 ### 5.4 The interface names its own types and no others
 
@@ -1126,7 +1126,8 @@ and reads them in `kal_fs_props` of its preopen. A caller that sets
 grants and their rights even where it reaches files without this interface; an
 implementation that claims `KAL_PROCESS_PROP_CONFINE` does so before the program
 runs its first instruction, and one that does not refuses the flag and starts
-nothing (clause 11, entry 53).
+nothing (clause 11, entry 53). `KAL_SPAWN_GRANT_NAMES` asks that a grant be found
+at its name by a program that does not enumerate its preopens (clause 7.27).
 
 The requirement was descriptive in version 0.13, in clause 11, entry 18, and two
 implementations departed from it without any observation reporting the
@@ -1402,9 +1403,10 @@ and the connector's end then reports `kal_err_closed`.
 own to the same resource, of the kind it was sent as --- except a stream, which
 the receiver owns and so receives as `KAL_KIND_STREAM_OWNED` (clause 6.7). A
 stream, a directory, a file and a message-shaped connection may be carried, each a
-thing clause 7.13 lets a program be granted; a program and a unit may not,
-because conveying either would convey the right to end a program the receiver
-did not start (`kal_process_open_id`). A connection is openkal's own and travels only
+thing clause 7.13 lets a program be granted; a program may not, because conveying
+one would convey the right to end a program the receiver did not start
+(`kal_process_open_id`). A kept unit may, where the implementation says so, since
+that right is then what is conveyed (clause 7.26). A connection is openkal's own and travels only
 in a message; a stream-shaped connection travels as its stream (`kal_stream_of`) and
 is taken back with `kal_conn_adopt`, because a connection's shape is the transport's
 own and an environment need not be able to tell a stream from a message by the
@@ -1425,8 +1427,9 @@ took.
 **What varies is a property** (clause 6.2), in `kal_props(KAL_IFACE_CONN)`:
 whether an endpoint can be reached (`KAL_CONN_PROP_ADDRESS`) and whether it may
 be IPv6 (`KAL_CONN_PROP_IPV6`), whether one direction may end alone
-(`KAL_CONN_PROP_HALFCLOSE`), and whether the stream with handles is provided
-(`KAL_CONN_PROP_STREAM_HANDLES`). Opening a shape or reaching a place the
+(`KAL_CONN_PROP_HALFCLOSE`), whether the stream with handles is provided
+(`KAL_CONN_PROP_STREAM_HANDLES`), and whether a message carries a kept unit
+(`KAL_CONN_PROP_JOBS`). Opening a shape or reaching a place the
 implementation does not provide is `kal_err_not_supported`. The message shapes
 carry at least 4096 bytes and 16 handles a message (`kal_conn_limits`).
 
@@ -1563,6 +1566,136 @@ whole unit once it passes it, `kal_process_wait` reporting each program with
 (`..._SUPERVISED`). The time is the unit's and not one program's because a unit
 ends together (entry 43), and because the programs a member starts are not the
 caller's to name.
+
+### 7.26 A unit that keeps its programs, and what its holder does with it
+
+A program that runs others on someone's behalf --- a service manager, a build's
+workers, an environment that runs programs for agents --- answers three questions
+about what it started: which programs there are, whether they can be stopped for a
+while, and whether they can be ended when the program that started them no longer
+can. Version 0.27.4 (entry 77) completes the unit for these.
+
+**Kept.** `KAL_SPAWN_KEEP_UNIT` asks that every program the members of the unit
+start, at any depth, be in it, whatever session, group or terminal it takes for
+itself. It is asked for at the start that forms the unit, and an implementation
+that claims `KAL_PROCESS_PROP_KEEP_UNIT` and cannot keep one where it runs reports
+`kal_err_not_supported` and starts nothing. Three degrees are thereby told apart: a
+unit a member leaves by the ordinary operation of a background service; a kept
+one, which it does not; and one that holds its members
+(`KAL_PROCESS_PROP_UNIT_HELD`, clause 7.22), which none leaves by any operation of
+its own. A program started by another at a member's request was not started by the
+member, and is in no degree the unit's.
+
+**Listed, paused, referred to.** `kal_process_job_members` answers the
+identifiers of the programs in the unit at one moment
+(`KAL_PROCESS_PROP_JOB_MEMBERS`). `kal_process_job_pause` returns when no member runs, a
+program started while it worked included, and `kal_process_job_resume` lets them
+run (`KAL_PROCESS_PROP_JOB_PAUSE`); how an environment stops them --- as one set, or
+each in turn until none runs --- is its own concern, and what is promised is the
+state at the return. `kal_process_job_reference` gives the reference of clause 7.18
+for a unit the caller holds and is not in, since a program that guards a unit is
+paused or ended with it when it is a member. `kal_process_name` gives what a
+program is called, for a person to read.
+
+**Handed over.** Where `KAL_CONN_PROP_JOBS` is claimed a message carries a kept
+unit (clause 7.22). The receiver's handle has the rights the sender's has, and the
+release of neither ends the unit. The rule that a unit is not carried stood because
+to carry it conveys the right to end programs the receiver did not start; that
+right is what is conveyed here, by the one program that has it and to the one it
+chooses. A unit that is not kept is refused: ended by whoever received it, it would
+leave running what had left it.
+
+The natural shapes: a control group, frozen, listed and ended as one, whose
+directory's descriptor is what is carried (Linux); a job object, whose members do
+not break away unless it lets them, and whose handle is duplicated (Windows); a
+process group, listed and paused, which keeps nothing and is not carried (macOS).
+
+### 7.27 Grants at their names
+
+A grant reaches a program as a preopen, and a program that opens files through its
+environment does not enumerate its preopens. `KAL_SPAWN_GRANT_NAMES` (version 0.27.4,
+entry 77) asks that each granted directory be found at its name by the started
+program and every program it starts, whatever they open files with, and with the
+rights of its handle.
+
+1. A name is absolute in the environment's form. A grant whose name lies beneath an
+   earlier one's covers that part of it, and the started program's preopens agree:
+   a file read-only at its name is read-only through the preopen of the directory
+   above it.
+2. Without `KAL_SPAWN_CONFINE`, everything else is found as the caller finds it, and
+   a name is one at which there is a directory. With it, nothing else is found but
+   what a program of the environment needs in order to run, which an
+   implementation states and which holds nothing of a person's; any name serves,
+   except that beneath an earlier grant the directory is that grant's to have.
+3. The program starts in its working directory at the name it has under the grants.
+4. No program outside finds anything changed.
+
+An implementation that claims `KAL_PROCESS_PROP_CONFINE_PROGRAMS` holds a program
+started with both flags off the programs outside its start as well: it neither
+lists, inspects, pauses nor ends one, and leaves a kept unit by no operation of its
+own. Without it a program confined to its files ends any other program of the same
+person's.
+
+The natural shapes: a name space of the program's own, in which a directory is
+attached at a name (Linux; the systems whose programs have one from the start give
+nothing else); where a name means the same to every program, the flag is not
+honoured (macOS, Windows).
+
+### 7.28 A network of the program's own
+
+`KAL_SPAWN_OWN_NETWORK` (version 0.27.4, entry 77) gives the started program and those
+it starts a network that holds their loopback addresses and nothing else: they
+reach one another, and no address, service or program outside. It differs from
+clause 7.25 in one thing, the loopback, without which a program's tests and the
+servers its tools start for themselves do not run. What such a program is to reach
+outside is given to it as a connection at a name in a directory it was granted,
+which the caller answers and may refuse; the interface therefore takes no list of
+addresses here either.
+
+### 7.29 A program that starts images
+
+`KAL_SPAWN_STARTS_IMAGES` (version 0.27.4, entry 77) asks that an image be started as a
+program of the environment is, by the started program and those it starts: by a
+shell, a build tool, or any program that knows nothing of images. The loader is the
+one that runs the caller. An environment whose kernel runs images needs no flag and
+honours it as nothing; one that lets a set of programs name an interpreter for a
+format does so for the started ones alone.
+
+### 7.30 A directory whose changes are kept apart
+
+`kal_fs_dir_apart` (version 0.27.4, entry 77) gives a directory that reads as `base` and
+is written into `kept`. It is a directory handle in every respect --- granted,
+carried, opened beneath, attenuated --- and each holder sees what the others write.
+`base` does not change, and is not changed while the result is held; `kept` is the
+implementation's to arrange, one result at a time is held over it
+(`kal_err_again`), and the same two directories give the same contents again later.
+
+A program can compose the effect by copying, at the cost of everything the
+directory holds, every time. An environment shares what is not changed and
+composes it in a few calls, and only the environment can show the result to a
+program that opens files by itself; the operation is admitted for that difference.
+Which files were changed is not part of it: a program that wants to know compares
+what it finds with what it had recorded.
+
+The natural shapes: a union of two directories, attached where only its handle
+reaches it (Linux); a copy that shares every block until it is written (macOS, and
+the volumes elsewhere that can). `KAL_FS_PROP_APART` is asked of `kept`, because it is
+the format of the volume that decides.
+
+**When a node was changed.** `kal_node_info.changed_ns`, at the position
+`KAL_INFO_CHANGED`, is when the environment last changed the node, on its own
+account. A modification time is a program's to set; this one is not, so whoever
+keeps what a file was learns from it that the file is to be read again. The
+position is outside `KAL_INFO_ALL`, which an implementation written before it
+states as what it filled.
+
+**What a flush promises.** `KAL_FS_PROP_DURABLE_FLUSH`, asked of a directory, states
+that what a file on its volume holds when `kal_stream_flush` of its stream succeeds
+outlasts the loss of power. The operation's text promised only the
+implementation's own buffers; a program that keeps a history writes contents, then
+what names them, and has nothing to order them by unless one of the two is known to
+have arrived. A volume in memory does not state it, nor one of which the
+environment says that its device may still hold what was written.
 
 ## 8. Evolution
 
@@ -2897,6 +3030,26 @@ The following are recorded so that they are not mistaken for oversights.
     source interface from converging; a symbol version would answer a change of
     meaning under one name, of which there is none. The names an image imports
     are therefore a surface of their own, and their adaptation is the loader's.
+
+77. **A run held from outside, and shown what it is given.** **Specified in
+    0.27.4**, clauses 7.26 to 7.30, as `KAL_SPAWN_KEEP_UNIT`, `KAL_SPAWN_GRANT_NAMES`,
+    `KAL_SPAWN_OWN_NETWORK` and `KAL_SPAWN_STARTS_IMAGES`, the operations upon a unit,
+    `kal_process_name`, `KAL_CONN_PROP_JOBS`, `kal_fs_dir_apart` and
+    `KAL_FS_PROP_DURABLE_FLUSH`. An environment that runs programs for agents was
+    written above the interface, and what it could not do through it was collected
+    and measured: end what a run had started once the program that started it was
+    itself ended; pause a run; show a program that opens files by itself the branch
+    of a project at the project's own name; keep a run from ending the programs of
+    the person it runs for; let its tools use a loopback without the person's; let
+    a shell in it start an image. Each was done until then by a program of one
+    system beside the image, which is what clause 12 exists to remove. Each addition
+    is stated by what holds afterwards and not by the means, is claimed where it
+    can be done, and is refused before anything starts where it cannot. Not
+    admitted with them: a directory a program answers for, which several
+    environments have and which has one consumer so far, and opening a unit again
+    with the right to end it, which carrying the unit serves without a name that
+    may since have another meaning. A patch (clause 8): an implementation written
+    against 0.27.3 conforms to 0.27.4, claiming none of them.
 
 ## 12. Images
 

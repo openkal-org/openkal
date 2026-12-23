@@ -55,6 +55,15 @@ const char* argument_for(errand e) {
         case errand::relay_own:          return "--child-relay-own";
         case errand::spin:               return "--child-spin";
         case errand::try_network:        return "--child-try-network";
+        case errand::relay_by_default:   return "--child-relay-by-default";
+        case errand::start_apart_and_end: return "--child-start-apart-and-end";
+        case errand::pause_itself:       return "--child-pause-itself";
+        case errand::end_received_unit:  return "--child-end-received-unit";
+        case errand::count_in_file:      return "--child-count-in-file";
+        case errand::write_file:         return "--child-write-file";
+        case errand::look_at_names:      return "--child-look-at-names";
+        case errand::reach_program:      return "--child-reach-program";
+        case errand::reach_loopback:     return "--child-reach-loopback";
         case errand::none:               break;
     }
     return "";
@@ -90,6 +99,10 @@ errand child_errand() {
         if (same(a, len, argument_for(errand::relay_own)))        return errand::relay_own;
         if (same(a, len, argument_for(errand::spin)))             return errand::spin;
         if (same(a, len, argument_for(errand::try_network)))      return errand::try_network;
+        static constexpr errand of_0_27_4[] = {
+            errand::relay_by_default, errand::start_apart_and_end, errand::pause_itself, errand::end_received_unit,
+            errand::count_in_file, errand::write_file, errand::look_at_names, errand::reach_program, errand::reach_loopback };
+        for (errand e : of_0_27_4) if (same(a, len, argument_for(e))) return e;
         // The errand is the second element; what follows it under
         // `count_vectors' is two thousand elements that name none.
         break;
@@ -134,6 +147,190 @@ struct after {
 };
 after g_after;
 #endif
+
+// --- the errands of 0.27.4 ----------------------------------------------------
+
+// This copy's argument `i', whole; an empty one where it has none or it is longer.
+struct word_of_vector {
+    char        text[1024];
+    kal_uintptr len = 0;
+};
+word_of_vector argument([[maybe_unused]] kal_uintptr i) {
+    word_of_vector w;
+#ifdef MCPP_FEATURE_ENV
+    const kal_intptr n = i < kal_env_arg_count() ? kal_env_arg(i, w.text, sizeof w.text) : 0;
+    if (n > 0 && static_cast<kal_uintptr>(n) < sizeof w.text) w.len = static_cast<kal_uintptr>(n);
+#endif
+    w.text[w.len] = 0;
+    return w;
+}
+[[maybe_unused]] kal_u64 number(const word_of_vector& w) {
+    kal_u64 v = 0;
+    for (kal_uintptr i = 0; i < w.len && w.text[i] >= '0' && w.text[i] <= '9'; ++i) v = v * 10 + static_cast<kal_u64>(w.text[i] - '0');
+    return v;
+}
+
+#ifdef MCPP_FEATURE_FS
+// The file `leaf' beneath the directory `under', found as this environment resolves
+// a name: through the supplied directory that is its longest prefix.
+int open_beneath(const word_of_vector& under, const char* leaf, kal_uintptr flags, kal_file& out) {
+    char name[1200];
+    kal_uintptr n = 0;
+    for (; n < under.len; ++n) name[n] = under.text[n];
+    for (kal_uintptr i = 0; leaf[i]; ++i) name[n++] = leaf[i];
+    kal_dir base{}; const char* rel = nullptr; kal_uintptr rel_len = 0;
+    if (!locate(name, n, base, rel, rel_len)) return kal_err_not_found;
+    return kal_fs_open(base, rel, rel_len, flags, &out);
+}
+bool holds_marker(const word_of_vector& under, const char* leaf, char marker) {
+    kal_file f{};
+    if (open_beneath(under, leaf, kal::fs::open::read.bits, f) != kal_ok) return false;
+    char byte = 0;
+    const bool read = kal_stream_read(kal::fs::stream_of(f), &byte, 1) == 1;
+    kal::fs::close(f);
+    return read && byte == marker;
+}
+int creates(const word_of_vector& under, const char* leaf) {
+    kal_file f{};
+    const int e = open_beneath(under, leaf, (kal::fs::open::write | kal::fs::open::create).bits, f);
+    if (e == kal_ok) kal::fs::close(f);
+    return e;
+}
+#endif
+
+[[noreturn]] void relay_by_default() {
+#if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_PROCESS)
+    const word_of_vector wanted = argument(2), first = argument(3), second = argument(4);
+    const char* after[2] = { first.text, second.text };
+    described how;
+    how.after = after;
+    how.after_count = second.len != 0 ? 2 : first.len != 0 ? 1 : 0;
+    kal_process child{};
+    int status = -1, terminated = -1;
+    static constexpr errand relayed[] = { errand::look_at_names, errand::exit_with_33 };
+    for (errand e : relayed)
+        if (same(wanted.text, wanted.len, argument_for(e)) && start_copy_as(e, how, child) == kal_ok
+            && await_copy(child, status, terminated) && terminated == 0)
+            kal_exit(status);
+#endif
+    kal_exit(139);
+}
+
+[[noreturn]] void start_apart_and_end() {
+#if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_PROCESS)
+    kal_job own{};
+    described how;
+    how.job = &own;
+    how.flags = (kal::process::null_in_flag | kal::process::null_out_flag | kal::process::null_err_flag).bits;
+    if (kal::process::has(kal::process::no_terminal)) how.flags |= kal::process::no_terminal_flag.bits;
+    kal_process child{};
+    kal_exit(start_copy_as(errand::wait_to_be_terminated, how, child) == kal_ok ? 84 : 85);
+#endif
+    kal_exit(85);
+}
+
+[[noreturn]] void pause_itself() {
+#if defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_UNIT)
+    kal_job own{};
+    if (kal_process_job_enter(&own) == kal_ok) kal_exit(kal_process_job_pause(own) == kal_err_invalid ? 86 : 87);
+#endif
+    kal_exit(87);
+}
+
+[[noreturn]] void end_received_unit() {
+#if defined(MCPP_FEATURE_CORE) && defined(MCPP_FEATURE_CONN)
+    kal_conn from{};
+    if (kal_conn_adopt(kal_stdin(), kal::macros::KAL_CONN_MESSAGE_M | kal::macros::KAL_CONN_HANDLES_M, &from) != kal_ok) kal_exit(89);
+    char byte = 0;
+    kal_handle unit{};
+    kal_message m{ sizeof(kal_message), &byte, 1, &unit, 1 };
+    if (kal_conn_recv(from, &m) != kal_ok || m.count != 1 || unit.kind != kal::macros::KAL_KIND_JOB_M) kal_exit(89);
+    kal_exit(kal_process_job_terminate(kal_job{ unit.h }) == kal_ok ? 88 : 89);
+#endif
+    kal_exit(89);
+}
+
+[[noreturn]] void count_in_file() {
+#if defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_TIME)
+    const word_of_vector name = argument(2);
+    kal_file f{};
+    if (kal_fs_open(kal::fs::working(), name.text, name.len,
+                    (kal::fs::open::write | kal::fs::open::create | kal::fs::open::append).bits, &f) != kal_ok) kal_exit(94);
+    for (int i = 0; i < 4000; ++i) {
+        kal_stream_write(kal::fs::stream_of(f), ".", 1);
+        kal_time_sleep(5u * 1000u * 1000u);
+    }
+#endif
+    kal_exit(94);
+}
+
+[[noreturn]] void write_file() {
+#ifdef MCPP_FEATURE_FS
+    const word_of_vector name = argument(2);
+    kal_dir first{}; kal_uintptr named = 0; kal_file f{};
+    if (kal_fs_preopen(0, &first, nullptr, 0, &named) == kal_ok
+        && kal_fs_open(first, name.text, name.len, (kal::fs::open::write | kal::fs::open::create).bits, &f) == kal_ok
+        && kal_stream_write(kal::fs::stream_of(f), "kept", 4) == 4)
+        kal_exit(92);
+#endif
+    kal_exit(93);
+}
+
+[[noreturn]] void look_at_names() {
+#ifdef MCPP_FEATURE_FS
+    const word_of_vector under = argument(2);
+    int seen = 0;
+    if (holds_marker(under, "/b/marker", 'A')) seen |= seen_grant;
+    if (creates(under, "/b/made") == kal_ok)   seen |= seen_writable;
+    if (holds_marker(under, "/b/inner/marker", 'C') && creates(under, "/b/inner/made") == kal_err_permission) seen |= seen_covered;
+    if (holds_marker(under, "/marker", 'N'))   seen |= seen_rest;
+    kal_exit(100 + seen);
+#endif
+    kal_exit(99);
+}
+
+[[noreturn]] void reach_program() {
+#ifdef MCPP_FEATURE_PROCESS
+    kal_process other{};
+    if (kal_process_open_id(number(argument(2)), &other) != kal_ok) kal_exit(90);
+    kal_program_info info{};
+    info.self_size = sizeof info;
+    // A number is given again, and a space of programs has numbers of its own: the
+    // program asked for is the one that started when it did.
+    const bool it = kal_process_info(other, kal::process::info::started, &info) == kal_ok && info.started_ns == number(argument(3));
+    kal_exit(it ? 91 : 90);
+#endif
+    kal_exit(90);
+}
+
+[[noreturn]] void reach_loopback() {
+#ifdef MCPP_FEATURE_CONN
+    const auto at = [](kal_u32 port) {
+        kal_endpoint e{};
+        e.addr[0] = 127; e.addr[3] = 1; e.addr_len = 4; e.port = port;
+        return e;
+    };
+    const auto connects = [](const kal_endpoint& e) {
+        kal_place p{}; p.size = sizeof p; p.endpoint = &e;
+        kal_conn c{};
+        if (kal_conn_open(0, &p, &c) != kal_ok) return false;
+        kal_close(kal_handle{ kal::macros::KAL_KIND_CONN_M, c.h });
+        return true;
+    };
+    int reached = connects(at(static_cast<kal_u32>(number(argument(2))))) ? reached_outside : 0;
+    kal_endpoint own = at(0);
+    kal_place p{}; p.size = sizeof p; p.endpoint = &own;
+    kal_listener l{};
+    if (kal_conn_listen(0, &p, &l) == kal_ok) {
+        kal_endpoint bound{};
+        if (kal_conn_endpoint(kal_handle{ kal::macros::KAL_KIND_LISTENER_M, l.h }, kal::macros::KAL_CONN_LOCAL_M, &bound) == kal_ok
+            && connects(bound))
+            reached |= reached_itself;
+    }
+    kal_exit(100 + reached);
+#endif
+    kal_exit(99);
+}
 }  // namespace
 
 [[noreturn]] void perform(errand e) {
@@ -443,6 +640,15 @@ after g_after;
             }
 #endif
             kal_exit(82);
+        case errand::relay_by_default:   relay_by_default();
+        case errand::start_apart_and_end: start_apart_and_end();
+        case errand::pause_itself:       pause_itself();
+        case errand::end_received_unit:  end_received_unit();
+        case errand::count_in_file:      count_in_file();
+        case errand::write_file:         write_file();
+        case errand::look_at_names:      look_at_names();
+        case errand::reach_program:      reach_program();
+        case errand::reach_loopback:     reach_loopback();
         case errand::hold_memory:
         case errand::grow_memory:
             // Memory written through, so that every environment charges it ---
@@ -498,6 +704,23 @@ bool prefix_at_boundary(const char* name, kal_uintptr nlen,
 
 }  // namespace
 
+bool locate(const char* name, kal_uintptr len, kal_dir& base, const char*& relative, kal_uintptr& relative_len) {
+    kal_uintptr best_len = 0;
+    bool found = false;
+    for (kal_uintptr i = 0; i < kal_fs_preopen_count(); ++i) {
+        kal_dir d{}; char supplied[1024]; kal_uintptr nlen = 0;
+        if (kal_fs_preopen(i, &d, supplied, sizeof supplied, &nlen) != kal_ok) continue;
+        if (nlen >= sizeof supplied) continue;
+        if (!prefix_at_boundary(supplied, nlen, name, len)) continue;
+        if (!found || nlen > best_len) { found = true; base = d; best_len = nlen; }
+    }
+    if (!found) return false;
+    while (best_len < len && is_separator(name[best_len])) ++best_len;
+    relative = name + best_len;
+    relative_len = len - best_len;
+    return relative_len > 0;
+}
+
 bool locate_self(kal_dir& base, const char*& relative, kal_uintptr& relative_len) {
     kal_uintptr len = 0;
     static char a0[1024];
@@ -520,37 +743,18 @@ bool locate_self(kal_dir& base, const char*& relative, kal_uintptr& relative_len
         }
     }
 
-    kal_uintptr best = 0, best_len = 0;
-    bool found = false;
-    for (kal_uintptr i = 0; i < kal_fs_preopen_count(); ++i) {
-        kal_dir d{}; char name[1024]; kal_uintptr nlen = 0;
-        if (kal_fs_preopen(i, &d, name, sizeof name, &nlen) != kal_ok) continue;
-        if (nlen >= sizeof name) continue;
-        if (!prefix_at_boundary(name, nlen, argv0, len)) continue;
-        if (!found || nlen > best_len) { found = true; best = i; best_len = nlen; }
-    }
-
-    if (!found) {
-        // No supplied directory names it, so the name is already relative to
-        // the directory the program was started in --- which is the first
-        // directory the environment supplied.
-        base = kal::fs::working();
-        relative = argv0; relative_len = len;
-        return relative_len > 0;
-    }
-
-    kal_dir d{}; kal_uintptr nlen = 0;
-    kal_fs_preopen(best, &d, nullptr, 0, &nlen);
-    base = d;
-    kal_uintptr at = best_len;
-    while (at < len && is_separator(argv0[at])) ++at;
-    relative = argv0 + at;
-    relative_len = len - at;
+    if (locate(argv0, len, base, relative, relative_len)) return true;
+    // No supplied directory names it, so the name is already relative to the
+    // directory the program was started in --- which is the first directory the
+    // environment supplied.
+    base = kal::fs::working();
+    relative = argv0; relative_len = len;
     return relative_len > 0;
 }
 
 #else
 
+bool locate(const char*, kal_uintptr, kal_dir&, const char*&, kal_uintptr&) { return false; }
 bool locate_self(kal_dir&, const char*&, kal_uintptr&) { return false; }
 
 #endif
@@ -690,8 +894,28 @@ bool start_copy_in_unit_with(const char* errand_argument, kal_job& unit, kal_uin
     return e == kal_ok;
 }
 
+int start_copy_as(errand e, const described& how, kal_process& out) {
+    kal_dir base{}; const char* rel = nullptr; kal_uintptr rel_len = 0;
+    if (!locate_self(base, rel, rel_len)) return kal_err_not_found;
+    const char* argv[8] = { "openkal-conformance-child", argument_for(e) };
+    kal_uintptr lens[8], count = 2;
+    for (kal_uintptr i = 0; i < how.after_count && count < 8; ++i) argv[count++] = how.after[i];
+    for (kal_uintptr i = 0; i < count; ++i) { lens[i] = 0; while (argv[i][lens[i]]) ++lens[i]; }
+    const kal_dir work = how.work.h != 0 ? how.work : kal::fs::working();
+    const kal_spawn start{ base, work, how.job, how.grants, how.grant_count, how.flags };
+    return kal_process_spawn(&start, rel, rel_len, argv, lens, count, nullptr, nullptr, 0, &how.streams, &out);
+}
+
+bool await_copy(kal_process& child, int& status, int& terminated) {
+    const int e = kal_process_wait(child, &status, &terminated);
+    kal::process::close(child);
+    return e == kal_ok;
+}
+
 #else
 
+int start_copy_as(errand, const described&, kal_process&) { return kal_err_not_found; }
+bool await_copy(kal_process&, int&, int&) { return false; }
 bool start_copy_in_unit_with(const char*, kal_job&, kal_uintptr, const kal_spawn_streams&,
                              int&, int&, int&) { return false; }
 bool start_copy(const char*, const char*, int&, int&) { return false; }

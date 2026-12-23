@@ -579,7 +579,12 @@ void run() {
                                     | kal::process::runs_to_end
                                     | kal::process::foreground | kal::process::no_terminal
                                     | kal::process::unit_held
-                                    | kal::process::no_network | kal::process::job_cpu).bits;
+                                    | kal::process::no_network | kal::process::job_cpu
+                                    | kal::process::keep_unit | kal::process::job_members
+                                    | kal::process::job_pause | kal::process::grant_names
+                                    | kal::process::confine_programs
+                                    | kal::process::own_network
+                                    | kal::process::starts_images).bits;
         observe(kind::abi, sizeof(kal_preopen) == 3 * sizeof(kal_uintptr),
                 "a directory grant occupies three machine words");
         observe(kind::abi, sizeof(kal_spawn) == 6 * sizeof(kal_uintptr),
@@ -1054,6 +1059,8 @@ void run() {
         }
         measure("starting a program and awaiting it", kal_time_monotonic() - t0, rounds);
     }
+    run_units();
+    run_views();
 #endif
 }
 
