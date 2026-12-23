@@ -223,6 +223,37 @@ inline dir working() {
     return d;
 }
 
+// WHERE A PATH IS AMONG WHAT THIS PROGRAM HOLDS: the directory whose name is
+// the longest that holds `path', and where in `path' what is beneath it begins
+// --- `len' when the path is the directory itself. A path that does not begin at
+// a root is beneath the first; where nothing holds it, `base.h' is zero. It is
+// what a C library does with every path it is given, for a program that is given
+// one by a person and opens it here. Names beneath a volume (`C:/work') are
+// written with either separator, and the volume's letter in either case.
+struct located { dir base; kal_uintptr rest; };
+inline located locate(const char* path, kal_uintptr len) {
+    const bool volumes = len > 1 && path[1] == ':';
+    const auto slash = [volumes](char c) { return c == '/' || (volumes && c == '\\'); };
+    if (!volumes && (len == 0 || path[0] != '/')) return {working(), 0};
+    located best{};
+    kal_uintptr longest = 0;
+    char name[4096];
+    for (kal_uintptr i = 0; i < kal_fs_preopen_count(); ++i) {
+        dir d{}; kal_uintptr n = 0;
+        if (kal_fs_preopen(i, &d, name, sizeof name, &n) != kal_ok || n == 0 || n > sizeof name) continue;
+        while (n != 0 && slash(name[n - 1])) --n;
+        if (n > len || (n < len && !slash(path[n])) || (best.base.h != 0 && n < longest)) continue;
+        kal_uintptr at = 0;
+        while (at < n && (name[at] == path[at] || (slash(name[at]) && slash(path[at]))
+                          || (volumes && at == 0 && (name[0] | 0x20) == (path[0] | 0x20)))) ++at;
+        if (at != n) continue;
+        while (at < len && slash(path[at])) ++at;
+        longest = n;
+        best = {d, at};
+    }
+    return best;
+}
+
 // The properties of the volume a directory is on. An enquiry taking the
 // resource, because every position is a property of the format rather than of
 // the environment: one machine mounts a case-sensitive volume beside a

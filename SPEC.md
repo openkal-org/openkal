@@ -1708,6 +1708,25 @@ what names them, and has nothing to order them by unless one of the two is known
 have arrived. A volume in memory does not state it, nor one of which the
 environment says that its device may still hold what was written.
 
+### 7.31 A request to end
+
+`kal_process_terminate` requests the end of one started program. What the program
+learns of it is claimed (`KAL_PROCESS_PROP_TERMINATE_ASKS`, version 0.27.4, entry 77): a
+program that takes requests over, by having called `kal_process_stop_requested`, is
+asked, and the request is one more in its word; a program that does not is ended.
+A paused program that takes requests over learns of the request when it runs
+again. Where the property is not claimed every program is ended.
+
+Whoever runs programs for a person asks first, waits for as long as it chooses, and
+then ends the unit (`kal_process_job_terminate`). Before the property was stated it
+could not tell an environment where the first step reaches the program from one
+where it is already the last: two implementations delivered the request, and one,
+whose environment names no program in its console's events, ended the program at
+once.
+
+The natural shapes: a signal a program may handle (Linux, macOS); a counted object
+named by the program that listens, which the request finds or does not (Windows).
+
 ## 8. Evolution
 
 Each interface is versioned independently. A revision may add declarations and
@@ -3043,13 +3062,14 @@ The following are recorded so that they are not mistaken for oversights.
     are therefore a surface of their own, and their adaptation is the loader's.
 
 77. **A run held from outside, and shown what it is given.** **Specified in
-    0.27.4**, clauses 7.26 to 7.30, as `KAL_SPAWN_KEEP_UNIT`, `KAL_SPAWN_GRANT_NAMES`,
+    0.27.4**, clauses 7.26 to 7.31, as `KAL_SPAWN_KEEP_UNIT`, `KAL_SPAWN_GRANT_NAMES`,
     `KAL_SPAWN_OWN_NETWORK` and `KAL_SPAWN_STARTS_IMAGES`, the operations upon a unit,
-    `kal_process_name`, `KAL_CONN_PROP_JOBS`, `kal_fs_dir_apart` and
-    `KAL_FS_PROP_DURABLE_FLUSH`, and clause 7.24, as `kal_event_send`. An
+    `kal_process_name`, `KAL_CONN_PROP_JOBS`, `kal_fs_dir_apart`,
+    `KAL_FS_PROP_DURABLE_FLUSH` and `KAL_PROCESS_PROP_TERMINATE_ASKS`, and clause 7.24,
+    as `kal_event_send`. An
     environment that runs programs for agents was written above the interface, and
     what it could not do through it was collected and measured: end what a run had started once the program that started it was
-    itself ended; pause a run; show a program that opens files by itself the branch
+    itself ended; know whether a program it asks to end hears of it; pause a run; show a program that opens files by itself the branch
     of a project at the project's own name; keep a run from ending the programs of
     the person it runs for; let its tools use a loopback without the person's; let
     a shell in it start an image; answer many programs from one context, though one

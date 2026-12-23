@@ -147,6 +147,10 @@ struct kal_preopen {
 #define KAL_PROCESS_PROP_OWN_NETWORK    ((kal_uintptr)1u << 27)
 /* KAL_SPAWN_STARTS_IMAGES is honoured. Clause 7.29. Version 0.27.4. */
 #define KAL_PROCESS_PROP_STARTS_IMAGES  ((kal_uintptr)1u << 28)
+/* kal_process_terminate reaches a program that takes requests over
+ * (kal_process_stop_requested) as a request: the program learns of it and ends
+ * as it will. Clause 7.31. Version 0.27.4. */
+#define KAL_PROCESS_PROP_TERMINATE_ASKS ((kal_uintptr)1u << 29)
 
 /* HOW A PROGRAM IS STARTED, AND IT IS ONE OPERATION BECAUSE 0.11 STOPPED
  * MAKING IT A FAMILY.
@@ -561,7 +565,13 @@ int kal_process_wait(struct kal_process, int* status, int* terminated);
  * which this operation reached one program or a whole tree according to a
  * property of the handle that no caller could see. An operation whose meaning
  * turns on invisible state is the thing this interface exists to avoid, so the
- * unit has an operation of its own and the caller says which it means. */
+ * unit has an operation of its own and the caller says which it means.
+ *
+ * WHETHER THE PROGRAM HEARS OF IT is claimed (KAL_PROCESS_PROP_TERMINATE_ASKS,
+ * version 0.27.4). Where it is, a program that takes requests over is asked: the
+ * word of kal_process_stop_requested changes, and the program ends when it will.
+ * Any other program is ended, and where the property is not claimed every one
+ * is. */
 int kal_process_terminate(struct kal_process);
 /* A program's handle is released with kal_close (KAL_KIND_PROCESS); releasing it does not end the
  * program. Version 0.27. */

@@ -112,6 +112,7 @@ inline constexpr props grant_names   {KAL_PROCESS_PROP_GRANT_NAMES};   // 0.27.4
 inline constexpr props confine_programs{KAL_PROCESS_PROP_CONFINE_PROGRAMS};   // 0.27.4
 inline constexpr props own_network   {KAL_PROCESS_PROP_OWN_NETWORK};   // 0.27.4
 inline constexpr props starts_images {KAL_PROCESS_PROP_STARTS_IMAGES}; // 0.27.4
+inline constexpr props terminate_asks{KAL_PROCESS_PROP_TERMINATE_ASKS}; // 0.27.4
 namespace job_state {
 inline constexpr kal_u32 unknown = KAL_JOB_UNKNOWN;
 inline constexpr kal_u32 occupied = KAL_JOB_OCCUPIED;

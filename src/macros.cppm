@@ -188,6 +188,7 @@ inline constexpr kal_uintptr KAL_PROCESS_PROP_STARTS_IMAGES_M   = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_PROCESS_PROP_STOP_REQUESTED_M  = (kal_uintptr)(KAL_PROCESS_PROP_STOP_REQUESTED);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_STREAM_PASSING_M  = (kal_uintptr)(KAL_PROCESS_PROP_STREAM_PASSING);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_TERMINATE_M       = (kal_uintptr)(KAL_PROCESS_PROP_TERMINATE);
+inline constexpr kal_uintptr KAL_PROCESS_PROP_TERMINATE_ASKS_M  = (kal_uintptr)(KAL_PROCESS_PROP_TERMINATE_ASKS);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_UNIT_HELD_M       = (kal_uintptr)(KAL_PROCESS_PROP_UNIT_HELD);
 inline constexpr kal_uintptr KAL_PROF_PROP_SAMPLES_M            = (kal_uintptr)(KAL_PROF_PROP_SAMPLES);
 inline constexpr kal_uintptr KAL_PROF_PROP_TOUCHES_M            = (kal_uintptr)(KAL_PROF_PROP_TOUCHES);

@@ -106,9 +106,9 @@ void run() {
             kal_process_terminate(child);
             int status = 0, terminated = 0;
             kal_process_wait(child, &status, &terminated);
-            if (terminated == 0 && status == 98)
+            if (!kal::process::has(kal::process::terminate_asks))
                 unobserved(kind::behaviour, "a program ends as the request would have ended it",
-                           "a request to terminate did not arrive as a request on this environment");
+                           "the implementation does not claim prop_terminate_asks");
             else
                 observe(kind::behaviour, terminated != 0 && status != 99,
                         "a program that took the request over ends as the request would have ended it");
@@ -130,11 +130,12 @@ void run() {
             kal_process_terminate(child);
             int status = 0, terminated = 0;
             kal_process_wait(child, &status, &terminated);
-            if (terminated != 0 || status == 98)
+            if (!kal::process::has(kal::process::terminate_asks))
                 unobserved(kind::behaviour, "each request to end changes the word",
-                           "a request to terminate did not arrive as a request on this environment");
+                           "the implementation does not claim prop_terminate_asks");
             else
-                observe(kind::behaviour, status == 40, "each request to end changes the word");
+                observe(kind::behaviour, terminated == 0 && status == 40,
+                        "each request to end changes the word, and ends nothing");
             kal::process::close(child);
         }
     } else {
@@ -584,7 +585,8 @@ void run() {
                                     | kal::process::job_pause | kal::process::grant_names
                                     | kal::process::confine_programs
                                     | kal::process::own_network
-                                    | kal::process::starts_images).bits;
+                                    | kal::process::starts_images
+                                    | kal::process::terminate_asks).bits;
         observe(kind::abi, sizeof(kal_preopen) == 3 * sizeof(kal_uintptr),
                 "a directory grant occupies three machine words");
         observe(kind::abi, sizeof(kal_spawn) == 6 * sizeof(kal_uintptr),

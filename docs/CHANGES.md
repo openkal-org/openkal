@@ -5,12 +5,14 @@ consumers has a migration note in [`migration/`](migration/).
 
 ## Version 0.27.4
 
-A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7.30; a patch, clause
+A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7.31; a patch, clause
 8). Every addition is optional: an implementation written against 0.27.3 conforms, claiming none.
 
 - **A unit.** `KAL_SPAWN_KEEP_UNIT` forms a unit no background service leaves;
   `kal_process_job_members`, `_pause`, `_resume` and `_reference` list it, stop it and refer to it from
   outside; a message carries one (`KAL_CONN_PROP_JOBS`). `kal_process_name` is what a program is called.
+- **A request to end.** `KAL_PROCESS_PROP_TERMINATE_ASKS` states that `kal_process_terminate` reaches a
+  program that takes requests over as a request, and does not end it (7.31).
 - **A start.** `KAL_SPAWN_GRANT_NAMES` shows each grant at its name to a program that opens files by
   itself, and with `KAL_SPAWN_CONFINE` nothing else, nor any program outside
   (`KAL_PROCESS_PROP_CONFINE_PROGRAMS`); `KAL_SPAWN_OWN_NETWORK` gives a loopback and no other network;
@@ -29,6 +31,9 @@ A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7
   handle had (clause 7.22), or is refused. The text left it open, and implementations sent it whole.
 - **A clarification.** A rename the environment could do only by copying, between two volumes, is
   `kal_err_not_supported` and changes nothing, as a second name for a file was already.
+
+- **In the C++ modules**, `kal::fs::locate`: which of the program's directories holds a path, and where in
+  the path what is beneath it begins.
 
 Design: `.agents/docs/2026-12-23-openkal-0.27.4-runs-design.md`.
 
