@@ -9,6 +9,7 @@ distributes them in, and the suite an implementation runs against itself.
 | --- | --- |
 | [`SPEC.md`](SPEC.md) | the specification (normative) |
 | [`SURFACE.txt`](SURFACE.txt) | every name an implementation exports, by interface (normative) |
+| [`IMAGE-SURFACE.txt`](IMAGE-SURFACE.txt) | every name a built image may import; it only grows (normative) |
 | [`include/`](include/), [`src/`](src/) | the declarations: C headers, and C++ modules over them |
 | [`tests/cts/`](tests/cts/) | the conformance suite |
 | [`docs/model.md`](docs/model.md) | **the model in one page**: resources, handles and kinds, the general operations, which transport for which need |
@@ -72,7 +73,7 @@ A program depends on the contract and selects an implementation per target.
 
 ```toml
 [dependencies]
-openkal = "^0.27.2"
+openkal = "^0.27.3"
 
 [target.'cfg(os = "linux")'.dependencies]
 openkal-linux = "^0.28.1"
@@ -132,7 +133,8 @@ Details: [`docs/conformance.md`](docs/conformance.md).
 
 ## Versions
 
-Each interface is versioned independently and a revision only adds (clause 8). A version that breaks
+Each interface is versioned independently and a revision only adds (clause 8). The names a built image
+imports are only added, whatever the version (`IMAGE-SURFACE.txt`, clause 12.5). A version that breaks
 consumers -- 0.27, which converged the surface -- comes with a design, a migration note and a
 machine-readable table of what replaced what ([`docs/migration/`](docs/migration/)). The history is
 [`docs/CHANGES.md`](docs/CHANGES.md).

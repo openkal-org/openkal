@@ -68,6 +68,33 @@ E2E headers{"headers", except{platform::windows}, [] {
         expect(r.started && !r.timed_out && r.status != 0)
             << "the type check accepted 'unsigned long' in an interface";
     };
+
+    // THE LEDGER OF WHAT A BUILT IMAGE MAY IMPORT ONLY GROWS (clause 12): a
+    // name a release carried cannot leave it, because whoever runs an image
+    // cannot rebuild it. The releases are read from the repository's tags.
+    "the image ledger holds every released name"_test = [] {
+        expect(e2e::succeeded(tool({"tools/check-image-surface.sh"})));
+    };
+    // And it fails when a line is removed: a superseded name, which no header
+    // declares and only the releases remember, and a current one.
+    "a ledger without a released name is reported"_test =
+        values<std::string_view>{"kal_channel_receive", "kal_abort"} |
+        [](const std::string_view& name) {
+            const auto copy = temp_dir() / "IMAGE-SURFACE.txt";
+            std::ofstream out{copy, std::ios::binary};
+            std::size_t removed = 0;
+            const auto text = read("IMAGE-SURFACE.txt");
+            for (auto part : std::views::split(text, '\n')) {
+                const std::string_view line{part};
+                if (line.starts_with(std::format("{} ", name))) ++removed;
+                else out << line << '\n';
+            }
+            out.close();
+            expect(fatal(eq(removed, std::size_t{1})));
+            const auto r = tool({"tools/check-image-surface.sh", copy.string()});
+            expect(r.started && !r.timed_out && r.status != 0 && (r.out + r.err).contains(name))
+                << "the check accepted a ledger without " << name;
+        };
 }};
 
 }  // namespace

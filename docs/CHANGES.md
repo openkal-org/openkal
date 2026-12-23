@@ -3,6 +3,18 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.3
+
+Images across versions (entry 76; a patch, clause 8). `IMAGE-SURFACE.txt` is the ledger of the names a
+built image may import: every name a release has carried from 0.18.0, with its interface position, the
+first version that declared it and, for the forty-three that 0.27 replaced, the successor. It only
+grows, which `tools/check-image-surface.sh` checks against the release tags. Clause 12.5 states what
+holds across versions: an image a loader runs, later loaders run; an earlier loader refuses it before
+executing it and says which version it needs; a replaced name is the loader's to provide, not an
+implementation's. An image may state the version it needs in a note of type 6 (clause 12.4). No
+declaration changes, so a consumer and an implementation of 0.27.2 are unaffected. Design:
+`.agents/docs/2026-12-23-openkal-0.27.3-image-surface-design.md`.
+
 ## Version 0.27.2
 
 A started program off the network, and a unit's processor time (entry 75, clause 7.25; a patch,
