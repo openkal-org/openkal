@@ -21,7 +21,7 @@ The source names no system. The manifest names the contract and one implementati
 openkal = "^0.27.4"
 
 [target.'cfg(os = "linux")'.dependencies]
-openkal-linux = "^0.29.0"
+openkal-linux = "^0.28.7"
 ```
 
 | | |
