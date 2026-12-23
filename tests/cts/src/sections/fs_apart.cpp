@@ -105,6 +105,12 @@ void apart(kal_dir base, kal_dir kept) {
     observe(kind::behaviour, opened && put(beneath, "e", "five") && holds(out, "d/e", "five") && absent(base, "d/e"),
             "a directory opened beneath it is of it");
     if (opened) kal::fs::close(beneath);
+    {
+        const int moved = kal_fs_rename(out, "d", 1, out, "e", 1);
+        observe(kind::behaviour, (moved == kal_ok && absent(out, "d") && holds(out, "e/c", "three") && kal_fs_rename(out, "e", 1, out, "d", 1) == kal_ok)
+                                     || (moved == kal_err_not_supported && absent(out, "e") && holds(out, "d/c", "three")),
+                "a directory of what lies below is renamed, or that is kal_err_not_supported and nothing has changed");
+    }
 
 #if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_PROCESS)
     if (kal::process::has(kal::process::grant_dir)) {

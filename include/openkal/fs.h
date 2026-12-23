@@ -397,6 +397,12 @@ int kal_fs_mkdir (struct kal_dir base, const char* name, kal_uintptr len);
  * removed. Clause 7.14. On a volume that does not claim the position a held
  * file's name may remain until its last handle is closed. */
 int kal_fs_remove(struct kal_dir base, const char* name, kal_uintptr len);
+/* Giving a node another name, in one act; a file of that name is replaced.
+ *
+ * WHERE THE ENVIRONMENT WOULD HAVE TO COPY it is kal_err_not_supported and
+ * nothing has changed: between two volumes, and for a directory of what lies
+ * below in one whose changes are kept apart (kal_fs_dir_apart). A caller that is
+ * content with less than one act copies and removes. */
 int kal_fs_rename(struct kal_dir from, const char* a, kal_uintptr alen,
                   struct kal_dir to,   const char* b, kal_uintptr blen);
 

@@ -21,8 +21,12 @@ A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7
 - **An enquiry.** `kal_node_info.changed_ns` (`KAL_INFO_CHANGED`) is when the environment last changed a
   node, which no program sets. The structure grows to sixty-four bytes; its size is the caller's to
   state, as before.
+- **An image.** The bytes `OPENKAL` in its identification mark one whose name does not end in `.oke` or
+  `.okb` (12.2); a note of type 7 marks a loader's own program (12.4).
 - **A clarification.** A directory attenuated and sent to another program arrives with the rights its
   handle had (clause 7.22), or is refused. The text left it open, and implementations sent it whole.
+- **A clarification.** A rename the environment could do only by copying, between two volumes, is
+  `kal_err_not_supported` and changes nothing, as a second name for a file was already.
 
 Design: `.agents/docs/2026-12-23-openkal-0.27.4-runs-design.md`.
 

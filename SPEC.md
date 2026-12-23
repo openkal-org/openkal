@@ -3102,6 +3102,7 @@ the operations a loader needs and a program could not otherwise reach
 | thread-local storage | through the emulated form, in which a variable is found by a function the image itself supplies; an image does not address the thread pointer, which one environment does not let a program set and another does not let it change |
 | unwinding | exceptions and unwinding do not cross from an image into a `kal_*` operation; the interface is a C interface (clause 1) |
 | note | an `OPENKAL` note (12.4) |
+| identification | the seven bytes `OPENKAL` at positions 9 to 15 of the ELF identification, which ELF leaves unused, may mark an image (version 0.27.4): an environment that starts images (7.29) recognises one by them where its name does not end in `.oke` or `.okb`. A loader requires no mark |
 
 The thread-local storage of an image is kept by the image's own C library,
 above `kal_task_current`. `kal_task_current` names a context only while it runs,
@@ -3198,6 +3199,7 @@ An image carries notes whose owner is `OPENKAL`, in a section `.note.openkal`:
 | 4, touch | a `kal_u32` count and a `kal_u32` zero; then, for each of `count` ranges, two `kal_u32`: the first 65536-byte block of the range in the file and the number of blocks, in the order the image first touches them when it starts. Version 1.1 of this clause |
 | 5, prepared | reserved for a loader's own prepared copy of an image --- its segments computed for another base, its state after its initialisers --- which a loader writes for itself and does not distribute; an image as distributed carries no note of this type, and a loader refuses one that does |
 | 6, required version | three `kal_u32`: the major, minor and patch numbers of the earliest version of this specification whose ledger (12.5) holds every name the image imports other than weakly. Derived from those names, and not from the version the image was built with. Zeros state nothing. Version 0.27.3 |
+| 7, loader | carried by the program of a loader and by no image: it runs the image its first argument names. No descriptor. By it an implementation knows whether the program it is in can be named as the loader of images (7.29). Version 0.27.4 |
 
 The first is required and the others are not, and a loader ignores a note of a
 type it does not know. A count of zero states no
