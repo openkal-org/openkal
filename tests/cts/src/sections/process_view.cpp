@@ -64,7 +64,7 @@ struct name_beneath {
     char        text[1200];
     kal_uintptr len = 0;
     name_beneath(const made_dir& d, const char* rest) {
-        for (; len < d.len; ++len) text[len] = d.name[len];
+        if (d.len > 1) for (; len < d.len; ++len) text[len] = d.name[len];   // the top's name is its separator
         for (kal_uintptr i = 0; rest[i]; ++i) text[len++] = rest[i];
         text[len] = 0;
     }
@@ -172,6 +172,10 @@ void names(bool confined) {
     needed grants(program, root.name);
     grants.then({ a.d, at_b.text, at_b.len });
     grants.then({ shown, at_inner.text, at_inner.len });
+    // Where this program's own directory holds N, as beneath a temporary one, that grant shows it.
+    bool beside = root.len > program.len;
+    for (kal_uintptr i = 0; beside && i < program.len; ++i) beside = root.name[i] == program.name[i];
+    beside = beside && (root.name[program.len] == '/' || root.name[program.len] == '\\');
     const char* after[2] = { argument_for(errand::look_at_names), root.name };
     described how;
     how.after = after;
@@ -189,7 +193,7 @@ void names(bool confined) {
     } else if (confined && started == kal_err_not_found) {
         unobserved(kind::behaviour, what, kCannotStart);
     } else {
-        const int all = seen_grant + seen_writable + seen_covered + (confined ? 0 : seen_rest);
+        const int all = seen_grant + seen_writable + seen_covered + (confined && !beside ? 0 : seen_rest);
         claim("what the copy saw", static_cast<kal_uintptr>(status));
         observe(kind::behaviour, started == kal_ok && terminated == 0 && status == 100 + all, what);
         observe(kind::behaviour, marker_of(b.d) == 'B' && there(a.d, "made") && !there(b.d, "made"),
