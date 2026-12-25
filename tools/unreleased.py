@@ -158,7 +158,7 @@ def okrun(branch, into):
 def built(repository, branch):
     """The packages of a repository that are published built, as entries of the xim index. What was added."""
     source = head(repository, branch)
-    if source is None:
+    if source is None or repository == os.environ.get("GITHUB_REPOSITORY"):    # no branch, or its own run asks
         return []
     version = re.search(r'^version *= *"([^"]*)"', fetch(f"{RAW}{repository}/{source}/mcpp.toml").decode("utf-8"), re.M).group(1)
     at = index("xim")
