@@ -151,6 +151,9 @@ struct kal_preopen {
  * (kal_process_stop_requested) as a request: the program learns of it and ends
  * as it will. Clause 7.31. Version 0.27.4. */
 #define KAL_PROCESS_PROP_TERMINATE_ASKS ((kal_uintptr)1u << 29)
+/* This process is another's, as `openkal_process_lent' states below, and the
+ * implementation keeps to it. Clause 10.2. Version 0.27.5. */
+#define KAL_PROCESS_PROP_LENT           ((kal_uintptr)1u << 30)
 
 /* HOW A PROGRAM IS STARTED, AND IT IS ONE OPERATION BECAUSE 0.11 STOPPED
  * MAKING IT A FAMILY.
@@ -649,6 +652,21 @@ int kal_process_terminate(struct kal_process);
  * nothing anywhere gets to notice. That symmetry is the reason this is
  * implementable on both kinds of system rather than on one. */
 const kal_u32* kal_process_stop_requested(void);
+
+/* THIS PROCESS IS ANOTHER'S (version 0.27.5, clause 10.2). Defined by a program and
+ * by no library: as other than zero by a program of the environment that uses a
+ * library written above this interface, and nothing else of the interface itself.
+ * An implementation defines it as zero, weakly, so that a program's own definition
+ * stands, and reads it before it arranges anything for the process: with it, the
+ * treatment of the environment's signals and faults, the working directory and the
+ * named values are the program's, and KAL_PROCESS_PROP_LENT is claimed.
+ *
+ *     extern "C" const int openkal_process_lent = 1;
+ *
+ * It is a statement of the link because what it leaves undone is otherwise done
+ * before the program's first instruction. It is not one of the operations an
+ * implementation provides, and its name does not begin as theirs do. */
+extern const int openkal_process_lent;
 
 /* ENDS THIS PROGRAM AS THE REQUEST TO END WOULD HAVE ENDED IT, had the program
  * not taken the request over. Version 0.17.

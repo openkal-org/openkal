@@ -27,13 +27,14 @@ import urllib.error
 import urllib.request
 import zipfile
 
-HOME = "https://github.com/openkal-org/"
-RAW = "https://raw.githubusercontent.com/openkal-org/"
+HOME = "https://github.com/"
+RAW = "https://raw.githubusercontent.com/"
 # The packages of each repository, by the manifest that states their versions.
-PACKAGES = {name: ["mcpp.toml"] for name in (
+PACKAGES = {f"openkal-org/{name}": ["mcpp.toml"] for name in (
     "openkal", "openkal-linux", "openkal-macos", "openkal-windows", "openkal-freebsd", "openkal-uefi", "openkal-dos",
     "openkal-svr4", "openkal-opensbi", "openkal-musl", "openkal-llvm-runtime", "openkal-platform")}
-PACKAGES["openkal-image"] = ["ld/mcpp.toml", "run/mcpp.toml", "tools/mcpp.toml", "bind/mcpp.toml"]
+PACKAGES["openkal-org/openkal-image"] = [f"{part}/mcpp.toml" for part in ("ld", "run", "tools", "bind", "plugin")]
+PACKAGES["openlifa/openidl"] = ["mcpp.toml"]
 
 
 def fetch(url):
@@ -68,9 +69,23 @@ def on_branch(repository, branch):
         return None
     stated = []
     for manifest in PACKAGES[repository]:
-        text = fetch(f"{RAW}{repository}/{heads[0]}/{manifest}").decode("utf-8")
-        stated.append(tuple(re.search(rf'^{key} *= *"([^"]+)"', text, re.M).group(1) for key in ("name", "version")))
+        text = fetch(f"{RAW}{repository}/{heads[0]}/{manifest}")
+        # A package the branch does not have yet, or one that is a workspace.
+        if text is None or not re.search(r"^\[package\]", text.decode("utf-8"), re.M):
+            continue
+        fields = {key: re.search(rf'^{key} *= *"([^"]*)"', text.decode("utf-8"), re.M) for key in ("name", "version", "description", "repo")}
+        stated.append({key: found.group(1) if found else "" for key, found in fields.items()} | {"manifest": manifest})
     return heads[0], stated
+
+
+def new_entry(repository, package):
+    """The entry of a package the index does not have yet: it is in the archive where the repository has it."""
+    where = package["manifest"].rpartition("/")[0]
+    systems = "\n".join(f"        {system} = {{\n        }}," for system in ("linux", "macosx", "windows"))
+    return (f'package = {{\n    spec = "1",\n    name = "{package["name"]}",\n    namespace = "mcpplibs",\n'
+            f'    description = "{package["description"]}",\n    repo = "{HOME}{repository}",\n    type = "package",\n\n'
+            f"    xpm = {{\n{systems}\n    }},\n\n"
+            f'    mcpp = "*{"/" + where if where else ""}/mcpp.toml",\n}}\n')
 
 
 def unpack(archive, into):
@@ -121,9 +136,10 @@ def main(branch):
         found = dict(zip(PACKAGES, pool.map(lambda r: on_branch(r, branch), PACKAGES)))
     added = []
     for repository, state in found.items():
-        for name, version in state[1] if state else []:
+        for package in state[1] if state else []:
+            name, version = package["name"], package["version"]
             entry = at / f"{name}.lua"
-            text = entry.read_text(encoding="utf-8")
+            text = entry.read_text(encoding="utf-8") if entry.exists() else new_entry(repository, package)
             if f'["{version}"]' in text:
                 continue
             url = f"{HOME}{repository}/archive/{state[0]}.tar.gz"

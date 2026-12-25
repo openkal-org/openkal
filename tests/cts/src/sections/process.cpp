@@ -586,7 +586,7 @@ void run() {
                                     | kal::process::confine_programs
                                     | kal::process::own_network
                                     | kal::process::starts_images
-                                    | kal::process::terminate_asks).bits;
+                                    | kal::process::terminate_asks | kal::process::lent).bits;
         observe(kind::abi, sizeof(kal_preopen) == 3 * sizeof(kal_uintptr),
                 "a directory grant occupies three machine words");
         observe(kind::abi, sizeof(kal_spawn) == 6 * sizeof(kal_uintptr),
@@ -1063,6 +1063,7 @@ void run() {
     }
     run_units();
     run_views();
+    run_arrangement();
 #endif
 }
 

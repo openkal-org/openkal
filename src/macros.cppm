@@ -176,6 +176,7 @@ inline constexpr kal_uintptr KAL_PROCESS_PROP_JOB_OBSERVE_M     = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_PROCESS_PROP_JOB_PAUSE_M       = (kal_uintptr)(KAL_PROCESS_PROP_JOB_PAUSE);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_JOB_USAGE_M       = (kal_uintptr)(KAL_PROCESS_PROP_JOB_USAGE);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_KEEP_UNIT_M       = (kal_uintptr)(KAL_PROCESS_PROP_KEEP_UNIT);
+inline constexpr kal_uintptr KAL_PROCESS_PROP_LENT_M            = (kal_uintptr)(KAL_PROCESS_PROP_LENT);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_NO_NETWORK_M      = (kal_uintptr)(KAL_PROCESS_PROP_NO_NETWORK);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_NO_TERMINAL_M     = (kal_uintptr)(KAL_PROCESS_PROP_NO_TERMINAL);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_NULL_STREAMS_M    = (kal_uintptr)(KAL_PROCESS_PROP_NULL_STREAMS);
