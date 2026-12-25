@@ -2039,6 +2039,18 @@ The following are recorded so that they are not mistaken for oversights.
     that requirement is the whole reason the operation cannot be composed above
     the line: a caller can build exclusion out of `KAL_OPEN_EXCLUSIVE` and a
     name, and nothing then releases that name when its holder dies.
+
+    **What one file holds is a set of bytes**, since 0.27.5: a later lock takes
+    the place of an earlier one where their ranges meet, and a release gives back
+    whatever is held within its range. The text had allowed it and claimed that
+    every environment does it, and one does not. Measured there: a data base that
+    makes its shared lock exclusive to write was refused by its own shared lock,
+    and wrote nothing. **And whether a lock would be granted can be asked**
+    (`KAL_LOCK_ASK`, `KAL_FS_PROP_LOCK_ASK`). A C library above this interface could
+    not answer `fcntl(F_GETLK)`, since every way of finding out took the lock; so a
+    file left in the middle of a change by a program that had ended was never
+    restored, on any environment. A patch (clause 8) in both: the first is what the
+    others did already, and the second is claimed where it is answered.
 11. **A started program that does not outlive its caller.** **Settled in
     0.10** as `kal_process_spawn_bound`, **and respelled in 0.11** as
     `KAL_SPAWN_BOUND_LIFETIME` — see entry 14.

@@ -17,6 +17,10 @@ patch, clause 8). An implementation written against 0.27.4 conforms, claiming no
   rules and may offer its images what it knows, as names that begin with `oki_`. What an image needs is the
   image of that name the process holds. A name may have versions, and an image that needs one the image
   found lacks is refused before it runs.
+- **A lock upon a range.** What one file holds is a set of bytes: a later lock takes the place of the
+  earlier where they meet, and a release gives back whatever lies within its range. `KAL_LOCK_ASK` answers
+  whether a lock would be granted without taking it, where the volume claims `KAL_FS_PROP_LOCK_ASK` (entry
+  10).
 - **The ledger** states, beside a replaced name's successor, the version that replaced it.
 - **The suite** examines the arrangement with `--features lent`, a run of its own.
 
