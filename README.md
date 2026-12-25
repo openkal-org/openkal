@@ -18,10 +18,10 @@ The source names no system. The manifest names the contract and one implementati
 
 ```toml
 [dependencies]
-openkal = "^0.27.5"
+openkal = "^0.27.6"
 
 [target.'cfg(os = "linux")'.dependencies]
-openkal-linux = "^0.28.7"
+openkal-linux = "^0.28.11"
 ```
 
 | | |
