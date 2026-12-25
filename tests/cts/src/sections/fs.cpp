@@ -195,6 +195,18 @@ void attenuation() {
     }
     kal::fs::close(ro);
 
+    // WHAT A HANDLE TAKES IS GIVEN BACK WITH IT. A program that grants the same few
+    // directories to each program it starts attenuates them each time; two
+    // implementations kept a place for every one, and refused the 22nd start of
+    // three grants with `no memory', every earlier one long closed.
+    int refused = 0;
+    for (int i = 0; i < 200 && refused == 0; ++i) {
+        kal_dir each{};
+        if (kal_fs_dir_attenuate(here(), &r, &each) != kal_ok) refused = i + 1;
+        else kal::fs::close(each);
+    }
+    observe(kind::behaviour, refused == 0, "a directory is attenuated as often as it is asked for, each handle closed again");
+
     kal_dir_rights u{};
     u.self_size = sizeof u;
     u.flags = kal::fs::dir_unchanging.bits;
@@ -861,6 +873,18 @@ void run() {
             for (kal_intptr i = 0; matches && i < n; ++i)
                 if (target[i] != kName[i]) matches = false;
             observe(kind::behaviour, matches, "its content reads back as it was written");
+
+            // A NAME THAT EXISTS IS NOT MADE AGAIN, a link's least of all: an
+            // implementation that found a link at the name took it for the one it had
+            // been asked to make, and its caller was told that the name led elsewhere
+            // now (openkal-windows 0.24.7).
+            const int again = kal_fs_link_create(here(), kLink, length(kLink), "okc-no-such-target", 18, 0);
+            const kal_intptr kept = kal_fs_link_read(here(), kLink, length(kLink), target, sizeof target);
+            matches = kept == n;
+            for (kal_intptr i = 0; matches && i < n; ++i)
+                if (target[i] != kName[i]) matches = false;
+            observe(kind::behaviour, again == kal_err_exists && matches,
+                    "a link is not made at a name that is one, which leads where it did");
 
             // THE OBSERVATION THE WHOLE OF THIS EXISTS FOR. Asking resolves
             // and opening resolves, so the two agree; asking with

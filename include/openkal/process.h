@@ -653,9 +653,10 @@ int kal_process_terminate(struct kal_process);
  * implementable on both kinds of system rather than on one. */
 const kal_u32* kal_process_stop_requested(void);
 
-/* THIS PROCESS IS ANOTHER'S (version 0.27.5, clause 10.2). Defined by a program and
- * by no library: as other than zero by a program of the environment that uses a
- * library written above this interface, and nothing else of the interface itself.
+/* THIS PROCESS IS ANOTHER'S (version 0.27.5, clause 10.2). Defined as other than
+ * zero for a program of the environment that uses a library written above this
+ * interface, and nothing else of the interface itself: by the program, or by what
+ * composes it with such a library (a loader's library, a build tool).
  * An implementation defines it as zero, weakly, so that a program's own definition
  * stands, and reads it before it arranges anything for the process: with it, the
  * treatment of the environment's signals and faults, the working directory and the
@@ -667,6 +668,16 @@ const kal_u32* kal_process_stop_requested(void);
  * before the program's first instruction. It is not one of the operations an
  * implementation provides, and its name does not begin as theirs do. */
 extern const int openkal_process_lent;
+
+/* AND STILL THE PROGRAM'S OWN (version 0.27.5, clause 10.2). Defined as other than
+ * zero by a program that is itself written above this interface, where what it is
+ * composed with defines the name above, as it does for every program: this one
+ * stands over it. An implementation defines it as zero, weakly, and reads it beside
+ * the other.
+ *
+ *     extern "C" const int openkal_process_own = 1;
+ */
+extern const int openkal_process_own;
 
 /* ENDS THIS PROGRAM AS THE REQUEST TO END WOULD HAVE ENDED IT, had the program
  * not taken the request over. Version 0.17.

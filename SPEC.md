@@ -1906,7 +1906,12 @@ and nothing the environment's own library keeps for the end of a program is run 
 them.
 
 A program that uses this specification itself has a process of its own whatever
-it opens, and does not define the name. An implementation written against 0.27.4
+it opens, and does not define the name. What composes programs with a library like
+that one --- a loader's library, a build tool --- defines it for each of them and
+cannot know which is of this kind; such a program defines `openkal_process_own` as
+other than zero, and **that is what holds**: a process is its program's to speak
+for, and the other statement is made for the programs that say nothing. An
+implementation written against 0.27.4
 does not know it and claims nothing, so a program that finds the property zero
 has a process the implementation arranged. Version 0.27.5.
 
@@ -3157,7 +3162,10 @@ The following are recorded so that they are not mistaken for oversights.
     program's doing, and all of it happened by linking. The statement is one of the
     link and not a call, because what has to be left undone is done before the
     program's first instruction. It is made by whoever composes the program and not by
-    the library, which cannot know what else is in it. A patch (clause 8): an
+    the library, which cannot know what else is in it. One set of packages may be
+    composed into two programs, a program of the environment and one written above this
+    specification that it starts, so what composes them cannot make the statement
+    for both: the second program states `openkal_process_own`. A patch (clause 8): an
     implementation that does not know the name claims nothing.
 79. **The images of one process.** **Specified in 0.27.5**, clause 12.3. A C library
     inside an image could open another only by a loader of its own, which did not see

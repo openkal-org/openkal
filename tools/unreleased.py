@@ -77,6 +77,11 @@ def index(name):
     sys.exit(f"mcpp names no copy of the index {name}:\n" + said)
 
 
+def read_again(at):
+    """An index with a package it did not have: what was read of it is out of date."""
+    (at / ".xlings-index-cache.json").unlink(missing_ok=True)
+
+
 def head(repository, branch):
     """The commit of the repository's branch, or None."""
     heads = subprocess.run(["git", "ls-remote", "--heads", HOME + repository + ".git", branch],
@@ -196,8 +201,7 @@ def built(repository, branch):
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         entry.parent.mkdir(exist_ok=True)
         entry.write_text(recipe.replace(NO_DIGEST, digest), encoding="utf-8", newline="\n")
-    # What xlings has read of the index already.
-    (at / ".xlings-index-cache.json").unlink(missing_ok=True)
+    read_again(at)
     os.environ["MCPP_ARCHIVES"] = str(archives)
     if later := os.environ.get("GITHUB_ENV"):
         with open(later, "a", encoding="utf-8") as variables:
@@ -206,7 +210,8 @@ def built(repository, branch):
 
 
 def main(branch):
-    at = index("mcpplibs") / "pkgs"
+    listing = index("mcpplibs")
+    at = listing / "pkgs"
     with concurrent.futures.ThreadPoolExecutor() as pool:
         found = dict(zip(PACKAGES, pool.map(lambda r: on_branch(r, branch), PACKAGES)))
     added = []
@@ -226,6 +231,7 @@ def main(branch):
                 sys.exit(f"{entry}: no system's table to add {version} to")
             entry.write_text(text, encoding="utf-8", newline="\n")
             added.append(f"{name} {version} ({state[0][:7]})")
+    read_again(listing)
     for repository in BUILT:
         added += built(repository, branch)
     print(f"of the branch {branch}: " + (", ".join(added) if added else "nothing, the index lists what it holds"))

@@ -15,6 +15,46 @@ import okc.child;
 
 namespace okc::process {
 
+#if defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
+namespace {
+// THE LIFE IS THE CALLER'S IMAGE'S. One environment binds a program to the context that started it, and an
+// implementation that left it at that ended the program with a context of the caller's that was done (openkal-linux
+// 0.28.8): a program that starts others from a pool of contexts lost them one by one.
+void bound_to_the_image() {
+    static constexpr char count[] = "okc-conformance-bound.tmp";
+    static constexpr const char* outlives = "a program bound to its caller's life outlives the context that started it";
+    static constexpr kal_u64 moment = 5u * 1000u * 1000u;
+    const kal_dir here = kal::fs::working();
+    const auto size = [&]() -> kal_u64 {
+        kal_node_info info = kal::fs::info_for_caller();
+        return kal_fs_info(here, count, sizeof count - 1, 0, kal::fs::field::size, &info) == kal_ok ? info.size : 0;
+    };
+    kal_fs_remove(here, count, sizeof count - 1);
+    const char* after[1] = { count };
+    described how;
+    how.after = after;
+    how.after_count = 1;
+    kal_process child{};
+    int status = 0, terminated = 0;
+    if (start_copy_as(errand::start_bound, how, child) != kal_ok || !await_copy(child, status, terminated)
+        || status == relay_no_image) {
+        unobserved(kind::behaviour, outlives, "a copy of this program could not start another");
+        return;
+    }
+    observe(kind::behaviour, terminated == 0 && status == 96, outlives);
+    kal_u64 last = size();
+    for (int still = 0, i = 0; still < 40 && i < 2000; ++i, kal_time_sleep(moment)) {
+        const kal_u64 now = size();
+        still = now == last ? still + 1 : 0;
+        last = now;
+        if (i == 1999) last = ~kal_u64{0};
+    }
+    observe(kind::behaviour, last != ~kal_u64{0}, "and ends with the image");
+    kal_fs_remove(here, count, sizeof count - 1);
+}
+}  // namespace
+#endif
+
 void run() {
     heading("openkal.process");
 #if !defined(MCPP_FEATURE_PROCESS)
@@ -644,6 +684,9 @@ void run() {
             unobserved(kind::behaviour,
                        "a lifetime this implementation cannot bind is refused, not ignored",
                        "the implementation claims prop_bound_lifetime");
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
+            bound_to_the_image();
+#endif
         }
 
         // KAL_SPAWN_ONE_STRING (0.17.1): an environment that gives a program a

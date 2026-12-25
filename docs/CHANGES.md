@@ -12,7 +12,8 @@ patch, clause 8). An implementation written against 0.27.4 conforms, claiming no
   `openkal_process_lent`. An implementation that keeps to it claims `KAL_PROCESS_PROP_LENT` and arranges
   nothing for the process: signals and faults stay as the program treats them, a relative name begins in
   the program's working directory, and the named values are those it has when one is asked for. A write to
-  a stream nobody reads is an error in both arrangements.
+  a stream nobody reads is an error in both arrangements. A program that is written above the specification
+  and is composed with something that defines the name defines `openkal_process_own`, which stands over it.
 - **The images of one process.** A process has one loader, which loads what its program opens by the same
   rules and may offer its images what it knows, as names that begin with `oki_`. What an image needs is the
   image of that name the process holds. A name may have versions, and an image that needs one the image
@@ -22,7 +23,9 @@ patch, clause 8). An implementation written against 0.27.4 conforms, claiming no
   whether a lock would be granted without taking it, where the volume claims `KAL_FS_PROP_LOCK_ASK` (entry
   10).
 - **The ledger** states, beside a replaced name's successor, the version that replaced it.
-- **The suite** examines the arrangement with `--features lent`, a run of its own.
+- **The suite** examines the arrangement with `--features lent`, a run of its own. It examines as well that a
+  program bound to its caller's life outlives the context that started it, that a link is not made at a name
+  that is one, and that an attenuated handle gives back what it took.
 
 ## Version 0.27.4
 

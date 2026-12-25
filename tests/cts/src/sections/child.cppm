@@ -61,6 +61,9 @@ enum class errand {
                          // the arguments after it and the directories the
                          // environment supplies, and ends with its status; 139 when
                          // it could not (0.27.4)
+    start_bound,         // starts, from a context that ends then, a copy bound to its own life that
+                         // counts in the file its third argument names: 96 that one goes on, 98 it
+                         // ended with the context, 97 not started, `relay_no_image' (0.27.5)
     start_apart_and_end, // starts a copy that waits, in a unit of its own and without
                          // a controlling terminal, and ends: 84 started, 85 not (0.27.4)
     pause_itself,        // enters a unit and asks that it be paused: 86 refused as
