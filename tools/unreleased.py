@@ -41,11 +41,13 @@ PACKAGES = {f"openkal-org/{name}": ["mcpp.toml"] for name in (
     "openkal", "openkal-linux", "openkal-macos", "openkal-windows", "openkal-freebsd", "openkal-uefi", "openkal-dos",
     "openkal-svr4", "openkal-opensbi", "openkal-musl", "openkal-llvm-runtime", "openkal-platform")}
 PACKAGES["openkal-org/openkal-image"] = [f"{part}/mcpp.toml" for part in ("ld", "run", "tools", "bind", "interface", "plugin")]
-PACKAGES["openlifa/openidl"] = ["mcpp.toml"]
+PACKAGES["openlifa/openidl"] = ["mcpp.toml", "gen/mcpp.toml"]
 # What is published built: the artifact of the repository's continuous integration, and the packages in it, each a
 # directory. An entry states sixty-four zeros for the digest of an archive that is not released.
 BUILT = {"openkal-org/libokrt": ("dist", ("libokrt", "libokrt-dev"))}
 NO_DIGEST = "0" * 64
+# The namespace a manifest need not state; the index names the entry of a package of any other by both words.
+OWN = "mcpplibs"
 
 
 def fetch(url):
@@ -93,8 +95,10 @@ def on_branch(repository, branch):
         # A package the branch does not have yet, or one that is a workspace.
         if text is None or not re.search(r"^\[package\]", text.decode("utf-8"), re.M):
             continue
-        fields = {key: re.search(rf'^{key} *= *"([^"]*)"', text.decode("utf-8"), re.M) for key in ("name", "version", "description", "repo")}
-        stated.append({key: found.group(1) if found else "" for key, found in fields.items()} | {"manifest": manifest})
+        fields = {key: re.search(rf'^{key} *= *"([^"]*)"', text.decode("utf-8"), re.M) for key in ("namespace", "name", "version", "description")}
+        package = {key: found.group(1) if found else "" for key, found in fields.items()} | {"manifest": manifest}
+        package["namespace"] = package["namespace"] or OWN
+        stated.append(package)
     return commit, stated
 
 
@@ -102,7 +106,7 @@ def new_entry(repository, package):
     """The entry of a package the index does not have yet: it is in the archive where the repository has it."""
     where = package["manifest"].rpartition("/")[0]
     systems = "\n".join(f"        {system} = {{\n        }}," for system in ("linux", "macosx", "windows"))
-    return (f'package = {{\n    spec = "1",\n    name = "{package["name"]}",\n    namespace = "mcpplibs",\n'
+    return (f'package = {{\n    spec = "1",\n    name = "{package["name"]}",\n    namespace = "{package["namespace"]}",\n'
             f'    description = "{package["description"]}",\n    repo = "{HOME}{repository}",\n    type = "package",\n\n'
             f"    xpm = {{\n{systems}\n    }},\n\n"
             f'    mcpp = "*{"/" + where if where else ""}/mcpp.toml",\n}}\n')
@@ -202,14 +206,15 @@ def built(repository, branch):
 
 
 def main(branch):
-    at = index("mcpplibs") / "pkgs" / "o"
+    at = index("mcpplibs") / "pkgs"
     with concurrent.futures.ThreadPoolExecutor() as pool:
         found = dict(zip(PACKAGES, pool.map(lambda r: on_branch(r, branch), PACKAGES)))
     added = []
     for repository, state in found.items():
         for package in state[1] if state else []:
             name, version = package["name"], package["version"]
-            entry = at / f"{name}.lua"
+            file = f"{name}.lua" if package["namespace"] == OWN else f"{package['namespace']}.{name}.lua"
+            entry = at / file[0] / file
             text = entry.read_text(encoding="utf-8") if entry.exists() else new_entry(repository, package)
             if f'["{version}"]' in text:
                 continue
