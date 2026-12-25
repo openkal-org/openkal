@@ -6,8 +6,12 @@ reads, on this machine alone, an entry for each package whose version on the bra
 list: the archive of the branch's commit, where a release's entry has the archive of its tag. Every
 manifest is then examined as it will be released. Once the versions are released it adds nothing.
 
+A package that is published built is taken from the pull request's continuous integration: the entry is
+the one xim-pkgindex's branch of the name has, the archive is made of the artifact and found by its digest
+(MCPP_ARCHIVES, which later steps have too). GitHub gives an artifact to who has a token (GITHUB_TOKEN).
+
 `--okrun` unpacks into the directory the okrun the branch's pull request packed for this system, instead: for
-a machine that runs images and builds nothing. It reads GitHub's artifacts, which needs GITHUB_TOKEN.
+a machine that runs images and builds nothing.
 
 It is for a machine that exists for one run, as continuous integration's do: on one that is kept, what
 was fetched for such an entry would stay in mcpp's store under the version's name.
@@ -23,6 +27,8 @@ import platform
 import re
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -36,6 +42,10 @@ PACKAGES = {f"openkal-org/{name}": ["mcpp.toml"] for name in (
     "openkal-svr4", "openkal-opensbi", "openkal-musl", "openkal-llvm-runtime", "openkal-platform")}
 PACKAGES["openkal-org/openkal-image"] = [f"{part}/mcpp.toml" for part in ("ld", "run", "tools", "bind", "interface", "plugin")]
 PACKAGES["openlifa/openidl"] = ["mcpp.toml"]
+# What is published built: the artifact of the repository's continuous integration, and the packages in it, each a
+# directory. An entry states sixty-four zeros for the digest of an archive that is not released.
+BUILT = {"openkal-org/libokrt": ("dist", ("libokrt", "libokrt-dev"))}
+NO_DIGEST = "0" * 64
 
 
 def fetch(url):
@@ -55,31 +65,37 @@ def fetch(url):
     sys.exit(f"{url}: {failure}")
 
 
-def index():
-    """The copy of the index mcpp reads, fetched where there is none yet."""
+def index(name):
+    """The copy of an index mcpp reads, fetched where there is none yet."""
     for command in (["status"], ["update"], ["status"]):
         said = subprocess.run(["mcpp", "index", *command], capture_output=True, text=True, encoding="utf-8").stdout
         for line in said.splitlines():
-            if line.split()[:1] == ["mcpplibs"] and pathlib.Path(line.split()[-1], "pkgs").is_dir():
+            if line.split()[:1] == [name] and pathlib.Path(line.split()[-1], "pkgs").is_dir():
                 return pathlib.Path(line.split()[-1])
-    sys.exit("mcpp names no copy of the mcpplibs index:\n" + said)
+    sys.exit(f"mcpp names no copy of the index {name}:\n" + said)
+
+
+def head(repository, branch):
+    """The commit of the repository's branch, or None."""
+    heads = subprocess.run(["git", "ls-remote", "--heads", HOME + repository + ".git", branch],
+                           check=True, capture_output=True, text=True).stdout.split()
+    return heads[0] if heads else None
 
 
 def on_branch(repository, branch):
     """(commit, [(package, version)]) of the repository's branch, or None."""
-    heads = subprocess.run(["git", "ls-remote", "--heads", HOME + repository + ".git", branch],
-                           check=True, capture_output=True, text=True).stdout.split()
-    if not heads:
+    commit = head(repository, branch)
+    if commit is None:
         return None
     stated = []
     for manifest in PACKAGES[repository]:
-        text = fetch(f"{RAW}{repository}/{heads[0]}/{manifest}")
+        text = fetch(f"{RAW}{repository}/{commit}/{manifest}")
         # A package the branch does not have yet, or one that is a workspace.
         if text is None or not re.search(r"^\[package\]", text.decode("utf-8"), re.M):
             continue
         fields = {key: re.search(rf'^{key} *= *"([^"]*)"', text.decode("utf-8"), re.M) for key in ("name", "version", "description", "repo")}
         stated.append({key: found.group(1) if found else "" for key, found in fields.items()} | {"manifest": manifest})
-    return heads[0], stated
+    return commit, stated
 
 
 def new_entry(repository, package):
@@ -101,18 +117,15 @@ def unpack(archive, into):
             path.chmod(mode)
 
 
-def okrun(branch, into):
-    """The newest okrun a pull request of the branch packed for this system, unpacked into `into`."""
-    machine = platform.machine().lower()
-    system = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
-    name = f"okrun-{system}-" + {'amd64': 'x86_64', 'arm64': 'aarch64'}.get(machine, machine)
+def artifact(repository, name, branch):
+    """(commit, archive) of the newest artifact of that name a pull request of the branch left."""
     authorized = {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}"}
-    api = "https://api.github.com/repos/openkal-org/openkal-image/actions/artifacts"
+    api = f"https://api.github.com/repos/{repository}/actions/artifacts"
     with urllib.request.urlopen(urllib.request.Request(f"{api}?name={name}&per_page=100", headers=authorized)) as found:
         kept = [a for a in json.load(found)["artifacts"]
                 if a["workflow_run"]["head_branch"] == branch and not a["expired"]]
     if not kept:
-        sys.exit(f"openkal-image keeps no {name} of the branch {branch}")
+        sys.exit(f"{repository} keeps no {name} of the branch {branch}")
     newest = max(kept, key=lambda a: a["created_at"])
 
     # GitHub answers with the address of the archive, which takes no authorization of GitHub's.
@@ -127,15 +140,69 @@ def okrun(branch, into):
         if e.code not in (302, 307):
             raise
         address = e.headers["Location"]
-    with zipfile.ZipFile(io.BytesIO(fetch(address))) as artifact:
-        for packed in artifact.namelist():
-            with zipfile.ZipFile(io.BytesIO(artifact.read(packed))) as package:
-                unpack(package, into)
-    print(f"{name} of {newest['workflow_run']['head_sha'][:7]} is in {into}")
+    return newest["workflow_run"]["head_sha"], zipfile.ZipFile(io.BytesIO(fetch(address)))
+
+
+def okrun(branch, into):
+    """The newest okrun a pull request of the branch packed for this system, unpacked into `into`."""
+    machine = platform.machine().lower()
+    system = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
+    name = f"okrun-{system}-" + {'amd64': 'x86_64', 'arm64': 'aarch64'}.get(machine, machine)
+    commit, archives = artifact("openkal-org/openkal-image", name, branch)
+    for packed in archives.namelist():
+        with zipfile.ZipFile(io.BytesIO(archives.read(packed))) as package:
+            unpack(package, into)
+    print(f"{name} of {commit[:7]} is in {into}")
+
+
+def built(repository, branch):
+    """The packages of a repository that are published built, as entries of the xim index. What was added."""
+    source = head(repository, branch)
+    if source is None:
+        return []
+    version = re.search(r'^version *= *"([^"]*)"', fetch(f"{RAW}{repository}/{source}/mcpp.toml").decode("utf-8"), re.M).group(1)
+    at = index("xim")
+    entries = head("openxlings/xim-pkgindex", branch)
+    name, packages = BUILT[repository]
+    recipes = {}
+    for package in packages:
+        entry = at / "pkgs" / package[0] / f"{package}.lua"
+        if entry.exists() and f'["{version}"]' in entry.read_text(encoding="utf-8"):
+            continue
+        recipe = entries and fetch(f"{RAW}openxlings/xim-pkgindex/{entries}/pkgs/{package[0]}/{package}.lua")
+        if recipe is None or f'["{version}"]'.encode() not in recipe:
+            sys.exit(f"xim-pkgindex's branch {branch} has no entry of {package} {version}")
+        recipes[package] = (entry, recipe.decode("utf-8"))
+    if not recipes:
+        return []
+    if not os.environ.get("GITHUB_TOKEN"):
+        print(f"::warning::{' and '.join(recipes)} {version} of the branch {branch} are not listed: there is no GITHUB_TOKEN to read them with")
+        return []
+    commit, made = artifact(repository, name, branch)
+    archives = pathlib.Path(tempfile.gettempdir()).resolve() / "unreleased-archives"
+    archives.mkdir(exist_ok=True)
+    for package, (entry, recipe) in recipes.items():
+        archive = archives / f"{package}-{version}.tar.gz"
+        with tarfile.open(archive, "w:gz") as packed:
+            for file in made.infolist():
+                if file.filename.startswith(package + "/") and not file.is_dir():
+                    member = tarfile.TarInfo(f"{package}-{version}/{file.filename[len(package) + 1:]}")
+                    member.size, member.mode = file.file_size, 0o644
+                    packed.addfile(member, io.BytesIO(made.read(file)))
+        digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+        entry.parent.mkdir(exist_ok=True)
+        entry.write_text(recipe.replace(NO_DIGEST, digest), encoding="utf-8", newline="\n")
+    # What xlings has read of the index already.
+    (at / ".xlings-index-cache.json").unlink(missing_ok=True)
+    os.environ["MCPP_ARCHIVES"] = str(archives)
+    if later := os.environ.get("GITHUB_ENV"):
+        with open(later, "a", encoding="utf-8") as variables:
+            variables.write(f"MCPP_ARCHIVES={archives}\n")
+    return [f"{package} {version} ({commit[:7]})" for package in recipes]
 
 
 def main(branch):
-    at = index() / "pkgs" / "o"
+    at = index("mcpplibs") / "pkgs" / "o"
     with concurrent.futures.ThreadPoolExecutor() as pool:
         found = dict(zip(PACKAGES, pool.map(lambda r: on_branch(r, branch), PACKAGES)))
     added = []
@@ -154,6 +221,8 @@ def main(branch):
                 sys.exit(f"{entry}: no system's table to add {version} to")
             entry.write_text(text, encoding="utf-8", newline="\n")
             added.append(f"{name} {version} ({state[0][:7]})")
+    for repository in BUILT:
+        added += built(repository, branch)
     print(f"of the branch {branch}: " + (", ".join(added) if added else "nothing, the index lists what it holds"))
 
 
