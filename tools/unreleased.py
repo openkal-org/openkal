@@ -23,6 +23,7 @@ import platform
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -38,7 +39,10 @@ PACKAGES["openlifa/openidl"] = ["mcpp.toml"]
 
 
 def fetch(url):
-    for attempt in range(3):
+    """What the address answers, or None where there is nothing. A server that is busy is asked again, for a minute."""
+    for attempt in range(6):
+        if attempt:
+            time.sleep(2 ** attempt)
         try:
             with urllib.request.urlopen(url, timeout=60) as answer:
                 return answer.read()
