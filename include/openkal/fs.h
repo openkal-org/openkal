@@ -269,7 +269,8 @@ extern "C" {
  * THE FIRST IS WHERE A RELATIVE NAME BEGINS: the directory the program was started
  * in. In a process that is another's (clause 10.2, version 0.27.5) it is the working
  * directory that program has whenever a name beneath it is used, and its name is
- * that directory's when it is asked for. */
+ * that directory's when it is asked for; the others are what the environment
+ * supplies, and what a starter granted is not among them. */
 kal_uintptr kal_fs_preopen_count(void);
 int         kal_fs_preopen(kal_uintptr index, struct kal_dir* out,
                            char* name_out, kal_uintptr name_cap,

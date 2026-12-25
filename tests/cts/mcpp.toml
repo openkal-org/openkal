@@ -111,8 +111,8 @@ unit     = ["process", "time"]
 apart    = ["fs"]
 send     = ["event", "conn"]
 # A PROCESS THAT IS ANOTHER'S (version 0.27.5, clause 10.2). The statement is one of the link, so the
-# suite built with it is another program: a run of its own, with `core,process,lent' and whichever
-# interfaces it is to be observed with, and not one of the sets below.
+# suite built with it is another program: a run of its own beside the ordinary one, with the same
+# interfaces, and in none of the sets below.
 lent     = ["process"]
 
 # `hosted' AND `standard' WERE HERE AND ARE GONE, BECAUSE THE SPECIFICATION'S

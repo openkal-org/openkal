@@ -634,7 +634,7 @@ jobs:
       - name: A process that is another's
         run: |
           if ! grep -rq openkal_process_lent .impl/src; then echo "${{ matrix.implementation }} does not keep to the statement yet"; exit 0; fi
-          bash tools/run-conformance.sh '${{ matrix.implementation }}' .impl core,process,lent \
+          bash tools/run-conformance.sh '${{ matrix.implementation }}' .impl '${{ matrix.features }},lent' \
             || { ( cd tests/cts && "$MTEST" explain ) || true; exit 1; }
 
       - name: The run, reported

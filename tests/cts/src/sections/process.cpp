@@ -24,6 +24,7 @@ void run() {
     unobserved(kind::behaviour, "a program is started, awaited, and reports its status",
                "a started copy is told what to do through its argument vector, which is "
                "openkal.env, and that interface was not selected");
+    run_arrangement();
     return;
 #else
     claim("kal_props(kal::macros::KAL_IFACE_PROCESS_M)", kal_props(kal::macros::KAL_IFACE_PROCESS_M));
@@ -862,16 +863,24 @@ void run() {
             if (made) {
                 const bool started = start_copy_granting(argument_for(errand::report_grants),
                                                          grants, 2, status, terminated);
+#if defined(MCPP_FEATURE_LENT)
+                // The copy is linked as this program is, and its process is another's too.
+                observe(kind::behaviour, started && terminated == 0 && status != 0,
+                        "a program whose process is another's does not take over what was granted (0.27.5)");
+#else
                 observe(kind::behaviour, started && terminated == 0 && status == 0,
                         "granted directories are the started program's preopens, in order and by name");
+#endif
             } else {
                 unobserved(kind::behaviour, "granted directories are the started program's preopens",
                            "the directories to grant could not be made");
             }
+#if !defined(MCPP_FEATURE_LENT)
             const bool started = start_copy_granting(argument_for(errand::report_no_preopens),
                                                      grants, 0, status, terminated);
             observe(kind::behaviour, started && terminated == 0 && status == 0,
                     "a count of zero starts a program with no preopens");
+#endif
             for (int i = 0; i < 2; ++i) {
                 kal_fs_remove(grants[i].dir, grant_marker_file, sizeof grant_marker_file - 1);
                 if (grants[i].dir.h) kal::fs::close(grants[i].dir);

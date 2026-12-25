@@ -1895,7 +1895,8 @@ keeps to it claims `KAL_PROCESS_PROP_LENT`. Then:
 | the treatment of the environment's signals and faults | arranged before the program begins | the program's, before, during and after every operation. What one operation needs, it arranges for the calling context alone and for its own length |
 | a write to a stream that nobody reads | reports the condition, and does not end the program | the same |
 | an operation that can only be done by changing that treatment: requests to end (`kal_process_stop_requested`), samples and touches (`openkal.prof`), the report of a fault | as claimed | not claimed, and answered as where the environment has none |
-| the first directory granted (`kal_fs_preopen` of zero) | the one the program was started in | the program's working directory, whenever a name beneath it is used |
+| the first directory (`kal_fs_preopen` of zero) | the one the program was started in | the program's working directory, whenever a name beneath it is used |
+| the other directories | what the program's starter granted, or what the environment supplies | what the environment supplies; a root is the one the program has whenever a name beneath it is used. What a starter granted is not taken over, for the program does not know of it. None is held between two operations |
 | the named values | those the program was started with | those the program has when one is asked for |
 | the resource preference | applied to the process | answered, and applied to nothing |
 
