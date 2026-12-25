@@ -3214,7 +3214,7 @@ The following are recorded so that they are not mistaken for oversights.
 80. **What a program had to put together, with a gap in it.** **Specified in 0.27.6**, as
     `kal_fs_apart_begin` and `kal_fs_apart_next` (clause 7.30), `KAL_DIR_NO_RESOLVE`
     (clause 7.16), `KAL_RENAME_KEEP_ACCESS` (clause 7.14), `kal_event_watch` (clause
-    7.24), `kal_timeout_conn_open` and `kal_process_max_grants`. Each was met by an
+    7.24), `kal_timeout_conn_open` and `kal_process_limits`. Each was met by an
     environment that runs programs for agents and takes back what they did, written
     above the interface and on three systems. It compared a project of fifty thousand
     files with its record at the end of every run, because nothing told it which had been

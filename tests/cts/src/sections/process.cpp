@@ -1114,7 +1114,13 @@ void run() {
         measure("starting a program and awaiting it", kal_time_monotonic() - t0, rounds);
     }
 #ifdef MCPP_FEATURE_WHOLE
-    observe(kind::behaviour, kal_process_max_grants() >= 16, "how many directories a start gives is told, and is at least sixteen (0.27.6)");
+    {
+        kal_uintptr grants = 0;
+        const int e = kal_process_limits(&grants);
+        if (e == kal_err_not_supported) unobserved(kind::behaviour, "how many directories a start gives is told", "the implementation answers kal_err_not_supported");
+        else observe(kind::behaviour, e == kal_ok && grants >= 16 && kal_process_limits(nullptr) == kal_err_invalid,
+                     "how many directories a start gives is told, and is at least sixteen (0.27.6)");
+    }
 #endif
     run_units();
     run_views();

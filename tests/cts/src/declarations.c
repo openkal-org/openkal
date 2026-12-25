@@ -131,7 +131,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_process_job_retire);
     (void)sizeof(&kal_process_job_terminate);
     (void)sizeof(&kal_process_job_usage);
-    (void)sizeof(&kal_process_max_grants);
+    (void)sizeof(&kal_process_limits);
     (void)sizeof(&kal_process_name);
     (void)sizeof(&kal_process_open_id);
     (void)sizeof(&kal_process_pipe);
@@ -305,7 +305,7 @@ void okc_declarations_c(void)
 #pragma weak kal_process_job_retire
 #pragma weak kal_process_job_terminate
 #pragma weak kal_process_job_usage
-#pragma weak kal_process_max_grants
+#pragma weak kal_process_limits
 #pragma weak kal_process_name
 #pragma weak kal_process_open_id
 #pragma weak kal_process_pipe
@@ -479,7 +479,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_process_job_retire != 0;
     n += (const void*)&kal_process_job_terminate != 0;
     n += (const void*)&kal_process_job_usage != 0;
-    n += (const void*)&kal_process_max_grants != 0;
+    n += (const void*)&kal_process_limits != 0;
     n += (const void*)&kal_process_name != 0;
     n += (const void*)&kal_process_open_id != 0;
     n += (const void*)&kal_process_pipe != 0;

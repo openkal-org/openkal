@@ -18,7 +18,7 @@ written against 0.27.5 conforms, claiming nothing.
 - **A directory's names.** `kal_event_watch` completes when one has changed (`KAL_EVENT_PROP_WATCH`, clause
   7.24).
 - **A bound upon connecting.** `kal_timeout_conn_open`.
-- **How many directories a start gives.** `kal_process_max_grants`.
+- **How many directories a start gives.** `kal_process_limits`.
 
 ## Version 0.27.5
 
