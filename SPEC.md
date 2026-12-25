@@ -1,4 +1,4 @@
-# openkal Specification, version 0.27.4
+# openkal Specification, version 0.27.5
 
 ## 1. Scope
 
@@ -1875,6 +1875,46 @@ are each conforming, and the defect is in the composition. It is recorded here
 so that a composition is examined for it rather than discovering it as a handle
 that one half of a program refuses.
 
+### 10.2 A process of its own, and another's
+
+An environment leaves several matters to each process: how its signals are
+treated, what is said of a fault, what a request to end does, which directory a
+relative name begins in. **A program written above this specification has a
+process of its own**, and the implementation arranges these for it, before the
+program begins.
+
+**A program of the environment may use one library that was written above this
+specification, and be none of it itself.** It carries a loader and opens an image
+(clause 12.3), and the process is that program's: what it arranged has to be found
+as it left it. Such a program states so where it is linked, by defining
+`openkal_process_lent` (process.h) as other than zero, and an implementation that
+keeps to it claims `KAL_PROCESS_PROP_LENT`. Then:
+
+| Matter | A process of its own | Another's |
+| --- | --- | --- |
+| the treatment of the environment's signals and faults | arranged before the program begins | the program's, before, during and after every operation. What one operation needs, it arranges for the calling context alone and for its own length |
+| a write to a stream that nobody reads | reports the condition, and does not end the program | the same |
+| an operation that can only be done by changing that treatment: requests to end (`kal_process_stop_requested`), samples and touches (`openkal.prof`), the report of a fault | as claimed | not claimed, and answered as where the environment has none |
+| the first directory (`kal_fs_preopen` of zero) | the one the program was started in | the program's working directory, whenever a name beneath it is used |
+| the other directories | what the program's starter granted, or what the environment supplies | what the environment supplies; a root is the one the program has whenever a name beneath it is used. What a starter granted is not taken over, for the program does not know of it. None is held between two operations |
+| the named values | those the program was started with | those the program has when one is asked for |
+| the resource preference | applied to the process | answered, and applied to nothing |
+
+What a program is told of itself --- its arguments, its image's name --- and what
+ends it are the same in both: `kal_exit` and `kal_abort` end the process at once,
+and nothing the environment's own library keeps for the end of a program is run by
+them.
+
+A program that uses this specification itself has a process of its own whatever
+it opens, and does not define the name. What composes programs with a library like
+that one --- a loader's library, a build tool --- defines it for each of them and
+cannot know which is of this kind; such a program defines `openkal_process_own` as
+other than zero, and **that is what holds**: a process is its program's to speak
+for, and the other statement is made for the programs that say nothing. An
+implementation written against 0.27.4
+does not know it and claims nothing, so a program that finds the property zero
+has a process the implementation arranged. Version 0.27.5.
+
 ## 11. Matters this version does not settle
 
 The following are recorded so that they are not mistaken for oversights.
@@ -2004,6 +2044,18 @@ The following are recorded so that they are not mistaken for oversights.
     that requirement is the whole reason the operation cannot be composed above
     the line: a caller can build exclusion out of `KAL_OPEN_EXCLUSIVE` and a
     name, and nothing then releases that name when its holder dies.
+
+    **What one file holds is a set of bytes**, since 0.27.5: a later lock takes
+    the place of an earlier one where their ranges meet, and a release gives back
+    whatever is held within its range. The text had allowed it and claimed that
+    every environment does it, and one does not. Measured there: a data base that
+    makes its shared lock exclusive to write was refused by its own shared lock,
+    and wrote nothing. **And whether a lock would be granted can be asked**
+    (`KAL_LOCK_ASK`, `KAL_FS_PROP_LOCK_ASK`). A C library above this interface could
+    not answer `fcntl(F_GETLK)`, since every way of finding out took the lock; so a
+    file left in the middle of a change by a program that had ended was never
+    restored, on any environment. A patch (clause 8) in both: the first is what the
+    others did already, and the second is claimed where it is answered.
 11. **A started program that does not outlive its caller.** **Settled in
     0.10** as `kal_process_spawn_bound`, **and respelled in 0.11** as
     `KAL_SPAWN_BOUND_LIFETIME` — see entry 14.
@@ -3100,6 +3152,30 @@ The following are recorded so that they are not mistaken for oversights.
     may since have another meaning. A patch (clause 8): an implementation written
     against 0.27.3 conforms to 0.27.4, claiming none of them.
 
+78. **A library in another's process.** **Specified in 0.27.5**, clause 10.2, as
+    `openkal_process_lent` and `KAL_PROCESS_PROP_LENT`. An implementation arranged the
+    process it was in, since the program was written above it. A program of the environment
+    that opened an image for one library in it was arranged with the rest: measured, a
+    write to a closed pipe no longer ended it, its faults were handled before its own
+    handler saw them, and a relative name in the library began in the directory the
+    program had been started in, wherever it had gone since. None of it was the
+    program's doing, and all of it happened by linking. The statement is one of the
+    link and not a call, because what has to be left undone is done before the
+    program's first instruction. It is made by whoever composes the program and not by
+    the library, which cannot know what else is in it. One set of packages may be
+    composed into two programs, a program of the environment and one written above this
+    specification that it starts, so what composes them cannot make the statement
+    for both: the second program states `openkal_process_own`. A patch (clause 8): an
+    implementation that does not know the name claims nothing.
+79. **The images of one process.** **Specified in 0.27.5**, clause 12.3. A C library
+    inside an image could open another only by a loader of its own, which did not see
+    the images the runner had loaded nor was seen by it: one library was there twice,
+    with two states. A loader now offers its images what it knows. Admitting the
+    operations here was considered and not done: they act upon the loader's own list, a
+    program above this interface can state them completely, and there is one party in a
+    process to provide them. Only the prefix of their names is reserved, so that an
+    image can be examined without knowing its loader.
+
 ## 12. Images
 
 A program written against this specification is built for an environment: its
@@ -3139,24 +3215,26 @@ the operations a loader needs and a program could not otherwise reach
 | container | ELF, position-independent (`ET_DYN`), little-endian, of the architecture's class; no text relocation |
 | alignment | every loadable segment aligned to at least 65536 bytes, which is the largest protection or reservation granularity among the environments this specification targets, and `KAL_MAP_ALIGNMENT`; a loader publishes each executable segment with `kal_exec_publish_part`, or makes it the file's with `kal_exec_map_part` |
 | relocations | only the architecture's relative, absolute, global-data and procedure-linkage relocations, and the packed relative form; a loader refuses any other |
-| imports | only names of the ledger (12.5), and names other images export; a name of a C library or of an environment is refused. A weak import is optional: it is bound when the implementation or an image the image needs provides it, and is zero otherwise |
+| imports | only names of the ledger (12.5), names a loader offers of itself (12.3), and names other images export; a name of a C library or of an environment is refused. A weak import is optional: it is bound when one of them provides it, and is zero otherwise |
+| versions of names | an image that exports names may state versions of them, and one that imports them the versions it was linked with, in the form ELF's linkers write them. A name with a version is that version's of the image it was linked with (version 0.27.5) |
 | entry | an executable image's ELF entry is a function of no parameters returning `int`, in the image's convention; its value is the image's status. An image that another loads has no entry |
 | calling convention | the architecture's, fixed for every environment: the System V convention on x86-64, the procedure call standard on AArch64, the System V i386 convention on i386 (arguments on the stack, the stack aligned to sixteen bytes at a call, the result in `eax`, or `edx:eax` for sixty-four bits); an implementation whose environment uses another presents entries in this one to the image (12.3) |
 | floating-point state | the convention's at the entry and in each context: on x86-64 the x87 control word `0x037F` (extended precision, every exception masked) and MXCSR `0x1F80`, on AArch64 FPCR zero, on i386 the x87 control word `0x037F` and, where the processor has SSE, MXCSR `0x1F80`; an image's C library computes in that state (a `long double` of x86-64 and of i386 is the x87's extended format) |
 | architecture | an image is of one architecture and runs on a loader of that architecture: an i386 image (`ELFCLASS32`, `EM_386`) on an i386 loader, never inside a loader of another (clause 5.5) |
 | platform register | an AArch64 image does not use `x18`, which two environments reserve |
 | stack | a frame larger than a page is touched page by page, in order: one environment commits a context's stack as its guard page is touched, and a frame that steps over the guard ends the program |
-| thread-local storage | through the emulated form, in which a variable is found by a function the image itself supplies; an image does not address the thread pointer, which one environment does not let a program set and another does not let it change |
+| thread-local storage | through the emulated form, in which a variable is found by a function the image, or one it needs, supplies; an image does not address the thread pointer, which one environment does not let a program set and another does not let it change |
 | unwinding | exceptions and unwinding do not cross from an image into a `kal_*` operation; the interface is a C interface (clause 1) |
 | note | an `OPENKAL` note (12.4) |
 | identification | the seven bytes `OPENKAL` at positions 9 to 15 of the ELF identification, which ELF leaves unused, may mark an image (version 0.27.4): an environment that starts images (7.29) recognises one by them where its name does not end in `.oke` or `.okb`. A loader requires no mark |
 
-The thread-local storage of an image is kept by the image's own C library,
+The thread-local storage of an image is kept by the C library it uses,
 above `kal_task_current`. `kal_task_current` names a context only while it runs,
 so the library releases what it kept for a context when a context it started
 ends; a context the library did not start --- the first, and any an embedding
-program started --- keeps its storage for the life of the image. No operation is
-added for it. The cost is a function call where a register would have been read;
+program started --- keeps its storage for the life of the image, unless the
+loader, which enters the image on it, tells the library that it ends. No
+operation is added for it. The cost is a function call where a register would have been read;
 it is stated rather than hidden, and a program for which it matters is built for
 its environment.
 
@@ -3194,6 +3272,23 @@ anywhere and relocates the file's segments as before. The program observes the
 same memory either way; what differs is that a program placed at its base writes
 no address its relative relocations compute, as a program of its environment
 linked for one address does not.
+
+**The images of one process.** A process has one loader, as it has one
+implementation (clause 10.1). It loads the images its program opens while it runs
+by the same rules, and those that a program of the environment opens to use a
+library (clause 10.2). What an image needs is the image of that name the process
+holds, where it holds one, so that all of them use one C library. An image that
+needs a version of a name which the image found does not have is refused before any
+of it runs, and both versions are said. An image ends when nothing uses it any
+longer, and images end in the reverse of the order they were started in.
+
+A loader may offer the images of a process what it alone knows, and the opening
+of another, as names of its own, which begin with `oki_`: their object is the
+loader's list of images and not a resource of the environment, so they are not
+openkal's, no implementation provides them, and no interface position stands for
+them. An image that imports one other than weakly requires a loader that has it,
+and is refused by one that does not as for a name of a later ledger (12.5).
+Version 0.27.5.
 
 Where an environment's own convention differs from the image's --- on x86-64,
 one environment passes arguments in other registers --- the loader presents each
@@ -3272,9 +3367,10 @@ within one major version of this clause:
    how a loader of that version is obtained.
 3. The names an image may import are only added. `IMAGE-SURFACE.txt` holds them:
    each with its interface position, the first version that declared it and,
-   where a later version replaced it, its successor. A name with a successor is
-   not declared by this specification any longer; a loader provides it, on the
-   successor, and an implementation does not. A position keeps its meaning.
+   where a later version replaced it, its successor and that version. A name with
+   a successor is not declared by this specification any longer; a loader provides
+   it, on the successor, and an implementation does not. A position keeps its
+   meaning.
    Position 20 (`openkal.channel`, 0.26.3 and 0.26.4) is equivalent to 11, and
    a position that is retired is not assigned again.
 
@@ -3283,6 +3379,10 @@ what to say when it cannot). The three rules are the loader's and the ledger's:
 they add nothing to what an implementation exports (clause 9).
 `tools/check-image-surface.sh` compares the ledger with every release and with
 the release before.
+
+Whatever else an image is bound to when it is loaded --- a loader's own names, a
+C library in an image of its own --- outlives its build in the same way. Whoever
+provides it keeps a ledger of the same form and holds to the same three rules.
 
 ### 12.6 What is not specified
 

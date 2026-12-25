@@ -14,6 +14,7 @@ import openkal.stream;
 import openkal.time;
 import openkal.fs;
 import openkal.process;
+import openkal.task;
 import openkal.map;
 import openkal.memory;
 import openkal.macros;
@@ -56,6 +57,7 @@ const char* argument_for(errand e) {
         case errand::spin:               return "--child-spin";
         case errand::try_network:        return "--child-try-network";
         case errand::relay_by_default:   return "--child-relay-by-default";
+        case errand::start_bound:        return "--child-start-bound";
         case errand::start_apart_and_end: return "--child-start-apart-and-end";
         case errand::pause_itself:       return "--child-pause-itself";
         case errand::end_received_unit:  return "--child-end-received-unit";
@@ -100,7 +102,7 @@ errand child_errand() {
         if (same(a, len, argument_for(errand::spin)))             return errand::spin;
         if (same(a, len, argument_for(errand::try_network)))      return errand::try_network;
         static constexpr errand of_0_27_4[] = {
-            errand::relay_by_default, errand::start_apart_and_end, errand::pause_itself, errand::end_received_unit,
+            errand::relay_by_default, errand::start_bound, errand::start_apart_and_end, errand::pause_itself, errand::end_received_unit,
             errand::count_in_file, errand::write_file, errand::look_at_names, errand::reach_program, errand::reach_loopback };
         for (errand e : of_0_27_4) if (same(a, len, argument_for(e))) return e;
         // The errand is the second element; what follows it under
@@ -215,6 +217,44 @@ int creates(const word_of_vector& under, const char* leaf) {
 #endif
     kal_exit(139);
 }
+
+#if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_TIME)
+struct bound_start {
+    const char* file;
+    kal_process child{};
+    int         result = kal_err_io;
+};
+void start_it_bound(void* p) {
+    auto& s = *static_cast<bound_start*>(p);
+    const char* after[1] = { s.file };
+    described how;
+    how.after = after;
+    how.after_count = 1;
+    how.flags = (kal::process::null_in_flag | kal::process::null_out_flag | kal::process::null_err_flag
+                 | kal::process::bound_lifetime_flag).bits;
+    s.result = start_copy_as(errand::count_in_file, how, s.child);
+}
+[[noreturn]] void start_bound() {
+    const word_of_vector name = argument(2);
+    const auto size = [&]() -> kal_u64 {
+        kal_node_info info = kal::fs::info_for_caller();
+        return kal_fs_info(kal::fs::working(), name.text, name.len, 0, kal::fs::field::size, &info) == kal_ok ? info.size : 0;
+    };
+    bound_start s{ name.text };
+    kal_task starter{};
+    if (kal_task_start(&start_it_bound, &s, &starter) != kal_ok || kal_task_join(starter) != kal_ok) kal_exit(97);
+    if (s.result == kal_err_not_found) kal_exit(relay_no_image);
+    if (s.result != kal_ok) kal_exit(97);
+    const kal_u64 then = size();   // the context has ended
+    for (int i = 0; i < 400; ++i) {
+        if (size() >= then + 3) kal_exit(96);
+        kal_time_sleep(5u * 1000u * 1000u);
+    }
+    kal_exit(98);
+}
+#else
+[[noreturn]] void start_bound() { kal_exit(97); }
+#endif
 
 [[noreturn]] void start_apart_and_end() {
 #if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_PROCESS)
@@ -644,6 +684,7 @@ int creates(const word_of_vector& under, const char* leaf) {
 #endif
             kal_exit(82);
         case errand::relay_by_default:   relay_by_default();
+        case errand::start_bound:        start_bound();
         case errand::start_apart_and_end: start_apart_and_end();
         case errand::pause_itself:       pause_itself();
         case errand::end_received_unit:  end_received_unit();

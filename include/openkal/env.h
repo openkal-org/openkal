@@ -39,7 +39,11 @@ kal_intptr  kal_env_arg(kal_uintptr index, char* out, kal_uintptr cap);
 
 /* The value of a named variable. Reports kal_err_not_found, negated, when there
  * is no such name --- which is distinct from a name whose value is empty, and
- * that distinction is why this does not report a length of zero for both. */
+ * that distinction is why this does not report a length of zero for both.
+ *
+ * The values are those the program was started with, and do not change while it
+ * runs. In a process that is another's (clause 10.2, version 0.27.5) they are the
+ * ones that program has when one is asked for. */
 kal_intptr kal_env_var(const char* name, kal_uintptr name_len,
                        char* out, kal_uintptr cap);
 

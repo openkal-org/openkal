@@ -3,6 +3,30 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.5
+
+A library in another's process, and the images of one (entries 78 and 79, clauses 10.2 and 12.3; a
+patch, clause 8). An implementation written against 0.27.4 conforms, claiming nothing.
+
+- **Another's process.** A program of the environment that opens an image for one library in it defines
+  `openkal_process_lent`. An implementation that keeps to it claims `KAL_PROCESS_PROP_LENT` and arranges
+  nothing for the process: signals and faults stay as the program treats them, a relative name begins in
+  the program's working directory, and the named values are those it has when one is asked for. A write to
+  a stream nobody reads is an error in both arrangements. A program that is written above the specification
+  and is composed with something that defines the name defines `openkal_process_own`, which stands over it.
+- **The images of one process.** A process has one loader, which loads what its program opens by the same
+  rules and may offer its images what it knows, as names that begin with `oki_`. What an image needs is the
+  image of that name the process holds. A name may have versions, and an image that needs one the image
+  found lacks is refused before it runs.
+- **A lock upon a range.** What one file holds is a set of bytes: a later lock takes the place of the
+  earlier where they meet, and a release gives back whatever lies within its range. `KAL_LOCK_ASK` answers
+  whether a lock would be granted without taking it, where the volume claims `KAL_FS_PROP_LOCK_ASK` (entry
+  10).
+- **The ledger** states, beside a replaced name's successor, the version that replaced it.
+- **The suite** examines the arrangement with `--features lent`, a run of its own. It examines as well that a
+  program bound to its caller's life outlives the context that started it, that a link is not made at a name
+  that is one, and that an attenuated handle gives back what it took.
+
 ## Version 0.27.4
 
 A run held from outside, and shown what it is given (entry 77, clauses 7.26 to 7.31; a patch, clause

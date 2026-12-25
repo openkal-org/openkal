@@ -628,6 +628,15 @@ jobs:
           bash tools/run-conformance.sh '${{ matrix.implementation }}' .impl '${{ matrix.features }}' \
             || { ( cd tests/cts && "$MTEST" explain ) || true; exit 1; }
 
+      # THE SAME SUITE IN A PROCESS THAT IS ANOTHER'S (0.27.5, clause 10.2): the
+      # statement is one of the link, so it is another program. An implementation
+      # that has not taken it up claims nothing, and is not examined for it.
+      - name: A process that is another's
+        run: |
+          if ! grep -rq openkal_process_lent .impl/src; then echo "${{ matrix.implementation }} does not keep to the statement yet"; exit 0; fi
+          bash tools/run-conformance.sh '${{ matrix.implementation }}' .impl '${{ matrix.features }},lent' \
+            || { ( cd tests/cts && "$MTEST" explain ) || true; exit 1; }
+
       - name: The run, reported
         if: always()
         run: |

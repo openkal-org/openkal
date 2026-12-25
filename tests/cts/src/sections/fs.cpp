@@ -195,6 +195,18 @@ void attenuation() {
     }
     kal::fs::close(ro);
 
+    // WHAT A HANDLE TAKES IS GIVEN BACK WITH IT. A program that grants the same few
+    // directories to each program it starts attenuates them each time; two
+    // implementations kept a place for every one, and refused the 22nd start of
+    // three grants with `no memory', every earlier one long closed.
+    int refused = 0;
+    for (int i = 0; i < 200 && refused == 0; ++i) {
+        kal_dir each{};
+        if (kal_fs_dir_attenuate(here(), &r, &each) != kal_ok) refused = i + 1;
+        else kal::fs::close(each);
+    }
+    observe(kind::behaviour, refused == 0, "a directory is attenuated as often as it is asked for, each handle closed again");
+
     kal_dir_rights u{};
     u.self_size = sizeof u;
     u.flags = kal::fs::dir_unchanging.bits;
@@ -862,6 +874,18 @@ void run() {
                 if (target[i] != kName[i]) matches = false;
             observe(kind::behaviour, matches, "its content reads back as it was written");
 
+            // A NAME THAT EXISTS IS NOT MADE AGAIN, a link's least of all: an
+            // implementation that found a link at the name took it for the one it had
+            // been asked to make, and its caller was told that the name led elsewhere
+            // now (openkal-windows 0.24.7).
+            const int again = kal_fs_link_create(here(), kLink, length(kLink), "okc-no-such-target", 18, 0);
+            const kal_intptr kept = kal_fs_link_read(here(), kLink, length(kLink), target, sizeof target);
+            matches = kept == n;
+            for (kal_intptr i = 0; matches && i < n; ++i)
+                if (target[i] != kName[i]) matches = false;
+            observe(kind::behaviour, again == kal_err_exists && matches,
+                    "a link is not made at a name that is one, which leads where it did");
+
             // THE OBSERVATION THE WHOLE OF THIS EXISTS FOR. Asking resolves
             // and opening resolves, so the two agree; asking with
             // KAL_FS_NO_RESOLVE reports the node itself. An implementation in
@@ -1053,6 +1077,57 @@ void run() {
                     oa != kal_ok || kal_fs_lock(a, 0, 0, 0) == kal_err_invalid,
                     "asking for a lock that is neither shared nor exclusive is refused");
 
+            // WHAT ONE FILE HOLDS IS A SET OF BYTES (0.27.5). Each step is what a data base above
+            // this interface does when it goes from reading to writing and back.
+            if (oa == kal_ok && ob == kal_ok) {
+                namespace lock = kal::fs::lock;
+                const auto take = [](kal_file f, kal_u64 at, kal_u64 n, kal::fs::lock_mode m) { return kal::fs::lock_range(f, at, n, m); };
+                const bool both = take(a, 0, 10, lock::shared) == kal_ok && take(b, 0, 10, lock::shared) == kal_ok;
+                observe(kind::behaviour, both && take(a, 0, 10, lock::exclusive) == kal_err_again,
+                        "a shared lock is not made exclusive while another file holds one");
+                observe(kind::behaviour, both && take(b, 0, 10, lock::exclusive) == kal_err_again,
+                        "and the one that was refused has kept what it held");
+                kal_fs_unlock(b, 0, 10);
+                observe(kind::behaviour, take(a, 0, 10, lock::exclusive) == kal_ok && take(b, 0, 10, lock::shared) == kal_err_again,
+                        "a file makes its own shared lock exclusive");
+                observe(kind::behaviour, take(a, 0, 10, lock::shared) == kal_ok && take(b, 0, 10, lock::shared) == kal_ok,
+                        "and shared again");
+                observe(kind::behaviour, kal_fs_unlock(a, 0, 0) == kal_ok && kal_fs_unlock(b, 0, 0) == kal_ok
+                                             && kal_fs_unlock(a, 0, 0) == kal_ok,
+                        "a range of which nothing is held is given back without a failure");
+
+                const bool two = take(a, 20, 1, lock::exclusive) == kal_ok && take(a, 21, 1, lock::exclusive) == kal_ok;
+                observe(kind::behaviour, two && kal_fs_unlock(a, 20, 2) == kal_ok && take(b, 20, 2, lock::exclusive) == kal_ok,
+                        "two locks are given back together");
+                kal_fs_unlock(b, 0, 0);
+                observe(kind::behaviour, take(a, 100, 100, lock::exclusive) == kal_ok && kal_fs_unlock(a, 150, 10) == kal_ok
+                                             && take(b, 150, 10, lock::exclusive) == kal_ok
+                                             && take(b, 149, 1, lock::shared) == kal_err_again && take(b, 160, 1, lock::shared) == kal_err_again,
+                        "a part of a lock is given back, and the rest of it stays");
+                kal_fs_unlock(b, 0, 0);
+                kal_fs_unlock(a, 0, 0);
+
+                if (kal::fs::props{kal_fs_props(here())}.has(kal::fs::lock_ask)) {
+                    observe(kind::behaviour, take(a, 0, 1, lock::exclusive) == kal_ok
+                                                 && take(b, 0, 1, lock::shared | lock::ask) == kal_err_again
+                                                 && take(b, 0, 1, lock::exclusive | lock::ask) == kal_err_again
+                                                 && take(a, 0, 1, lock::exclusive | lock::ask) == kal_ok,
+                            "an exclusive lock is in the way of both, and not of its own file");
+                    observe(kind::behaviour, take(a, 0, 1, lock::shared) == kal_ok
+                                                 && take(b, 0, 1, lock::shared | lock::ask) == kal_ok
+                                                 && take(b, 0, 1, lock::exclusive | lock::ask) == kal_err_again,
+                            "a shared lock is in the way of an exclusive one only");
+                    observe(kind::behaviour, take(b, 5, 1, lock::exclusive | lock::ask) == kal_ok && take(a, 5, 1, lock::exclusive) == kal_ok,
+                            "what was asked about was not taken");
+                    observe(kind::behaviour, take(b, 9, 1, lock::exclusive | lock::ask | lock::wait) == kal_err_invalid,
+                            "a question that waits is refused");
+                    kal_fs_unlock(a, 0, 0);
+                } else {
+                    unobserved(kind::behaviour, "an exclusive lock is in the way of both, and not of its own file",
+                               "the implementation does not claim prop_lock_ask for this volume");
+                }
+            }
+
             if (ob == kal_ok) kal::fs::close(b);
             if (oa == kal_ok) kal::fs::close(a);
             kal_fs_remove(here(), kName, length(kName));
@@ -1195,7 +1270,8 @@ void run() {
                                     | kal::fs::resolved_name | kal::fs::attenuate
                                     | kal::fs::read_only | kal::fs::unchanging
                                     | kal::fs::list_info | kal::fs::hard_links
-                                    | kal::fs::apart | kal::fs::durable_flush).bits;
+                                    | kal::fs::apart | kal::fs::durable_flush
+                                    | kal::fs::lock_ask).bits;
         observe(kind::abi, (kal_fs_props(here()) & ~assigned) == 0,
                 "the capability word contains no position the specification has not assigned");
 

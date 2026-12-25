@@ -1,7 +1,7 @@
 [package]
 namespace   = "mcpplibs"
 name        = "openkal-conformance"
-version     = "0.15.0"
+version     = "0.16.0"
 description = "The behavioural half of clause 9: a suite an implementation of openkal runs against itself, selectable to the interfaces it provides."
 license     = "Apache-2.0"
 authors     = ["mcpplibs"]
@@ -18,7 +18,7 @@ repo        = "https://github.com/openkal-org/openkal"
 # What it depends upon is therefore openkal and the language. The formatting in
 # okc.report is the price of that, and it is sixty lines.
 [dependencies]
-openkal = "0.27.4"
+openkal = "0.27.5"
 
 # The implementation under examination is not named here.
 #
@@ -110,6 +110,10 @@ event    = ["process"]
 unit     = ["process", "time"]
 apart    = ["fs"]
 send     = ["event", "conn"]
+# A PROCESS THAT IS ANOTHER'S (version 0.27.5, clause 10.2). The statement is one of the link, so the
+# suite built with it is another program: a run of its own beside the ordinary one, with the same
+# interfaces, and in none of the sets below.
+lent     = ["process"]
 
 # `hosted' AND `standard' WERE HERE AND ARE GONE, BECAUSE THE SPECIFICATION'S
 # OWN NAME FOR THAT SET IS GONE.

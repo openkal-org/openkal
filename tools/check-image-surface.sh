@@ -81,11 +81,11 @@ facts | awk -v origin="$origin" -v tree="$tree" '
     $1 == "P" { position["openkal." tolower($2)] = $3; next }
 
     $1 == "L" {
-        if (NF < 4 || NF > 5 || $2 !~ /^kal_[a-z0-9_]+$/ || $3 !~ /^([0-9]+|-)$/ || $4 !~ /^[0-9]+\.[0-9]+\.[0-9]+$/) {
+        if ((NF != 4 && NF != 6) || $2 !~ /^kal_[a-z0-9_]+$/ || $3 !~ /^([0-9]+|-)$/ || $4 !~ /^[0-9]+\.[0-9]+\.[0-9]+$/ || (NF == 6 && $6 !~ /^[0-9]+\.[0-9]+\.[0-9]+$/)) {
             fail("not a ledger line: " substr($0, 3)); next
         }
         if ($2 in at) { fail($2 " is stated twice"); next }
-        at[$2] = $3; since[$2] = $4; successor[$2] = $5; names++
+        at[$2] = $3; since[$2] = $4; successor[$2] = $5; until[$2] = $6; names++
         next
     }
 
@@ -104,7 +104,7 @@ facts | awk -v origin="$origin" -v tree="$tree" '
         next
     }
 
-    $1 == "T" { bound[$2] = 1; releases++; next }
+    $1 == "T" { bound[$2] = 1; order[$2] = ++releases; release[releases] = $2; next }
 
     $1 == "R" {
         tag = $2; name = $3
@@ -145,6 +145,10 @@ facts | awk -v origin="$origin" -v tree="$tree" '
                 if (!(next_name in at) || successor[next_name] != "")
                     fail(name ": its successor " next_name " is not a current name of the ledger")
                 if (name in declared) fail(name " has a successor and is still declared")
+                # Replaced by the release after the last that carried it, or by this version.
+                after = order[held[name]] + 1
+                want = after in release ? release[after] : tree
+                if (until[name] != want) fail(name " was replaced in " want ", and the ledger states " until[name])
             }
             # A name no release has carried is of this version.
             want = name in first_release ? first_release[name] : tree

@@ -218,6 +218,8 @@ struct kal_node_info {
                                                             * of its stream succeeds
                                                             * outlasts the loss of
                                                             * power. 0.27.4 */
+#define KAL_FS_PROP_LOCK_ASK       ((kal_uintptr)1u << 19) /* KAL_LOCK_ASK is
+                                                            * answered here. 0.27.5 */
 
 /* Positions in the flags word of kal_fs_open. */
 #define KAL_OPEN_READ      ((kal_uintptr)1u << 0)
@@ -264,7 +266,13 @@ extern "C" {
  * that produces a RESOURCE returns `int' and writes the resource; the length of
  * a name it also produces goes in an out-parameter, because the return is
  * already spoken for. Where an operation's whole result is a length, the length
- * is the return (`kal_env_arg', and the transfers). */
+ * is the return (`kal_env_arg', and the transfers).
+ *
+ * THE FIRST IS WHERE A RELATIVE NAME BEGINS: the directory the program was started
+ * in. In a process that is another's (clause 10.2, version 0.27.5) it is the working
+ * directory that program has whenever a name beneath it is used, and its name is
+ * that directory's when it is asked for; the others are what the environment
+ * supplies, and what a starter granted is not among them. */
 kal_uintptr kal_fs_preopen_count(void);
 int         kal_fs_preopen(kal_uintptr index, struct kal_dir* out,
                            char* name_out, kal_uintptr name_cap,
@@ -570,12 +578,32 @@ int kal_fs_set_executable_at(struct kal_dir base, const char* name, kal_uintptr 
  * environments that have the older form also have a newer one whose holder is
  * exactly the open file, and that is the one to build upon.
  *
- * Two locks upon one file: an implementation may replace the earlier with the
- * later where the ranges meet, which is what every environment beneath does.
- * A caller that requires them distinct opens the file twice. */
+ * WHAT ONE FILE HOLDS IS A SET OF BYTES AND NOT A LIST OF REQUESTS (0.27.5).
+ * A later lock upon the same file takes the place of the earlier wherever their
+ * ranges meet, in either direction, and one that is refused leaves what was held.
+ * kal_fs_unlock gives back whatever the file holds within its range: several
+ * locks, a part of one, or nothing, which is no failure. This read `may' until
+ * 0.27.5, and one environment beneath does not: there the holder of a shared
+ * lock is refused the exclusive one by its own, and two locks are not given back
+ * together. An implementation upon it keeps the set itself, and may have to let
+ * a shared lock go for the moment in which it takes the exclusive one, or an
+ * exclusive lock of which a part is given back for the rest of it.
+ * A caller that requires two locks distinct opens the file twice.
+ *
+ * KAL_LOCK_ASK, version 0.27.5, takes nothing: kal_ok where the lock would be
+ * granted now, and kal_err_again where one that ANOTHER open file holds is in
+ * its way --- for KAL_LOCK_SHARED an exclusive one, for KAL_LOCK_EXCLUSIVE
+ * either. The two questions together say which kind it is. The answer is of the
+ * moment it was given in. Beside KAL_LOCK_WAIT it is kal_err_invalid. It is
+ * answered where the volume states KAL_FS_PROP_LOCK_ASK, and one that does not
+ * know the position may take the lock instead: ask for the property first.
+ * What it is for is a file whose last holder ended in the middle: a data base
+ * restores such a file unless somebody is still writing it, and to find out by
+ * taking the lock is to be the somebody that the next program finds. */
 #define KAL_LOCK_SHARED    ((kal_uintptr)1u << 0)
 #define KAL_LOCK_EXCLUSIVE ((kal_uintptr)1u << 1)
 #define KAL_LOCK_WAIT      ((kal_uintptr)1u << 2)
+#define KAL_LOCK_ASK       ((kal_uintptr)1u << 3)
 
 int kal_fs_lock(struct kal_file, kal_u64 start, kal_u64 len, kal_uintptr mode);
 int kal_fs_unlock(struct kal_file, kal_u64 start, kal_u64 len);

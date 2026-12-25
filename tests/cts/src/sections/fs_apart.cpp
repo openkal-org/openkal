@@ -112,7 +112,8 @@ void apart(kal_dir base, kal_dir kept) {
                 "a directory of what lies below is renamed, or that is kal_err_not_supported and nothing has changed");
     }
 
-#if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_PROCESS)
+    // A copy whose process is another's takes no grant over (clause 10.2).
+#if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_PROCESS) && !defined(MCPP_FEATURE_LENT)
     if (kal::process::has(kal::process::grant_dir)) {
         const char* after[1] = { "given" };
         const kal_preopen grant[1] = { { out, "/okc-apart", 10 } };

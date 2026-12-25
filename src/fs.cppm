@@ -154,6 +154,8 @@ inline constexpr props hard_links{KAL_FS_PROP_HARD_LINKS};
 // a flush that outlasts the loss of power. Version 0.27.4.
 inline constexpr props apart{KAL_FS_PROP_APART};
 inline constexpr props durable_flush{KAL_FS_PROP_DURABLE_FLUSH};
+// Whether a lock would be granted is answered without taking it. Version 0.27.5.
+inline constexpr props lock_ask{KAL_FS_PROP_LOCK_ASK};
 
 // What kal_fs_dir_attenuate takes away or states (0.23).
 struct dir_right_tag;
@@ -202,6 +204,7 @@ namespace lock {
 inline constexpr lock_mode shared   {KAL_LOCK_SHARED};
 inline constexpr lock_mode exclusive{KAL_LOCK_EXCLUSIVE};
 inline constexpr lock_mode wait     {KAL_LOCK_WAIT};
+inline constexpr lock_mode ask      {KAL_LOCK_ASK};
 }
 
 inline int lock_range(file f, kal_u64 start, kal_u64 len, lock_mode mode) {
