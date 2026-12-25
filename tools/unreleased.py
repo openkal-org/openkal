@@ -34,7 +34,7 @@ RAW = "https://raw.githubusercontent.com/"
 PACKAGES = {f"openkal-org/{name}": ["mcpp.toml"] for name in (
     "openkal", "openkal-linux", "openkal-macos", "openkal-windows", "openkal-freebsd", "openkal-uefi", "openkal-dos",
     "openkal-svr4", "openkal-opensbi", "openkal-musl", "openkal-llvm-runtime", "openkal-platform")}
-PACKAGES["openkal-org/openkal-image"] = [f"{part}/mcpp.toml" for part in ("ld", "run", "tools", "bind", "plugin")]
+PACKAGES["openkal-org/openkal-image"] = [f"{part}/mcpp.toml" for part in ("ld", "run", "tools", "bind", "interface", "plugin")]
 PACKAGES["openlifa/openidl"] = ["mcpp.toml"]
 
 
