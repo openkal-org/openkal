@@ -153,7 +153,9 @@ void keeps_access(kal_dir place) {
     put(place, "old", "old");
     put(place, "new", "new");
     if ((kal_fs_props(place) & kal::fs::rename_keep_access.bits) == 0) {
-        observe(kind::behaviour, kal_fs_rename_flags(place, "new", 3, place, "old", 3, keep) == kal_err_not_supported && holds(place, "old", "old") && holds(place, "new", "new"),
+        // An implementation of 0.27.5 does not know the flag, and says so.
+        const int e = kal_fs_rename_flags(place, "new", 3, place, "old", 3, keep);
+        observe(kind::behaviour, (e == kal_err_not_supported || e == kal_err_invalid) && holds(place, "old", "old") && holds(place, "new", "new"),
                 "a rename that keeps who may use the file is refused where the volume does not state it, and nothing is renamed (0.27.6)");
         return;
     }
