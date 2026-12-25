@@ -176,7 +176,7 @@ def built(repository, branch):
     if not recipes:
         return []
     if not os.environ.get("GITHUB_TOKEN"):
-        print(f"::warning::{' and '.join(recipes)} {version} of the branch {branch} are not listed: there is no GITHUB_TOKEN to read them with")
+        print(f"{' and '.join(recipes)} {version} of the branch {branch}: not listed, for want of a GITHUB_TOKEN to read them with")
         return []
     commit, made = artifact(repository, name, branch)
     archives = pathlib.Path(tempfile.gettempdir()).resolve() / "unreleased-archives"
