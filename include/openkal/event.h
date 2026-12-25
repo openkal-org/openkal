@@ -36,6 +36,7 @@
 #include "types.h"
 #include "stream.h"
 #include "conn.h"
+#include "fs.h"
 #include "process.h"
 
 /* Positions in kal_props(KAL_IFACE_EVENT): the resources an operation may be submitted upon.
@@ -52,6 +53,8 @@
 #define KAL_EVENT_PROP_EXIT     ((kal_uintptr)1u << 4)   /* the end of a started program */
 #define KAL_EVENT_PROP_MESSAGE  ((kal_uintptr)1u << 5)   /* a message-shaped connection (recv) and its listener (accept) */
 #define KAL_EVENT_PROP_SEND     ((kal_uintptr)1u << 6)   /* kal_event_send, upon each shape stated above (version 0.27.4) */
+#define KAL_EVENT_PROP_WATCH    ((kal_uintptr)1u << 7)   /* kal_event_watch (version 0.27.6) */
+#define KAL_EVENT_PROP_WATCH_WRITES ((kal_uintptr)1u << 8) /* and it completes for a file written in place */
 
 /* kal_event_wait without a bound. */
 #define KAL_EVENT_FOREVER (~(kal_u64)0)
@@ -128,6 +131,27 @@ int kal_event_accept(struct kal_event q, struct kal_listener l, kal_u64 tag);
  * waited for, its status in `word', whether it was terminated in `count'. kal_err_again: its end
  * is already awaited here. */
 int kal_event_exit(struct kal_event q, struct kal_process p, kal_u64 tag);
+
+/* Completes once a name in the directory `d' has changed since the submission: one was made or
+ * removed, or came to name something else, by whichever program (version 0.27.6). The result is 0
+ * and which name it was is not told: the caller looks. Several changes are one completion.
+ *
+ * SUBMIT, THEN LOOK. What changed before the submission is not told, so a caller submits, looks at
+ * the directory, and waits; when it completes it submits again before it looks again. Nothing is
+ * missed then, and the implementation remembers nothing between two submissions.
+ *
+ * Only the names of `d' are watched, not those beneath its directories. Where
+ * KAL_EVENT_PROP_WATCH_WRITES is stated it completes as well when a file of `d' was written; one
+ * environment tells of a directory's names alone, and there a program that has to see a file written
+ * in place asks for the time it was changed. Where `d' itself is removed it completes, and `d' is
+ * no longer what anything has the name of.
+ *
+ *   kal_err_not_supported  not stated, or the volume tells nobody of its changes (one that another
+ *                          computer holds may not)
+ *   kal_err_again          a watch is already submitted upon this handle
+ *   kal_err_no_space       the environment watches no more for this person; the caller looks from
+ *                          time to time instead */
+int kal_event_watch(struct kal_event q, struct kal_dir d, kal_u64 tag);
 
 /* A completion with this tag and no operation, from any context: what wakes a waiting context
  * from another. */

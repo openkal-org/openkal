@@ -220,6 +220,15 @@ struct kal_node_info {
                                                             * power. 0.27.4 */
 #define KAL_FS_PROP_LOCK_ASK       ((kal_uintptr)1u << 19) /* KAL_LOCK_ASK is
                                                             * answered here. 0.27.5 */
+#define KAL_FS_PROP_APART_NAMES    ((kal_uintptr)1u << 20) /* kal_fs_apart_begin is
+                                                            * answered of this
+                                                            * directory as `kept'.
+                                                            * 0.27.6 */
+#define KAL_FS_PROP_RENAME_KEEP_ACCESS ((kal_uintptr)1u << 21) /* KAL_RENAME_KEEP_ACCESS
+                                                            * is answered here. 0.27.6 */
+#define KAL_FS_PROP_NO_RESOLVE     ((kal_uintptr)1u << 22) /* THIS HANDLE carries
+                                                            * KAL_DIR_NO_RESOLVE.
+                                                            * 0.27.6 */
 
 /* Positions in the flags word of kal_fs_open. */
 #define KAL_OPEN_READ      ((kal_uintptr)1u << 0)
@@ -295,9 +304,10 @@ kal_uintptr kal_fs_props(struct kal_dir);
  * OPENING RESOLVES. Where a component of the name, or the name itself, is a
  * node whose content is another name, these operations act upon what it finally
  * refers to. A caller that wants the node itself asks `kal_fs_info' with
- * KAL_FS_NO_RESOLVE and `kal_fs_link_read'; there is no form of opening that
- * declines to resolve, because a program that opens a link in order to read its
- * bytes is asking the question `kal_fs_link_read' answers. */
+ * KAL_FS_NO_RESOLVE and `kal_fs_link_read'; there is no form of opening a link,
+ * because a program that opens one in order to read its bytes is asking the
+ * question `kal_fs_link_read' answers. A caller that is to be led nowhere, since
+ * others write in the directory, says so of the directory: KAL_DIR_NO_RESOLVE. */
 int kal_fs_open_dir(struct kal_dir base, const char* name, kal_uintptr len,
                     struct kal_dir* out);
 
@@ -422,7 +432,8 @@ int kal_fs_rename(struct kal_dir from, const char* a, kal_uintptr alen,
                   struct kal_dir to,   const char* b, kal_uintptr blen);
 
 /* Positions in the flags of kal_fs_rename_flags. */
-#define KAL_RENAME_NO_REPLACE ((kal_uintptr)1u << 0)
+#define KAL_RENAME_NO_REPLACE  ((kal_uintptr)1u << 0)
+#define KAL_RENAME_KEEP_ACCESS ((kal_uintptr)1u << 1)   /* 0.27.6 */
 
 /* kal_fs_rename with a flags word. Version 0.17.
  *
@@ -441,7 +452,21 @@ int kal_fs_rename(struct kal_dir from, const char* a, kal_uintptr alen,
  * operation natively where the volume does (`renameat2(RENAME_NOREPLACE)',
  * `renamex_np(RENAME_EXCL)', a rename that does not replace). A flag this
  * version has not assigned is kal_err_invalid. A flags word of zero is
- * kal_fs_rename. Clause 11 entry 25. */
+ * kal_fs_rename. Clause 11 entry 25.
+ *
+ * KAL_RENAME_KEEP_ACCESS (version 0.27.6): where `b' names a file that is
+ * replaced, the file that takes its name may be used by whoever could use the one
+ * it replaces, and by nobody else, and it may be started if that one could be. It
+ * is so before the name is its own: at no moment is it open to more. The way a
+ * program replaces a file is to write another beside it and to rename it; the
+ * other one is made with what the environment gives a new file, so a file only
+ * its owner could read became one anybody reads, and no operation here could say
+ * otherwise, since who may use a file is the environment's and not this
+ * interface's (entry 6). Nothing is stated here about who that is: it is carried
+ * from one file to the other unread. Where nothing has the name, `a' stays as it
+ * is. What cannot be carried is kal_err_permission, and nothing is renamed; asked
+ * of `to' it is KAL_FS_PROP_RENAME_KEEP_ACCESS, and elsewhere kal_err_not_supported.
+ * With KAL_RENAME_NO_REPLACE it is kal_err_invalid. Clause 11 entry 80. */
 int kal_fs_rename_flags(struct kal_dir from, const char* a, kal_uintptr alen,
                         struct kal_dir to,   const char* b, kal_uintptr blen,
                         kal_uintptr flags);
@@ -763,13 +788,19 @@ int kal_fs_list_next_info(struct kal_dir, kal_uintptr* iter,
  *                        not seen; nothing else is affected.
  *   KAL_DIR_RECORDED     each name reached beneath, and what was found, is
  *                        appended to `record' (below).
+ *   KAL_DIR_NO_RESOLVE   a name beneath is what has the name (version 0.27.6): no
+ *                        part of it is followed through a link, whoever makes one
+ *                        there meanwhile, and what is neither a file nor a
+ *                        directory is not opened, nor waited for. Either is
+ *                        kal_err_permission. A link is still asked about
+ *                        (KAL_FS_NO_RESOLVE), read, made, renamed and removed.
  *
  * The handle written to `out' is a new handle, released by kal_close,
  * whose rights are those of `d' less what `rights' withdraws and whose
  * statements are those of `d' and those `rights' adds: attenuation only takes
  * away. A directory opened beneath it has its rights and statements.
- * kal_fs_props of it states KAL_FS_PROP_READ_ONLY and KAL_FS_PROP_UNCHANGING
- * as they hold.
+ * kal_fs_props of it states KAL_FS_PROP_READ_ONLY, KAL_FS_PROP_UNCHANGING and
+ * KAL_FS_PROP_NO_RESOLVE as they hold.
  *
  * THE RECORD. With KAL_DIR_RECORDED, `rights->record' is a file opened for
  * writing; the implementation appends to it, for each distinct name and kind
@@ -795,6 +826,13 @@ int kal_fs_list_next_info(struct kal_dir, kal_uintptr* iter,
  * a kernel that implements openkal tomorrow --- and the answer belongs to the
  * handle through which the program reaches the tree, whatever runs it.
  *
+ * AND WHY NO_RESOLVE IS A RIGHT AND NOT A FLAG OF EACH OPENING. A directory others
+ * write in is one for every operation upon it, so a program that has to say it at
+ * each call has one call at which it forgot. Asking first and opening then leaves
+ * a moment between the two, and no program can close it: only the environment
+ * walks the name. An implementation written before 0.27.6 answers
+ * kal_err_invalid, as for any position it does not know.
+ *
  * kal_err_invalid for an unknown position in `rights->flags', a `self_size'
  * smaller than the fields before `record', or KAL_DIR_RECORDED without a
  * writable `record'; kal_err_not_supported where the volume does not state
@@ -809,6 +847,7 @@ struct kal_dir_rights {
 #define KAL_DIR_READ_ONLY  ((kal_uintptr)1u << 0)
 #define KAL_DIR_UNCHANGING ((kal_uintptr)1u << 1)
 #define KAL_DIR_RECORDED   ((kal_uintptr)1u << 2)
+#define KAL_DIR_NO_RESOLVE ((kal_uintptr)1u << 3)   /* 0.27.6 */
 
 int kal_fs_dir_attenuate(struct kal_dir d, const struct kal_dir_rights* rights,
                          struct kal_dir* out);
@@ -843,6 +882,44 @@ int kal_fs_dir_attenuate(struct kal_dir d, const struct kal_dir_rights* rights,
  * KAL_FS_PROP_APART, or it and that of `base' cannot be used together; nothing is
  * then written to `out'. */
 int kal_fs_dir_apart(struct kal_dir base, struct kal_dir kept, struct kal_dir* out);
+
+/* WHAT WAS CHANGED, AS `kept' HAS IT (version 0.27.6, clause 7.30). The names in one
+ * directory of the result that `kal_fs_dir_apart' made over `kept' and that may no
+ * longer be what `base' has there, with what became of each. `at' is the directory,
+ * a name beneath the result, and of length zero for the result itself. `base' is not
+ * looked at, and the result need not be held.
+ *
+ *   KAL_APART_WRITTEN    a node is there that is not the one of `base': made, or
+ *                        opened for writing, or marked
+ *   KAL_APART_REMOVED    nothing has the name any more
+ *   KAL_APART_BENEATH    the directory of `base' is there, and something beneath it is
+ *                        changed: ask with it as `at'
+ *   KAL_APART_REPLACED   a directory is there in which nothing is `base''s: whatever
+ *                        `base' had at the name is gone, and what it holds is told with
+ *                        it as `at'
+ *
+ * NO CHANGE IS LEFT OUT, AND A NAME MAY BE TOLD THAT IS AS IT WAS: a file opened for
+ * writing and not written, one written with what it held. A caller that has to know
+ * compares those, which are few, and nothing else --- where it had to compare
+ * everything `base' holds to find that one file is another.
+ *
+ * The iterator, the end and a name's length are as kal_fs_list_next has them; an
+ * iterator is passed with the `kept' that produced it. An `at' of which nothing is kept
+ * is kal_err_not_found: nothing beneath it is changed. While the result is held and
+ * written the answer is of some moment of it.
+ *
+ * kal_err_not_supported where `kept' does not state KAL_FS_PROP_APART_NAMES --- an
+ * environment that shares by copying keeps no such account --- and where `kept' holds
+ * what this implementation cannot tell the meaning of. The caller compares then. */
+#define KAL_APART_WRITTEN  1
+#define KAL_APART_REMOVED  2
+#define KAL_APART_BENEATH  3
+#define KAL_APART_REPLACED 4
+
+int kal_fs_apart_begin(struct kal_dir kept, const char* at, kal_uintptr len, kal_uintptr* iter);
+int kal_fs_apart_next (struct kal_dir kept, kal_uintptr* iter,
+                       char* name_out, kal_uintptr name_cap,
+                       kal_uintptr* name_len, int* what);
 
 #ifdef __cplusplus
 }

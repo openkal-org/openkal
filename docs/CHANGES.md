@@ -3,6 +3,23 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.6
+
+What a program had to put together with a gap in it (entry 80; a patch, clause 8). An implementation
+written against 0.27.5 conforms, claiming nothing.
+
+- **What was changed.** `kal_fs_apart_begin` and `kal_fs_apart_next` tell which names of a directory whose
+  changes are kept apart may be other than the base's (`KAL_FS_PROP_APART_NAMES`, clause 7.30). No change is
+  left out, and nobody compares what nobody touched.
+- **A name that leads nowhere.** `KAL_DIR_NO_RESOLVE` attenuates a directory handle: beneath it no link is
+  followed and nothing but a file or a directory is opened (clause 7.16).
+- **Who may use a file that replaces another.** `KAL_RENAME_KEEP_ACCESS` carries it over
+  (`KAL_FS_PROP_RENAME_KEEP_ACCESS`, clause 7.14).
+- **A directory's names.** `kal_event_watch` completes when one has changed (`KAL_EVENT_PROP_WATCH`, clause
+  7.24).
+- **A bound upon connecting.** `kal_timeout_conn_open`.
+- **How many directories a start gives.** `kal_process_max_grants`.
+
 ## Version 0.27.5
 
 A library in another's process, and the images of one (entries 78 and 79, clauses 10.2 and 12.3; a

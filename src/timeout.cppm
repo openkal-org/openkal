@@ -28,6 +28,7 @@ export import openkal.process;
 export using ::kal_timeout_read;
 export using ::kal_timeout_write;
 export using ::kal_timeout_accept;
+export using ::kal_timeout_conn_open;   // 0.27.6
 export using ::kal_timeout_recv_from;
 export using ::kal_timeout_wait_process;
 export using ::kal_timeout_granularity;
@@ -49,6 +50,13 @@ inline kal_intptr write(kal_stream s, const void* p, kal_uintptr n, kal_u64 ns) 
 inline kal::conn::conn_result accept(kal_listener l, kal_u64 ns) {
     kal_conn c{};
     const int e = kal_timeout_accept(l, ns, &c);
+    return { c, e };
+}
+
+// Shaped like kal::conn::open. Version 0.27.6.
+inline kal::conn::conn_result open(kal_uintptr shape, const kal_place& at, kal_u64 ns) {
+    kal_conn c{};
+    const int e = kal_timeout_conn_open(shape, &at, ns, &c);
     return { c, e };
 }
 

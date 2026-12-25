@@ -65,6 +65,8 @@ export using ::kal_fs_resolved_name;
 export using ::kal_fs_list_next_info;
 export using ::kal_fs_dir_attenuate;
 export using ::kal_fs_dir_apart;   // 0.27.4
+export using ::kal_fs_apart_begin;   // 0.27.6
+export using ::kal_fs_apart_next;    // 0.27.6
 export using ::kal_dir_rights;
 
 static_assert(sizeof(kal_dir)  == sizeof(kal_uintptr), "clause 7.2");
@@ -156,6 +158,11 @@ inline constexpr props apart{KAL_FS_PROP_APART};
 inline constexpr props durable_flush{KAL_FS_PROP_DURABLE_FLUSH};
 // Whether a lock would be granted is answered without taking it. Version 0.27.5.
 inline constexpr props lock_ask{KAL_FS_PROP_LOCK_ASK};
+// What was changed in a directory whose changes are kept apart is told; a rename
+// keeps who may use the file; this handle's names lead nowhere else. Version 0.27.6.
+inline constexpr props apart_names{KAL_FS_PROP_APART_NAMES};
+inline constexpr props rename_keep_access{KAL_FS_PROP_RENAME_KEEP_ACCESS};
+inline constexpr props names_not_resolved{KAL_FS_PROP_NO_RESOLVE};
 
 // What kal_fs_dir_attenuate takes away or states (0.23).
 struct dir_right_tag;
@@ -163,10 +170,16 @@ using dir_rights = kal::props<dir_right_tag>;
 inline constexpr dir_rights dir_read_only{KAL_DIR_READ_ONLY};
 inline constexpr dir_rights dir_unchanging{KAL_DIR_UNCHANGING};
 inline constexpr dir_rights dir_recorded{KAL_DIR_RECORDED};
+inline constexpr dir_rights dir_no_resolve{KAL_DIR_NO_RESOLVE};   // 0.27.6
 
 struct rename_flag_tag;
 using rename_flags = kal::props<rename_flag_tag>;
 inline constexpr rename_flags no_replace{KAL_RENAME_NO_REPLACE};
+inline constexpr rename_flags keep_access{KAL_RENAME_KEEP_ACCESS};   // 0.27.6
+
+// What became of a name in a directory whose changes are kept apart (kal_fs_apart_next). 0.27.6.
+enum : int { apart_written = KAL_APART_WRITTEN, apart_removed = KAL_APART_REMOVED,
+             apart_beneath = KAL_APART_BENEATH, apart_replaced = KAL_APART_REPLACED };
 
 enum : int { seek_set = KAL_SEEK_SET, seek_current = KAL_SEEK_CURRENT, seek_end = KAL_SEEK_END };
 

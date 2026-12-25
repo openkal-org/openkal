@@ -3,10 +3,68 @@ module okc.timeout;
 import openkal.types;
 import openkal.stream;
 import openkal.timeout;
+import openkal.conn;
+import openkal.fs;
+import openkal.time;
+import openkal.macros;
 import okc.report;
 import okc.spec;
 
 namespace okc::timeout {
+
+#ifdef MCPP_FEATURE_TIMEOUT
+namespace {
+
+// A CONNECT WITHIN A BOUND (0.27.6). A listener that accepts nobody is one whose program is paused or has stopped
+// answering; the environment lets some connectors wait at it, and the next one waited for as long as that lasts.
+void connecting() {
+#if defined(MCPP_FEATURE_WHOLE) && defined(MCPP_FEATURE_CONN) && defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_TIME)
+    const kal_dir here = kal::fs::working();
+    constexpr const char kName[] = "okc-conformance-bound.at";
+    kal_place at{ sizeof(kal_place), here, kName, sizeof kName - 1, nullptr };
+    kal_fs_remove(here, at.name, at.len);
+    kal_conn c{};
+    constexpr kal_u64 bound = 200000000ull;
+    if (kal_timeout_conn_open(0, &at, bound, &c) == kal_err_not_supported) {
+        unobserved(kind::behaviour, "a connect within a bound", "the implementation answers kal_err_not_supported");
+        return;
+    }
+    observe(kind::behaviour, kal_timeout_conn_open(0, &at, bound, &c) == kal_err_not_found && c.h == 0, "a connect within a bound where nothing listens is kal_err_not_found (0.27.6)");
+    kal_listener l{};
+    if (kal_conn_listen(0, &at, &l) != kal_ok) {
+        unobserved(kind::behaviour, "a connect within a bound", "no listener was made at a name");
+        return;
+    }
+    observe(kind::behaviour, kal_timeout_conn_open(0, &at, bound, &c) == kal_ok && c.h != 0, "one where somebody does is a connection");
+    if (c.h != 0) kal_close(kal_handle{ kal::macros::KAL_KIND_CONN_M, c.h });
+    // Nobody accepts: as many as the environment lets wait, and one more.
+    constexpr int kMost = 600;
+    static kal_conn waits[kMost];
+    int n = 0, e = kal_ok;
+    kal_duration t0 = 0;
+    for (; n < kMost && e == kal_ok; ++n) {
+        t0 = kal_time_monotonic();
+        waits[n] = kal_conn{};
+        e = kal_timeout_conn_open(0, &at, bound, &waits[n]);
+    }
+    if (e == kal_ok) {
+        unobserved(kind::behaviour, "a connect at a listener that takes no more", "600 connectors were let wait");
+    } else {
+        const kal_duration waited = kal_time_monotonic() - t0;
+        observe(kind::behaviour, e == kal_err_again && waits[n - 1].h == 0 && waited >= bound / 2 && waited < 50 * bound,
+                "one at a listener that takes no more waits for the bound, and is kal_err_again");
+    }
+    for (int i = 0; i < n; ++i)
+        if (waits[i].h != 0) kal_close(kal_handle{ kal::macros::KAL_KIND_CONN_M, waits[i].h });
+    kal_close(kal_handle{ kal::macros::KAL_KIND_LISTENER_M, l.h });
+    kal_fs_remove(here, at.name, at.len);
+#else
+    unobserved(kind::behaviour, "a connect within a bound", "the operation of 0.27.6 was not selected (--features whole,conn)");
+#endif
+}
+
+}  // namespace
+#endif
 
 void run() {
     heading("openkal.timeout");
@@ -64,6 +122,7 @@ void run() {
                 r == -kal_err_not_supported || r == -kal_err_io,
                 "a refusal is drawn from the closed error set");
     }
+    connecting();
 #endif
 }
 

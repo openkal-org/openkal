@@ -26,7 +26,7 @@ Declarations, and no definitions: every function is supplied by an implementatio
 | `openkal.prof` | what a program states about its own work to a measurement | optional |
 | `openkal.debug` | the name of an address in a program's own code | optional |
 | `openkal.secret` | a secret the environment keeps for the user | optional |
-| `openkal.event` | many sources in one wait: reads, writes, accepts and a program's end, completed in one queue (0.27.1) | optional |
+| `openkal.event` | many sources in one wait: reads, writes, accepts, a program's end and a directory's names, completed in one queue (0.27.1) | optional |
 
 An implementation provides an interface in whole or not at all (clause 3); a consumer learns which
 from the linker, from `kal_interfaces`, or before building from the package's

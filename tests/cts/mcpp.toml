@@ -18,7 +18,7 @@ repo        = "https://github.com/openkal-org/openkal"
 # What it depends upon is therefore openkal and the language. The formatting in
 # okc.report is the price of that, and it is sixty lines.
 [dependencies]
-openkal = "0.27.5"
+openkal = "0.27.6"
 
 # The implementation under examination is not named here.
 #
@@ -114,6 +114,9 @@ send     = ["event", "conn"]
 # suite built with it is another program: a run of its own beside the ordinary one, with the same
 # interfaces, and in none of the sets below.
 lent     = ["process"]
+# WHAT A PROGRAM PUT TOGETHER WITH A GAP IN IT (version 0.27.6, clause 11, entry 80): the operations of
+# a patch, each observed where the interfaces it is of are selected too. Its flags are observed without it.
+whole    = ["fs", "process", "time"]
 
 # `hosted' AND `standard' WERE HERE AND ARE GONE, BECAUSE THE SPECIFICATION'S
 # OWN NAME FOR THAT SET IS GONE.

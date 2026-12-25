@@ -1113,6 +1113,9 @@ void run() {
         }
         measure("starting a program and awaiting it", kal_time_monotonic() - t0, rounds);
     }
+#ifdef MCPP_FEATURE_WHOLE
+    observe(kind::behaviour, kal_process_max_grants() >= 16, "how many directories a start gives is told, and is at least sixteen (0.27.6)");
+#endif
     run_units();
     run_views();
     run_arrangement();
