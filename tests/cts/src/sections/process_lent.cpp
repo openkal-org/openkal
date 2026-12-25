@@ -6,9 +6,7 @@ import openkal.types;
 import openkal.process;
 import openkal.stream;
 import openkal.fs;
-#if defined(MCPP_FEATURE_PROF)
 import openkal.prof;
-#endif
 import okc.report;
 import okc.spec;
 
