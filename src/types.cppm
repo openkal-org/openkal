@@ -121,6 +121,7 @@ inline constexpr kal_uintptr job          = KAL_KIND_JOB;
 inline constexpr kal_uintptr secret       = KAL_KIND_SECRET;
 inline constexpr kal_uintptr datagram     = KAL_KIND_DATAGRAM;
 inline constexpr kal_uintptr stream_owned = KAL_KIND_STREAM_OWNED;    // the caller's to release
+inline constexpr kal_uintptr event        = KAL_KIND_EVENT;           // a queue; 0.27.6
 }
 
 }  // namespace kal
