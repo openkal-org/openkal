@@ -30,7 +30,7 @@ struct kal_datagram { kal_uintptr h; };
 #define KAL_DGRAM_PROP_IPV6      ((kal_uintptr)1u << 0)
 /* A message to an IPv4 broadcast address --- 255.255.255.255, or that of a network the environment is on ---
  * is sent to every host of the link, by any endpoint, and received by one whose address is unspecified and
- * whose port is the one it was sent to (version 0.27.7). NOTHING IS ASKED FOR FIRST: that a program may
+ * whose port is the one it was sent to (version 0.27.6). NOTHING IS ASKED FOR FIRST: that a program may
  * reach a network at all is decided before it starts (clause 7.25), and the option several systems want
  * set guards a program against itself. Where no link takes one, the send reports what one to an address
  * that nothing leads to does. Without the property such a message is refused, and an implementation does

@@ -98,7 +98,7 @@ void run() {
     kal::datagram::close(sender);
     kal::datagram::close(receiver);
 
-    // A MESSAGE TO EVERY HOST OF THE LINK (0.27.7, clause 11, entry 81). An environment without a link refuses one as it
+    // A MESSAGE TO EVERY HOST OF THE LINK (0.27.6, clause 11, entry 81). An environment without a link refuses one as it
     // refuses any address nothing leads to; what is observed is that nobody refuses it for want of a permission, and
     // that one that was sent comes back to an endpoint of this host as to any other's.
     if (kal::datagram::has(kal::datagram::broadcast)) {
@@ -113,7 +113,7 @@ void run() {
             all.port     = at.port;
             const char msg[] = "openkal to all";
             const kal_intptr w = kal_datagram_send_to(tells, msg, sizeof msg - 1, &all);
-            observe(kind::behaviour, w != -kal_err_permission && w != -kal_err_invalid, "a message to every host of the link is not refused for want of a permission (0.27.7)");
+            observe(kind::behaviour, w != -kal_err_permission && w != -kal_err_invalid, "a message to every host of the link is not refused for want of a permission (0.27.6)");
             if (w == static_cast<kal_intptr>(sizeof msg - 1)) {
                 // One to this endpoint alone follows, so that the wait ends where the link keeps the first to itself.
                 kal_endpoint own = loopback_v4(at.port);
@@ -121,7 +121,7 @@ void run() {
                 char buf[32] = {0};
                 kal_endpoint from{};
                 const kal_intptr r = kal_datagram_recv_from(hears, buf, sizeof buf, &from);
-                if (r == w) observe(kind::behaviour, buf[0] == 'o' && buf[8] == 't', "and is received as it was sent (0.27.7)");
+                if (r == w) observe(kind::behaviour, buf[0] == 'o' && buf[8] == 't', "and is received as it was sent (0.27.6)");
                 else unobserved(kind::behaviour, "a message to every host is received", "the link did not give it back to this host at once");
             } else {
                 unobserved(kind::behaviour, "a message to every host is received", "no link takes one here");
