@@ -219,20 +219,22 @@ void changed_names(kal_dir place) {
         observe(kind::behaviour, t.e == kal_ok && t.names == 0, "nothing is told of a directory in which nothing was changed (0.27.6)");
         const bool did = put(out, "over", "O") && put(out, "made", "m") && removed(out, "gone") == kal_ok && put(out, "d/made", "m") && removed(out, "d/gone") == kal_ok
                       && removed(out, "anew/old") == kal_ok && removed(out, "anew") == kal_ok && kal_fs_mkdir(out, "anew", 4) == kal_ok && kal_fs_mkdir(out, "anew/in", 7) == kal_ok
-                      && put(out, "anew/in/file", "f") && removed(out, "now-file") == kal_ok && put(out, "now-file", "f");
+                      && kal_fs_mkdir(out, "empty", 5) == kal_ok && kal_fs_mkdir(out, "d/empty", 7) == kal_ok && put(out, "anew/in/file", "f") && removed(out, "now-file") == kal_ok && put(out, "now-file", "f");
         t = told(kept, "");
         observe(kind::behaviour, did && t.e == kal_ok && t.of("over") == kal::fs::apart_written && t.of("made") == kal::fs::apart_written && t.of("gone") == kal::fs::apart_removed
                                      && t.of("d") == kal::fs::apart_beneath && t.of("anew") == kal::fs::apart_replaced && t.of("now-file") == kal::fs::apart_written,
                 "what was written, made, removed, changed beneath and replaced is told as that, while it is held");
-        observe(kind::behaviour, t.of("same") == 0 && t.of("e") == 0 && t.names == 6, "and what nobody touched is not told");
+        observe(kind::behaviour, t.of("same") == 0 && t.of("e") == 0 && t.names == 7, "and what nobody touched is not told");
+        observe(kind::behaviour, t.of("empty") == kal::fs::apart_replaced && told(kept, "d").of("empty") == kal::fs::apart_replaced && told(kept, "empty").names == 0,
+                "a directory that was made is told, and not only what is made in it");
         const told_of d = told(kept, "d"), anew = told(kept, "anew"), in = told(kept, "anew/in"), e = told(kept, "e"), over = told(kept, "over");
-        observe(kind::behaviour, d.e == kal_ok && d.names == 2 && d.of("made") == kal::fs::apart_written && d.of("gone") == kal::fs::apart_removed, "a directory beneath is told of when it is asked about");
+        observe(kind::behaviour, d.e == kal_ok && d.names == 3 && d.of("made") == kal::fs::apart_written && d.of("gone") == kal::fs::apart_removed, "a directory beneath is told of when it is asked about");
         observe(kind::behaviour, anew.e == kal_ok && anew.names == 1 && anew.of("in") == kal::fs::apart_replaced && in.e == kal_ok && in.of("file") == kal::fs::apart_written,
                 "all of a directory that took the place of another is told, and none of it is the base's");
         observe(kind::behaviour, e.e == kal_err_not_found && over.e == kal_err_not_found, "a directory in which nothing was changed, and what is none, are kal_err_not_found");
         kal::fs::close(out);
         t = told(kept, "");
-        observe(kind::behaviour, t.e == kal_ok && t.names == 6, "the same is told once nobody holds it");
+        observe(kind::behaviour, t.e == kal_ok && t.names == 7, "the same is told once nobody holds it");
     }
     if (base.h != 0) kal::fs::close(base);
     if (kept.h != 0) kal::fs::close(kept);
