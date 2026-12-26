@@ -1,4 +1,4 @@
-# openkal Specification, version 0.27.6
+# openkal Specification, version 0.27.7
 
 ## 1. Scope
 
@@ -3243,6 +3243,17 @@ The following are recorded so that they are not mistaken for oversights.
     7 and declined, for a program that wants to read the link; the one that wants
     not to be led by it had not been considered. A patch (clause 8): an
     implementation written against 0.27.5 conforms to 0.27.6, claiming none of them.
+81. **A message to every host of a link.** **Specified in 0.27.7**, as the meaning of
+    `KAL_DGRAM_PROP_BROADCAST`. The position was there with the interface and no implementation
+    claimed it: three systems refuse such a message until an option is set, and no
+    operation set it. A program that looks for its own machines on a link cannot do
+    without: trying each address is slow and looks like a scan. An operation to set the
+    option was considered and declined. The option was made to keep a program from
+    flooding a link by mistake, not to say who may; who may reach a network is said
+    before a program starts, and a second place that says it would be one more to get
+    wrong. So an endpoint is opened with it. Multicast is another matter, since it is
+    joined, and waits for a program that needs it. A patch (clause 8): an implementation
+    written against 0.27.6 conforms to 0.27.7, claiming nothing.
 
 ## 12. Images
 

@@ -3,6 +3,12 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.7
+
+What `KAL_DGRAM_PROP_BROADCAST` means (entry 81; a patch, clause 8): with it, a message to an IPv4 broadcast
+address reaches every host of the link, and nothing is asked for first. An implementation written against
+0.27.6 conforms, claiming nothing.
+
 ## Version 0.27.6
 
 What a program had to put together with a gap in it (entry 80; a patch, clause 8). An implementation
