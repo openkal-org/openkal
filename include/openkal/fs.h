@@ -580,7 +580,7 @@ int kal_fs_set_executable_at(struct kal_dir base, const char* name, kal_uintptr 
  * KAL_DIR_NO_RESOLVE no link is followed. A node that is neither a file nor a
  * directory is kal_err_invalid. An implementation that does not claim
  * KAL_FS_PROP_WRITABLE for the volume reports kal_err_not_supported and changes
- * nothing. */
+ * nothing, and so does one that records it of files alone, of a directory. */
 int kal_fs_set_writable_at(struct kal_dir base, const char* name, kal_uintptr len,
                            int writable);
 

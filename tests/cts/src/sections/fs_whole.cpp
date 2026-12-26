@@ -191,8 +191,11 @@ void may_be_written(kal_dir place) {
         observe(kind::behaviour, set(place, "record", 1) == kal_ok && asks(place, "record", 0, info) == kal_ok && info.writable == 1 && put(place, "record", "two")
                                      && holds(place, "record", "two"),
                 "the record is taken back by the same operation, and the file is written");
-        observe(kind::behaviour, set(place, "shut", 0) == kal_ok && asks(place, "shut", 0, info) == kal_ok && info.writable == 0 && holds(place, "shut/in", "two"),
-                "a directory is recorded as one that may not be written");
+        const int shut = set(place, "shut", 0);
+        if (shut == kal_err_not_supported)
+            unobserved(kind::behaviour, "a directory is recorded as one that may not be written", "the volume records it of files alone");
+        else observe(kind::behaviour, shut == kal_ok && asks(place, "shut", 0, info) == kal_ok && info.writable == 0 && holds(place, "shut/in", "two"),
+                     "a directory is recorded as one that may not be written");
         observe(kind::behaviour, set(place, "shut", 1) == kal_ok && asks(place, "shut", 0, info) == kal_ok && info.writable == 1 && put(place, "shut/new", "n")
                                      && removed(place, "shut/new") == kal_ok && removed(place, "shut/in") == kal_ok,
                 "once the record is taken back names are made in it and removed");
