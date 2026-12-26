@@ -94,6 +94,7 @@ kal_fs_seek                     6   0.3.0
 kal_fs_set_executable_at        6   0.13.0
 kal_fs_set_modified             6   0.5.0
 kal_fs_set_modified_at          6   0.10.0
+kal_fs_set_writable_at          6   0.27.6
 kal_fs_stream                   6   0.3.0   kal_stream_of       0.27.0
 kal_fs_truncate                 6   0.5.0
 kal_fs_unlock                   6   0.10.0

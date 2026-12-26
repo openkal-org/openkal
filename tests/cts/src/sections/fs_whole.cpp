@@ -174,6 +174,57 @@ void keeps_access(kal_dir place) {
             "with a rename that replaces nothing it is refused");
 }
 
+#ifdef MCPP_FEATURE_WHOLE
+// Whether a node may be written is the volume's record, set as it is told (7.11).
+void may_be_written(kal_dir place) {
+    const auto set = [](kal_dir d, const char* name, int writable) { return kal_fs_set_writable_at(d, name, length(name), writable); };
+    kal_node_info info;
+    const bool made = put(place, "record", "one") && kal_fs_mkdir(place, "shut", 4) == kal_ok && put(place, "shut/in", "two");
+    if (!made) {
+        unobserved(kind::behaviour, "whether a node may be written is recorded", "the nodes could not be made");
+    } else if ((kal_fs_props(place) & kal::fs::writable.bits) == 0) {
+        observe(kind::behaviour, set(place, "record", 0) == kal_err_not_supported && put(place, "record", "two"),
+                "recording whether a node may be written is refused where the volume keeps no such record (0.27.6)");
+    } else {
+        observe(kind::behaviour, set(place, "record", 0) == kal_ok && asks(place, "record", 0, info) == kal_ok && info.writable == 0 && holds(place, "record", "one"),
+                "a file is recorded as one that may not be written, and is read as before (0.27.6)");
+        observe(kind::behaviour, set(place, "record", 1) == kal_ok && asks(place, "record", 0, info) == kal_ok && info.writable == 1 && put(place, "record", "two")
+                                     && holds(place, "record", "two"),
+                "the record is taken back by the same operation, and the file is written");
+        observe(kind::behaviour, set(place, "shut", 0) == kal_ok && asks(place, "shut", 0, info) == kal_ok && info.writable == 0 && holds(place, "shut/in", "two"),
+                "a directory is recorded as one that may not be written");
+        observe(kind::behaviour, set(place, "shut", 1) == kal_ok && asks(place, "shut", 0, info) == kal_ok && info.writable == 1 && put(place, "shut/new", "n")
+                                     && removed(place, "shut/new") == kal_ok && removed(place, "shut/in") == kal_ok,
+                "once the record is taken back names are made in it and removed");
+        observe(kind::behaviour, set(place, "no-such", 1) == kal_err_not_found, "of a name that is not there nothing is recorded");
+        kal_dir_rights r{};
+        r.self_size = sizeof r;
+        r.flags = kal::fs::dir_read_only.bits;
+        kal_dir less{};
+        if (kal_fs_dir_attenuate(place, &r, &less) == kal_ok) {
+            observe(kind::behaviour, set(less, "record", 0) == kal_err_permission && put(place, "record", "three"), "nor through a handle that only reads");
+            kal::fs::close(less);
+        }
+        r.flags = kal::fs::dir_no_resolve.bits;
+        less = kal_dir{};
+        if (link(place, "to-record", "record") == kal_ok) {
+            if (kal_fs_dir_attenuate(place, &r, &less) == kal_ok) {
+                observe(kind::behaviour, set(less, "to-record", 0) == kal_err_permission && put(place, "record", "four") && set(less, "shut", 1) == kal_ok,
+                        "beneath a handle whose names lead nowhere no link is followed to a node");
+                kal::fs::close(less);
+            }
+            observe(kind::behaviour, set(place, "to-record", 0) == kal_ok && asks(place, "record", 0, info) == kal_ok && info.writable == 0
+                                         && set(place, "to-record", 1) == kal_ok,
+                    "and beneath any other it is, as opening follows it");
+            removed(place, "to-record");
+        }
+    }
+    removed(place, "shut/in");
+    removed(place, "shut");
+    removed(place, "record");
+}
+#endif
+
 #if defined(MCPP_FEATURE_WHOLE) && defined(MCPP_FEATURE_APART)
 // What is told of the names in one directory, as `<name>=<what>' and a space each; 0 where it is not one of these.
 struct told_of {
@@ -255,6 +306,11 @@ void run_whole() {
     }
     leads_nowhere(place);
     keeps_access(place);
+#ifdef MCPP_FEATURE_WHOLE
+    may_be_written(place);
+#else
+    unobserved(kind::behaviour, "whether a node may be written is recorded", "the operations of 0.27.6 were not selected (--features whole)");
+#endif
 #if defined(MCPP_FEATURE_WHOLE) && defined(MCPP_FEATURE_APART)
     changed_names(place);
 #else

@@ -1078,6 +1078,13 @@ claim `KAL_FS_PROP_MODIFIED_TIME` and reports `kal_err_not_supported`. An
 implementation that claims the position is required to perform the operation:
 clause 6.2 exists so that a claim is a claim about what can be done.
 
+Whether a node may be started is set as it is told since version 0.13
+(`kal_fs_set_executable_at`), and whether it may be written since 0.27.6
+(`kal_fs_set_writable_at`, `KAL_FS_PROP_WRITABLE`). Neither takes the open file: a
+file that may not be written is not opened to be written, and a directory its owner
+closed is not opened at all. A caller that is not to be led elsewhere by the name asks
+beneath a handle that carries `KAL_DIR_NO_RESOLVE` (clause 7.16).
+
 ### 7.12 One reserved name
 
 `openkal.fs` names things relative to a directory the program holds, and every
@@ -1174,6 +1181,10 @@ A file written anew beside another and renamed over it is a new file, and may be
 by whomever the environment lets use a new file. `KAL_RENAME_KEEP_ACCESS` (version
 0.27.6, entry 80) asks that it be usable as the one it replaces was. Who that is stays the
 environment's and is not told (entry 6); it is carried over before the name is.
+
+A directory may be recorded as one that may not be written, and an environment that
+heeds the record then refuses to remove a name in it. Its owner takes the record back
+(clause 7.11).
 
 ### 7.15 The null device at a position
 
@@ -3211,23 +3222,26 @@ The following are recorded so that they are not mistaken for oversights.
     program above this interface can state them completely, and there is one party in a
     process to provide them. Only the prefix of their names is reserved, so that an
     image can be examined without knowing its loader.
-80. **What a program had to put together, with a gap in it.** **Specified in 0.27.6**, as
-    `kal_fs_apart_begin` and `kal_fs_apart_next` (clause 7.30), `KAL_DIR_NO_RESOLVE`
-    (clause 7.16), `KAL_RENAME_KEEP_ACCESS` (clause 7.14), `kal_event_watch` (clause
-    7.24), `kal_timeout_conn_open` and `kal_process_limits`. Each was met by an
-    environment that runs programs for agents and takes back what they did, written
-    above the interface and on three systems. It compared a project of fifty thousand
-    files with its record at the end of every run, because nothing told it which had been
-    written. It opened a file that a run had made in three steps --- look, open, look
-    whether it is the same --- with a moment between them that another program may use. A
-    file only its owner could read was one anybody could after its new version had been
-    renamed over it. An editor's view of a directory asked for it again and again. A
-    command that connected to a service whose process was paused waited without end, and
-    one that gave a start more directories than it carries learned of the number by
-    failing. None is a new kind of resource: each is an operation there is, told to do
-    in one act what a program did in several. Opening without following links was
-    considered in entry 7 and declined, for a program that wants to read the link; the
-    one that wants not to be led by it had not been considered. A patch (clause 8): an
+80. **What a program had to put together, with a gap in it.** **Specified in
+    0.27.6**, as `kal_fs_apart_begin` and `kal_fs_apart_next` (clause 7.30),
+    `KAL_DIR_NO_RESOLVE` (clause 7.16), `KAL_RENAME_KEEP_ACCESS` (clause 7.14),
+    `kal_event_watch` (clause 7.24), `kal_fs_set_writable_at` (clause 7.11),
+    `kal_timeout_conn_open` and `kal_process_limits`. Each was met by an environment
+    that runs programs for agents and takes back what they did, written above the
+    interface and on three systems. It compared a project of fifty thousand files
+    with its record at the end of every run, because nothing told it which had been
+    written. It opened a file that a run had made in three steps --- look, open,
+    look whether it is the same --- with a moment between them that another program
+    may use. A file only its owner could read was one anybody could after its new
+    version had been renamed over it. An editor's view of a directory asked for it
+    again and again. A command that connected to a service whose process was paused
+    waited without end, and one that gave a start more directories than it carries
+    learned of the number by failing. What a run's programs had fetched lay in
+    directories they closed behind them, and nobody could remove it. None is a new
+    kind of resource: each is an operation there is, told to do in one act what a
+    program did in several. Opening without following links was considered in entry
+    7 and declined, for a program that wants to read the link; the one that wants
+    not to be led by it had not been considered. A patch (clause 8): an
     implementation written against 0.27.5 conforms to 0.27.6, claiming none of them.
 
 ## 12. Images

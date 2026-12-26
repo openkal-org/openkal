@@ -229,6 +229,11 @@ struct kal_node_info {
 #define KAL_FS_PROP_NO_RESOLVE     ((kal_uintptr)1u << 22) /* THIS HANDLE carries
                                                             * KAL_DIR_NO_RESOLVE.
                                                             * 0.27.6 */
+#define KAL_FS_PROP_WRITABLE       ((kal_uintptr)1u << 23) /* the volume records
+                                                            * whether a node may be
+                                                            * written, and
+                                                            * kal_fs_set_writable_at
+                                                            * is answered here. 0.27.6 */
 
 /* Positions in the flags word of kal_fs_open. */
 #define KAL_OPEN_READ      ((kal_uintptr)1u << 0)
@@ -553,6 +558,31 @@ int kal_fs_set_modified_at(struct kal_dir base, const char* name, kal_uintptr le
  * claims the position shall be able to perform this. */
 int kal_fs_set_executable_at(struct kal_dir base, const char* name, kal_uintptr len,
                              int executable);
+
+/* Records whether a NAME's node may be written. Version 0.27.6.
+ *
+ * THE INVERSE OF KAL_INFO_WRITABLE, which clause 7.11 admits as it did the one
+ * above. The measurement: a program closes a directory of its own once it is
+ * complete, as a language's cache of what it fetched does, and no name in such a
+ * directory is removed any more. Whoever had started that program and was to
+ * remove what it left was refused, with no way to take the record back.
+ *
+ * Non-zero makes the node one that its owner may write; no other caller gains
+ * anything. Of a directory that is to list it and to make, rename and remove names
+ * in it, and an environment that records the three apart records all of them. Zero
+ * makes the node one that nobody may write. Whether a directory so recorded refuses
+ * a change of its names is the environment's.
+ *
+ * It is not a permission operation, for the reason given at KAL_INFO_EXECUTABLE: it
+ * names nobody. It is for the node's owner, and kal_err_permission for anybody else.
+ *
+ * The name is resolved, as opening resolves; beneath a handle that carries
+ * KAL_DIR_NO_RESOLVE no link is followed. A node that is neither a file nor a
+ * directory is kal_err_invalid. An implementation that does not claim
+ * KAL_FS_PROP_WRITABLE for the volume reports kal_err_not_supported and changes
+ * nothing. */
+int kal_fs_set_writable_at(struct kal_dir base, const char* name, kal_uintptr len,
+                           int writable);
 
 /* Excluding other holders from a range of a file. Version 0.10.
  *

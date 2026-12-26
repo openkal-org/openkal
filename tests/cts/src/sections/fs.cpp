@@ -1272,7 +1272,8 @@ void run() {
                                     | kal::fs::list_info | kal::fs::hard_links
                                     | kal::fs::apart | kal::fs::durable_flush
                                     | kal::fs::lock_ask | kal::fs::apart_names
-                                    | kal::fs::rename_keep_access | kal::fs::names_not_resolved).bits;
+                                    | kal::fs::rename_keep_access | kal::fs::names_not_resolved
+                                    | kal::fs::writable).bits;
         observe(kind::abi, (kal_fs_props(here()) & ~assigned) == 0,
                 "the capability word contains no position the specification has not assigned");
 

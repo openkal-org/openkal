@@ -107,6 +107,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_fs_set_executable_at);
     (void)sizeof(&kal_fs_set_modified);
     (void)sizeof(&kal_fs_set_modified_at);
+    (void)sizeof(&kal_fs_set_writable_at);
     (void)sizeof(&kal_fs_truncate);
     (void)sizeof(&kal_fs_unlock);
     (void)sizeof(&kal_fs_write_at);
@@ -281,6 +282,7 @@ void okc_declarations_c(void)
 #pragma weak kal_fs_set_executable_at
 #pragma weak kal_fs_set_modified
 #pragma weak kal_fs_set_modified_at
+#pragma weak kal_fs_set_writable_at
 #pragma weak kal_fs_truncate
 #pragma weak kal_fs_unlock
 #pragma weak kal_fs_write_at
@@ -455,6 +457,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_fs_set_executable_at != 0;
     n += (const void*)&kal_fs_set_modified != 0;
     n += (const void*)&kal_fs_set_modified_at != 0;
+    n += (const void*)&kal_fs_set_writable_at != 0;
     n += (const void*)&kal_fs_truncate != 0;
     n += (const void*)&kal_fs_unlock != 0;
     n += (const void*)&kal_fs_write_at != 0;

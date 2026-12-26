@@ -47,6 +47,7 @@ export using ::kal_fs_file_info;
 export using ::kal_fs_set_modified;
 export using ::kal_fs_set_modified_at;
 export using ::kal_fs_set_executable_at;
+export using ::kal_fs_set_writable_at;      // 0.27.6
 export using ::kal_fs_lock;
 export using ::kal_fs_unlock;
 export using ::kal_fs_capacity;
@@ -159,10 +160,12 @@ inline constexpr props durable_flush{KAL_FS_PROP_DURABLE_FLUSH};
 // Whether a lock would be granted is answered without taking it. Version 0.27.5.
 inline constexpr props lock_ask{KAL_FS_PROP_LOCK_ASK};
 // What was changed in a directory whose changes are kept apart is told; a rename
-// keeps who may use the file; this handle's names lead nowhere else. Version 0.27.6.
+// keeps who may use the file; this handle's names lead nowhere else; whether a node may
+// be written is recorded, and set by kal_fs_set_writable_at. Version 0.27.6.
 inline constexpr props apart_names{KAL_FS_PROP_APART_NAMES};
 inline constexpr props rename_keep_access{KAL_FS_PROP_RENAME_KEEP_ACCESS};
 inline constexpr props names_not_resolved{KAL_FS_PROP_NO_RESOLVE};
+inline constexpr props writable{KAL_FS_PROP_WRITABLE};
 
 // What kal_fs_dir_attenuate takes away or states (0.23).
 struct dir_right_tag;

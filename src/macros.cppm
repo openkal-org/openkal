@@ -103,6 +103,7 @@ inline constexpr kal_uintptr KAL_FS_PROP_RENAME_KEEP_ACCESS_M   = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_FS_PROP_RENAME_NO_REPLACE_M    = (kal_uintptr)(KAL_FS_PROP_RENAME_NO_REPLACE);
 inline constexpr kal_uintptr KAL_FS_PROP_RESOLVED_NAME_M        = (kal_uintptr)(KAL_FS_PROP_RESOLVED_NAME);
 inline constexpr kal_uintptr KAL_FS_PROP_UNCHANGING_M           = (kal_uintptr)(KAL_FS_PROP_UNCHANGING);
+inline constexpr kal_uintptr KAL_FS_PROP_WRITABLE_M             = (kal_uintptr)(KAL_FS_PROP_WRITABLE);
 inline constexpr kal_uintptr KAL_IFACE_ABORT_M                  = (kal_uintptr)(KAL_IFACE_ABORT);
 inline constexpr kal_uintptr KAL_IFACE_CONN_M                   = (kal_uintptr)(KAL_IFACE_CONN);
 inline constexpr kal_uintptr KAL_IFACE_DATAGRAM_M               = (kal_uintptr)(KAL_IFACE_DATAGRAM);

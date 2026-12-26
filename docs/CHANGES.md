@@ -15,6 +15,8 @@ written against 0.27.5 conforms, claiming nothing.
   followed and nothing but a file or a directory is opened (clause 7.16).
 - **Who may use a file that replaces another.** `KAL_RENAME_KEEP_ACCESS` carries it over
   (`KAL_FS_PROP_RENAME_KEEP_ACCESS`, clause 7.14).
+- **Whether a node may be written** is set as it is told: `kal_fs_set_writable_at` (`KAL_FS_PROP_WRITABLE`,
+  clause 7.11). Who removes what a program left takes back the record of a directory that program closed.
 - **A directory's names.** `kal_event_watch` completes when one has changed (`KAL_EVENT_PROP_WATCH`, clause
   7.24).
 - **A bound upon connecting.** `kal_timeout_conn_open`.

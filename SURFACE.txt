@@ -86,6 +86,7 @@ kal_fs_seek
 kal_fs_set_executable_at
 kal_fs_set_modified
 kal_fs_set_modified_at
+kal_fs_set_writable_at
 kal_fs_truncate
 kal_fs_unlock
 kal_fs_write_at
