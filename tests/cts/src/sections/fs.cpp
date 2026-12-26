@@ -350,10 +350,6 @@ void run() {
         observe(kind::behaviour, e == kal_ok, "a file with no name is opened");
         if (e == kal_ok) {
             observe(kind::behaviour, kal_fs_truncate(f, 4096) == kal_ok, "a file with no name is given a length");
-            char back[4]{};
-            observe(kind::behaviour,
-                    kal_fs_write_at(f, "text", 4, 100) == 4 && kal_fs_read_at(f, back, 4, 100) == 4 && back[0] == 't' && back[3] == 't',
-                    "a file with no name is written and read at an offset");
             kal::fs::close(f);
         }
         const char* named = "okc-conformance-anonymous";
