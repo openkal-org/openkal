@@ -56,6 +56,8 @@ kal_time_wall
 # openkal.random
 kal_random_fill
 # openkal.fs
+kal_fs_apart_begin
+kal_fs_apart_next
 kal_fs_capacity
 kal_fs_dir_apart
 kal_fs_dir_attenuate
@@ -84,6 +86,7 @@ kal_fs_seek
 kal_fs_set_executable_at
 kal_fs_set_modified
 kal_fs_set_modified_at
+kal_fs_set_writable_at
 kal_fs_truncate
 kal_fs_unlock
 kal_fs_write_at
@@ -104,6 +107,7 @@ kal_process_job_resume
 kal_process_job_retire
 kal_process_job_terminate
 kal_process_job_usage
+kal_process_limits
 kal_process_name
 kal_process_open_id
 kal_process_self
@@ -157,6 +161,7 @@ kal_datagram_send_to
 kal_space_start
 # openkal.timeout
 kal_timeout_accept
+kal_timeout_conn_open
 kal_timeout_granularity
 kal_timeout_read
 kal_timeout_recv_from
@@ -199,4 +204,5 @@ kal_event_read
 kal_event_recv
 kal_event_send
 kal_event_wait
+kal_event_watch
 kal_event_write

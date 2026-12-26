@@ -1,4 +1,4 @@
-# openkal Specification, version 0.27.5
+# openkal Specification, version 0.27.6
 
 ## 1. Scope
 
@@ -1078,6 +1078,13 @@ claim `KAL_FS_PROP_MODIFIED_TIME` and reports `kal_err_not_supported`. An
 implementation that claims the position is required to perform the operation:
 clause 6.2 exists so that a claim is a claim about what can be done.
 
+Whether a node may be started is set as it is told since version 0.13
+(`kal_fs_set_executable_at`), and whether it may be written since 0.27.6
+(`kal_fs_set_writable_at`, `KAL_FS_PROP_WRITABLE`). Neither takes the open file: a
+file that may not be written is not opened to be written, and a directory its owner
+closed is not opened at all. A caller that is not to be led elsewhere by the name asks
+beneath a handle that carries `KAL_DIR_NO_RESOLVE` (clause 7.16).
+
 ### 7.12 One reserved name
 
 `openkal.fs` names things relative to a directory the program holds, and every
@@ -1170,6 +1177,15 @@ both succeed for a file that can only be read (stated in version 0.27.4). One
 environment refuses both unless it is told to pass over that record. Measured: git
 keeps its objects as such files, and no program could remove a repository there.
 
+A file written anew beside another and renamed over it is a new file, and may be used
+by whomever the environment lets use a new file. `KAL_RENAME_KEEP_ACCESS` (version
+0.27.6, entry 80) asks that it be usable as the one it replaces was. Who that is stays the
+environment's and is not told (entry 6); it is carried over before the name is.
+
+A directory may be recorded as one that may not be written, and an environment that
+heeds the record then refuses to remove a name in it. Its owner takes the record back
+(clause 7.11).
+
 ### 7.15 The null device at a position
 
 A position of `kal_spawn_streams` is inherited, or receives a stream the caller
@@ -1197,7 +1213,8 @@ the caller for as long as the program runs.
 `kal_fs_dir_attenuate` derives from a directory handle one that reaches the same
 directory with less: read-only (`KAL_DIR_READ_ONLY`), with the holder's
 statement that nothing beneath changes (`KAL_DIR_UNCHANGING`), or recording the
-names reached beneath it (`KAL_DIR_RECORDED`). A derived handle has the rights
+names reached beneath it (`KAL_DIR_RECORDED`), or in which a name is what has the
+name and leads nowhere (`KAL_DIR_NO_RESOLVE`, version 0.27.6). A derived handle has the rights
 of the one it came from less those withdrawn, and the statements of both;
 nothing restores a right. A directory opened beneath it has its rights and
 statements, and so does a program it is granted to. The rights are held by the
@@ -1206,6 +1223,18 @@ answers from what it read before, under `KAL_DIR_UNCHANGING`, is answering a
 question the holder declared settled. The record is the holder's file, appended
 in whole entries by every program holding a handle on it, and ended by `e` for
 each program that ended normally (`fs.h`). Clause 11, entry 53.
+
+**A directory others write in.** A name is followed through the links in it, and
+whoever may write in a directory can have a name there lead anywhere, also between
+a look and the opening. A program that reads or writes there for somebody else
+than whoever wrote in it --- takes a build's results, unpacks into a directory, serves
+one --- is led out of it, and no order of the other operations prevents that: only
+the environment walks a name. Through a handle with `KAL_DIR_NO_RESOLVE` no part of
+a name is followed, and nothing is opened that is neither a file nor a directory, so
+that a pipe in the place of a file holds nobody; both are `kal_err_permission`, as
+what any other right withholds is. The natural shapes: a statement of the opening
+that covers the whole name (Linux, macOS); an opening of each part that takes a link
+as the link it is (Windows). Clause 11, entry 80.
 
 ### 7.17 A preference about cost
 
@@ -1548,6 +1577,14 @@ waited for.
    connection takes no other, and its peer receives what was sent before and
    then the end. For the same reason a receive is performed once the message is
    whole, not once its first bytes have come.
+7. A watch (`kal_event_watch`, version 0.27.6, entry 80, `KAL_EVENT_PROP_WATCH`)
+   completes once a name in a directory has changed since it was submitted. Which
+   one is not told, nor how often, nor what changed before: a caller submits, then
+   looks, and whatever changes after its look completes the wait. An implementation
+   that told names would have to keep them between two submissions, and to say when
+   it had kept too few; the environments beneath do lose some, and a caller that
+   looks has lost nothing. What a file holds is written without its name changing:
+   whether that completes a watch too is `KAL_EVENT_PROP_WATCH_WRITES`.
 
 The natural shapes: an I/O completion port (Windows), whose operations are the
 environment's own overlapped ones, whose pipes `kal_process_pipe` opens
@@ -1701,8 +1738,18 @@ A program can compose the effect by copying, at the cost of everything the
 directory holds, every time. An environment shares what is not changed and
 composes it in a few calls, and only the environment can show the result to a
 program that opens files by itself; the operation is admitted for that difference.
-Which files were changed is not part of it: a program that wants to know compares
-what it finds with what it had recorded.
+
+**Which names were changed** (version 0.27.6, entry 80). An environment that shares
+what is not changed keeps an account of what is, or it could not read the one or the
+other. `kal_fs_apart_begin` and `kal_fs_apart_next` read it from `kept`, a directory at
+a time: a node written, a name removed, a directory with something changed beneath it,
+a directory that took the place of another. **No change is left out; a name that is as it
+was may be told**, since an environment decides at the opening and not at the writing.
+Until 0.27.6 the text sent a program that wants to know to compare everything with what
+it had recorded. Measured: 217 milliseconds to find that nothing of fifty thousand files
+had changed, at the end of every run, where the account is empty. An environment that
+shares by copying keeps none, and answers `kal_err_not_supported`
+(`KAL_FS_PROP_APART_NAMES`); the caller compares there.
 
 The natural shapes: a union of two directories, attached where only its handle
 reaches it (Linux); a copy that shares every block until it is written (macOS, and
@@ -3175,6 +3222,27 @@ The following are recorded so that they are not mistaken for oversights.
     program above this interface can state them completely, and there is one party in a
     process to provide them. Only the prefix of their names is reserved, so that an
     image can be examined without knowing its loader.
+80. **What a program had to put together, with a gap in it.** **Specified in
+    0.27.6**, as `kal_fs_apart_begin` and `kal_fs_apart_next` (clause 7.30),
+    `KAL_DIR_NO_RESOLVE` (clause 7.16), `KAL_RENAME_KEEP_ACCESS` (clause 7.14),
+    `kal_event_watch` (clause 7.24), `kal_fs_set_writable_at` (clause 7.11),
+    `kal_timeout_conn_open` and `kal_process_limits`. Each was met by an environment
+    that runs programs for agents and takes back what they did, written above the
+    interface and on three systems. It compared a project of fifty thousand files
+    with its record at the end of every run, because nothing told it which had been
+    written. It opened a file that a run had made in three steps --- look, open,
+    look whether it is the same --- with a moment between them that another program
+    may use. A file only its owner could read was one anybody could after its new
+    version had been renamed over it. An editor's view of a directory asked for it
+    again and again. A command that connected to a service whose process was paused
+    waited without end, and one that gave a start more directories than it carries
+    learned of the number by failing. What a run's programs had fetched lay in
+    directories they closed behind them, and nobody could remove it. None is a new
+    kind of resource: each is an operation there is, told to do in one act what a
+    program did in several. Opening without following links was considered in entry
+    7 and declined, for a program that wants to read the link; the one that wants
+    not to be led by it had not been considered. A patch (clause 8): an
+    implementation written against 0.27.5 conforms to 0.27.6, claiming none of them.
 
 ## 12. Images
 

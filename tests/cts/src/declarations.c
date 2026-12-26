@@ -65,6 +65,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_event_recv);
     (void)sizeof(&kal_event_send);
     (void)sizeof(&kal_event_wait);
+    (void)sizeof(&kal_event_watch);
     (void)sizeof(&kal_event_write);
     (void)sizeof(&kal_exec_alloc);
     (void)sizeof(&kal_exec_alloc_at);
@@ -76,6 +77,8 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_exec_seal_part);
     (void)sizeof(&kal_exit);
     (void)sizeof(&kal_free);
+    (void)sizeof(&kal_fs_apart_begin);
+    (void)sizeof(&kal_fs_apart_next);
     (void)sizeof(&kal_fs_capacity);
     (void)sizeof(&kal_fs_dir_apart);
     (void)sizeof(&kal_fs_dir_attenuate);
@@ -104,6 +107,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_fs_set_executable_at);
     (void)sizeof(&kal_fs_set_modified);
     (void)sizeof(&kal_fs_set_modified_at);
+    (void)sizeof(&kal_fs_set_writable_at);
     (void)sizeof(&kal_fs_truncate);
     (void)sizeof(&kal_fs_unlock);
     (void)sizeof(&kal_fs_write_at);
@@ -128,6 +132,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_process_job_retire);
     (void)sizeof(&kal_process_job_terminate);
     (void)sizeof(&kal_process_job_usage);
+    (void)sizeof(&kal_process_limits);
     (void)sizeof(&kal_process_name);
     (void)sizeof(&kal_process_open_id);
     (void)sizeof(&kal_process_pipe);
@@ -183,6 +188,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_time_monotonic);
     (void)sizeof(&kal_time_monotonic_granularity);
     (void)sizeof(&kal_timeout_accept);
+    (void)sizeof(&kal_timeout_conn_open);
     (void)sizeof(&kal_timeout_granularity);
     (void)sizeof(&kal_timeout_read);
     (void)sizeof(&kal_timeout_recv_from);
@@ -234,6 +240,7 @@ void okc_declarations_c(void)
 #pragma weak kal_event_recv
 #pragma weak kal_event_send
 #pragma weak kal_event_wait
+#pragma weak kal_event_watch
 #pragma weak kal_event_write
 #pragma weak kal_exec_alloc
 #pragma weak kal_exec_alloc_at
@@ -245,6 +252,8 @@ void okc_declarations_c(void)
 #pragma weak kal_exec_seal_part
 #pragma weak kal_exit
 #pragma weak kal_free
+#pragma weak kal_fs_apart_begin
+#pragma weak kal_fs_apart_next
 #pragma weak kal_fs_capacity
 #pragma weak kal_fs_dir_apart
 #pragma weak kal_fs_dir_attenuate
@@ -273,6 +282,7 @@ void okc_declarations_c(void)
 #pragma weak kal_fs_set_executable_at
 #pragma weak kal_fs_set_modified
 #pragma weak kal_fs_set_modified_at
+#pragma weak kal_fs_set_writable_at
 #pragma weak kal_fs_truncate
 #pragma weak kal_fs_unlock
 #pragma weak kal_fs_write_at
@@ -297,6 +307,7 @@ void okc_declarations_c(void)
 #pragma weak kal_process_job_retire
 #pragma weak kal_process_job_terminate
 #pragma weak kal_process_job_usage
+#pragma weak kal_process_limits
 #pragma weak kal_process_name
 #pragma weak kal_process_open_id
 #pragma weak kal_process_pipe
@@ -352,6 +363,7 @@ void okc_declarations_c(void)
 #pragma weak kal_time_monotonic
 #pragma weak kal_time_monotonic_granularity
 #pragma weak kal_timeout_accept
+#pragma weak kal_timeout_conn_open
 #pragma weak kal_timeout_granularity
 #pragma weak kal_timeout_read
 #pragma weak kal_timeout_recv_from
@@ -403,6 +415,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_event_recv != 0;
     n += (const void*)&kal_event_send != 0;
     n += (const void*)&kal_event_wait != 0;
+    n += (const void*)&kal_event_watch != 0;
     n += (const void*)&kal_event_write != 0;
     n += (const void*)&kal_exec_alloc != 0;
     n += (const void*)&kal_exec_alloc_at != 0;
@@ -414,6 +427,8 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_exec_seal_part != 0;
     n += (const void*)&kal_exit != 0;
     n += (const void*)&kal_free != 0;
+    n += (const void*)&kal_fs_apart_begin != 0;
+    n += (const void*)&kal_fs_apart_next != 0;
     n += (const void*)&kal_fs_capacity != 0;
     n += (const void*)&kal_fs_dir_apart != 0;
     n += (const void*)&kal_fs_dir_attenuate != 0;
@@ -442,6 +457,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_fs_set_executable_at != 0;
     n += (const void*)&kal_fs_set_modified != 0;
     n += (const void*)&kal_fs_set_modified_at != 0;
+    n += (const void*)&kal_fs_set_writable_at != 0;
     n += (const void*)&kal_fs_truncate != 0;
     n += (const void*)&kal_fs_unlock != 0;
     n += (const void*)&kal_fs_write_at != 0;
@@ -466,6 +482,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_process_job_retire != 0;
     n += (const void*)&kal_process_job_terminate != 0;
     n += (const void*)&kal_process_job_usage != 0;
+    n += (const void*)&kal_process_limits != 0;
     n += (const void*)&kal_process_name != 0;
     n += (const void*)&kal_process_open_id != 0;
     n += (const void*)&kal_process_pipe != 0;
@@ -521,6 +538,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_time_monotonic != 0;
     n += (const void*)&kal_time_monotonic_granularity != 0;
     n += (const void*)&kal_timeout_accept != 0;
+    n += (const void*)&kal_timeout_conn_open != 0;
     n += (const void*)&kal_timeout_granularity != 0;
     n += (const void*)&kal_timeout_read != 0;
     n += (const void*)&kal_timeout_recv_from != 0;

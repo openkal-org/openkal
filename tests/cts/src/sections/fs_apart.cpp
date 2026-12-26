@@ -14,6 +14,33 @@ import okc.child;
 // A DIRECTORY WHOSE CHANGES ARE KEPT APART (0.27.4, clause 7.30). The operation is a
 // patch's (clause 8), so it is observed in the feature `apart'.
 namespace okc::fs {
+#ifdef MCPP_FEATURE_FS
+// Everything beneath `name', by the operations any program has: what the
+// implementation arranged in a directory it was given is removed as the rest is.
+bool remove_tree(kal_dir in, const char* name, kal_uintptr len, int depth) {
+    if (kal_fs_remove(in, name, len) == kal_ok) return true;
+    kal_dir d{};
+    if (depth > 8 || kal_fs_open_dir(in, name, len, &d) != kal_ok) return false;
+    // Collected before they are removed: a listing over which entries vanish may skip one.
+    for (int pass = 0; pass < 64; ++pass) {
+        kal_uintptr iter = 0;
+        bool any = false;
+        if (kal_fs_list_begin(d, &iter) != kal_ok) break;
+        char names[16][256]; kal_uintptr lens[16]; int n = 0;
+        while (iter != 0 && n < 16) {
+            int k = 0;
+            if (kal_fs_list_next(d, &iter, names[n], sizeof names[n], &lens[n], &k) != kal_ok) break;
+            if (lens[n] != 0) ++n;
+        }
+        for (int i = 0; i < n; ++i) any = remove_tree(d, names[i], lens[i], depth + 1) || any;
+        if (!any) break;
+        kal::fs::close(d);
+        if (kal_fs_open_dir(in, name, len, &d) != kal_ok) return true;
+    }
+    kal::fs::close(d);
+    return kal_fs_remove(in, name, len) == kal_ok;
+}
+#endif
 #if defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_APART)
 namespace {
 
@@ -53,32 +80,6 @@ int entries(kal_dir d) {
     }
     return n;
 }
-// Everything beneath `name', by the operations any program has: what the
-// implementation arranged in a directory it was given is removed as the rest is.
-bool remove_tree(kal_dir in, const char* name, kal_uintptr len, int depth = 0) {
-    if (kal_fs_remove(in, name, len) == kal_ok) return true;
-    kal_dir d{};
-    if (depth > 8 || kal_fs_open_dir(in, name, len, &d) != kal_ok) return false;
-    // Collected before they are removed: a listing over which entries vanish may skip one.
-    for (int pass = 0; pass < 64; ++pass) {
-        kal_uintptr iter = 0;
-        bool any = false;
-        if (kal_fs_list_begin(d, &iter) != kal_ok) break;
-        char names[16][256]; kal_uintptr lens[16]; int n = 0;
-        while (iter != 0 && n < 16) {
-            int k = 0;
-            if (kal_fs_list_next(d, &iter, names[n], sizeof names[n], &lens[n], &k) != kal_ok) break;
-            if (lens[n] != 0) ++n;
-        }
-        for (int i = 0; i < n; ++i) any = remove_tree(d, names[i], lens[i], depth + 1) || any;
-        if (!any) break;
-        kal::fs::close(d);
-        if (kal_fs_open_dir(in, name, len, &d) != kal_ok) return true;
-    }
-    kal::fs::close(d);
-    return kal_fs_remove(in, name, len) == kal_ok;
-}
-
 constexpr const char* kBase = "okc-conformance-base.dir";
 constexpr const char* kKept = "okc-conformance-kept.dir";
 

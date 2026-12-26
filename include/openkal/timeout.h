@@ -39,6 +39,13 @@ kal_intptr kal_timeout_write(struct kal_stream s, const void* buf, kal_uintptr l
 
 int kal_timeout_accept(struct kal_listener l, kal_u64 timeout_ns, struct kal_conn* out);
 
+/* kal_conn_open (version 0.27.6). A listener that is there and accepts nobody --- its program is
+ * paused, or has stopped answering --- takes as many connectors as the environment lets wait at it,
+ * and the next one waits in kal_conn_open for as long as that lasts. An address nobody answers at is
+ * waited for as long as the environment sees fit, which is minutes. After an expiry there is no
+ * connection and nothing goes on in its place. */
+int kal_timeout_conn_open(kal_uintptr shape, const struct kal_place* at, kal_u64 timeout_ns, struct kal_conn* out);
+
 kal_intptr kal_timeout_recv_from(struct kal_datagram d, void* buf, kal_uintptr len,
                                  struct kal_endpoint* from, kal_u64 timeout_ns);
 

@@ -62,6 +62,8 @@ kal_random_fill                 5   0.7.0
 kal_random_props                5   0.7.0   kal_props           0.27.0
 
 # openkal.fs
+kal_fs_apart_begin              6   0.27.6
+kal_fs_apart_next               6   0.27.6
 kal_fs_capacity                 6   0.10.0
 kal_fs_close_dir                6   0.3.0   kal_close           0.27.0
 kal_fs_close_file               6   0.3.0   kal_close           0.27.0
@@ -92,6 +94,7 @@ kal_fs_seek                     6   0.3.0
 kal_fs_set_executable_at        6   0.13.0
 kal_fs_set_modified             6   0.5.0
 kal_fs_set_modified_at          6   0.10.0
+kal_fs_set_writable_at          6   0.27.6
 kal_fs_stream                   6   0.3.0   kal_stream_of       0.27.0
 kal_fs_truncate                 6   0.5.0
 kal_fs_unlock                   6   0.10.0
@@ -117,6 +120,7 @@ kal_process_job_resume          7   0.27.4
 kal_process_job_retire          7   0.24.0
 kal_process_job_terminate       7   0.11.0
 kal_process_job_usage           7   0.20.0
+kal_process_limits              7   0.27.6
 kal_process_name                7   0.27.4
 kal_process_open_id             7   0.17.0
 kal_process_pipe                7   0.27.0
@@ -197,6 +201,7 @@ kal_space_start                 13  0.8.0
 
 # openkal.timeout
 kal_timeout_accept              14  0.8.0
+kal_timeout_conn_open           14  0.27.6
 kal_timeout_granularity         14  0.9.0
 kal_timeout_read                14  0.8.0
 kal_timeout_recv_from           14  0.8.0
@@ -262,4 +267,5 @@ kal_event_read                  21  0.27.1
 kal_event_recv                  21  0.27.1
 kal_event_send                  21  0.27.4
 kal_event_wait                  21  0.27.1
+kal_event_watch                 21  0.27.6
 kal_event_write                 21  0.27.1

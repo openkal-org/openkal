@@ -1042,6 +1042,11 @@ int kal_process_job_reference(struct kal_job, char* reference,
  * that keeps none reports kal_err_not_supported. */
 kal_intptr kal_process_name(struct kal_process, char* out, kal_uintptr cap);
 
+/* The most directories one start gives (`kal_spawn.grants'), as this implementation carries them: at
+ * least 16. More is kal_err_invalid at the start; a caller that has them from a person says so before
+ * it starts anything, or gives the directory above them (version 0.27.6). */
+int kal_process_limits(kal_uintptr* grants);
+
 #ifdef __cplusplus
 }
 #endif

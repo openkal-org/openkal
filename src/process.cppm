@@ -47,6 +47,7 @@ export using ::kal_process_job_pause;       // 0.27.4
 export using ::kal_process_job_resume;      // 0.27.4
 export using ::kal_process_job_reference;   // 0.27.4
 export using ::kal_process_name;            // 0.27.4
+export using ::kal_process_limits;          // 0.27.6
 export using ::kal_job_usage;
 export using ::kal_process_stop_requested;
 export using ::kal_process_end_as_requested;

@@ -565,6 +565,73 @@ void ends(kal_event q) {
     kal::process::close(child);
 }
 
+#if defined(MCPP_FEATURE_WHOLE) && defined(MCPP_FEATURE_FS)
+// A directory's names (0.27.6, clause 7.24, item 7).
+void names_of_a_directory(kal_event q) {
+    constexpr const char kPlace[] = "okc-conformance-watched.dir";
+    constexpr kal_uintptr kLength = sizeof kPlace - 1;
+    const kal_dir here = kal::fs::working();
+    kal_dir d{}, again{};
+    kal_fs_mkdir(here, kPlace, kLength);
+    if (kal_fs_open_dir(here, kPlace, kLength, &d) != kal_ok || kal_fs_open_dir(here, kPlace, kLength, &again) != kal_ok) {
+        unobserved(kind::behaviour, "a directory's names are watched", "the directory could not be made");
+        return;
+    }
+    const auto put = [&](kal_dir in, const char* name, kal::fs::open_flags how) {
+        kal_file f{};
+        if (kal::fs::open_file(in, name, 1, how, &f) != kal_ok) return false;
+        const bool written = kal_stream_write(kal::fs::stream_of(f), "x", 1) == 1;
+        kal::fs::close(f);
+        return written;
+    };
+    constexpr auto anew = kal::fs::open::write | kal::fs::open::create | kal::fs::open::truncate;
+    const auto settled = [&](kal_u64 tag, kal_u64 ns, int& extra) { return take(q, tag, ns, extra); };
+    int extra = 0;
+    put(d, "a", anew);
+    const int e = kal_event_watch(q, d, 60);
+    if (!kal::event::has(kal::event::watch) || e == kal_err_not_supported) {
+        observe(kind::behaviour, e == kal_err_not_supported, "a watch upon a directory's names is refused where it is not stated, or the volume tells nobody (0.27.6)");
+    } else {
+        observe(kind::behaviour, e == kal_ok && !settled(60, second / 20, extra).found && extra == 0, "a watch waits, and what changed before it is not told (0.27.6)");
+        observe(kind::behaviour, kal_event_watch(q, d, 61) == kal_err_again, "a second upon one handle is kal_err_again");
+        observe(kind::behaviour, kal_event_watch(q, again, 62) == kal_ok && put(d, "b", anew), "another handle of the directory is watched beside it");
+        taken one{}, two{};
+        for (int i = 0; i < 40 && !(one.found && two.found); ++i) {
+            kal_completion c[4];
+            for (auto& x : c) x = kal::event::blank();
+            const kal_intptr n = kal_event_wait(q, c, 4, second / 10);
+            for (kal_intptr k = 0; k < n; ++k) {
+                taken& t = c[k].tag == 60 ? one : two;
+                extra += t.found || (c[k].tag != 60 && c[k].tag != 62);
+                t.found = true; t.result = c[k].result;
+            }
+        }
+        observe(kind::behaviour, one.found && one.result == 0 && two.found && two.result == 0 && extra == 0, "a name made completes both, once each");
+        put(d, "c", anew);
+        observe(kind::behaviour, kal_event_watch(q, d, 63) == kal_ok && kal_fs_rename(d, "c", 1, d, "e", 1) == kal_ok && settled(63, 4 * second, extra).found, "a name that becomes another completes one");
+        observe(kind::behaviour, kal_event_watch(q, d, 64) == kal_ok && kal_fs_remove(d, "e", 1) == kal_ok && settled(64, 4 * second, extra).found, "a name removed completes one");
+        kal_event_watch(q, d, 65);
+        put(d, "b", kal::fs::open::write);
+        const bool told = settled(65, kal::event::has(kal::event::watch_writes) ? 4 * second : second / 20, extra).found;
+        if (kal::event::has(kal::event::watch_writes))
+            observe(kind::behaviour, told, "a file written in place completes one where that is stated");
+        else if (told) kal_event_watch(q, d, 65);
+        if (!told || !kal::event::has(kal::event::watch_writes)) kal_event_cancel(q, 65);
+        while (take(q, 65, 0, extra).found) {}
+        observe(kind::behaviour, kal_event_watch(q, d, 66) == kal_ok && kal_event_cancel(q, 66) == kal_ok && settled(66, second, extra).result == -kal_err_closed, "one that is cancelled completes with kal_err_closed");
+        observe(kind::behaviour, kal_event_watch(q, d, 67) == kal_ok, "and the directory is watched again");
+        kal::fs::close(d);
+        d = kal_dir{};
+        observe(kind::behaviour, settled(67, second, extra).result == -kal_err_closed, "one whose directory is released completes with kal_err_closed");
+    }
+    if (d.h != 0) kal::fs::close(d);
+    kal_fs_remove(again, "a", 1);
+    kal_fs_remove(again, "b", 1);
+    kal::fs::close(again);
+    observe(kind::behaviour, kal_fs_remove(here, kPlace, kLength) == kal_ok, "a directory that was watched is removed as any other");
+}
+#endif
+
 }  // namespace
 #endif
 
@@ -602,6 +669,11 @@ void run() {
     unobserved(kind::behaviour, "operations upon a connection", "openkal.conn was not selected");
 #endif
     ends(q);
+#if defined(MCPP_FEATURE_WHOLE) && defined(MCPP_FEATURE_FS)
+    names_of_a_directory(q);
+#else
+    unobserved(kind::behaviour, "a directory's names are watched", "the operation of 0.27.6 was not selected (--features whole)");
+#endif
     kal::event::close(q);
 #endif
 }
