@@ -1775,6 +1775,14 @@ what names them, and has nothing to order them by unless one of the two is known
 have arrived. A volume in memory does not state it, nor one of which the
 environment says that its device may still hold what was written.
 
+What names the contents is the directory's, and is committed by `kal_fs_flush_dir`
+(version 0.27.6): where the volume states `KAL_FS_PROP_DURABLE_NAMES`, the names the
+directory holds when it succeeds outlast the loss of power. It is about that directory
+alone, neither about what the files hold nor about a directory beneath it. The two
+positions are separate because one environment commits a file and promises nothing of a
+name. To replace a file durably is composed of a flush, a rename and this, and is no
+operation here.
+
 ### 7.31 A request to end
 
 `kal_process_terminate` requests the end of one started program. What the program
@@ -3264,6 +3272,22 @@ The following are recorded so that they are not mistaken for oversights.
     programs that looked whether it was there kept everybody else waiting for seconds. A
     failure would have been defensible, had it been told apart; the connection is better,
     since what was sent is not lost and there is nothing to tell apart.
+83. **A directory's names, committed.** **Specified in 0.27.6**, clause 7.30, as
+    `kal_fs_flush_dir` and `KAL_FS_PROP_DURABLE_NAMES`. Clause 7.30 said that a program
+    writes contents and then what names them, and that one of the two has to be known to
+    have arrived; it gave that for the contents alone. A program above the interface
+    wrote a file, flushed it, renamed it and told whoever asked that it was kept: in a
+    machine whose power was cut then, the name was lost in 15 of 15 cuts. It cannot be
+    composed. A file made in the directory and flushed brings the names with it on a
+    volume with one log for all that changes, which is that volume's matter and no
+    promise. The means is every environment's own: `fsync` takes a directory on Linux and
+    macOS, and an operation upon it is declared for every node on Fuchsia. It is missing here
+    because a file and a directory are two kinds of handle, and the flush was given to
+    one. Windows documents nothing of the kind, so the position is claimed for each volume,
+    as `KAL_FS_PROP_RENAME_NO_REPLACE` is. Considered and declined: a rename that returns
+    when it is durable, which Windows has, which the others compose of these two, and which
+    says nothing of a name that was made or removed. A patch (clause 8): an implementation
+    written against 0.27.5 conforms to 0.27.6, claiming nothing.
 
 ## 12. Images
 
