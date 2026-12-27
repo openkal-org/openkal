@@ -3280,7 +3280,8 @@ The following are recorded so that they are not mistaken for oversights.
     machine whose power was cut then, the name was lost in 15 of 15 cuts. It cannot be
     composed. A file made in the directory and flushed brings the names with it on a
     volume with one log for all that changes, which is that volume's matter and no
-    promise. The means is every environment's own: `fsync` takes a directory on Linux and
+    promise: observed on ext4, XFS and btrfs, and not on F2FS, where the names were as
+    they had been before. The means is every environment's own: `fsync` takes a directory on Linux and
     macOS, and an operation upon it is declared for every node on Fuchsia. It is missing here
     because a file and a directory are two kinds of handle, and the flush was given to
     one. Windows documents nothing of the kind, so the position is claimed for each volume,
