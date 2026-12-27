@@ -102,7 +102,8 @@ int kal_conn_pair(kal_uintptr shape, struct kal_conn* a, struct kal_conn* b);
 int kal_conn_listen(kal_uintptr shape, const struct kal_place* at, struct kal_listener* out);
 
 /* The next connection a listener has, waiting for one. A connection opened but never accepted ends ---
- * kal_err_closed at the connector --- when the listener is released or its program ends. */
+ * kal_err_closed at the connector --- when the listener is released or its program ends. One whose
+ * connector has closed its end already is accepted: what was sent is received, and then its end. */
 int kal_conn_accept(struct kal_listener l, struct kal_conn* out);
 
 /* A connection to whatever listens at a place. A connector may send before it is accepted. */

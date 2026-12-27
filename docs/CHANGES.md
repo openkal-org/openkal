@@ -23,6 +23,8 @@ written against 0.27.5 conforms, claiming nothing.
 - **How many directories a start gives.** `kal_process_limits`.
 - **A message to every host of a link** (entry 81): what `KAL_DGRAM_PROP_BROADCAST` means. With it, one to an
   IPv4 broadcast address is sent, and nothing is asked for first.
+- **A connector that came and went** (entry 82) is accepted: what it sent is received, and then its end. An accept
+  that fails says something about the listener.
 
 ## Version 0.27.5
 

@@ -1437,9 +1437,12 @@ on such a connection, so the start itself does not grow.
 small for its bytes or its handles, the receive reports `kal_err_no_space`
 together with what the message needs, and the message stays. Messages are
 received in the order sent. A connector may send before it is accepted; what it
-sent is received once `kal_conn_accept` gives the other end. A connection the
-listener never accepted ends when the listener is released or its program ends,
-and the connector's end then reports `kal_err_closed`.
+sent is received once `kal_conn_accept` gives the other end. One that has closed
+its end by then is accepted all the same: what it sent is received, and then its
+end is reported, so an accept that fails says something about the listener
+(version 0.27.6, entry 82). A connection the listener never accepted ends when
+the listener is released or its program ends, and the connector's end then
+reports `kal_err_closed`.
 
 **A handle carried** remains the sender's; the receiver obtains a handle of its
 own to the same resource, of the kind it was sent as --- except a stream, which
@@ -3254,6 +3257,13 @@ The following are recorded so that they are not mistaken for oversights.
     wrong. So an endpoint is opened with it. Multicast is another matter, since it is
     joined, and waits for a program that needs it. A patch (clause 8): an implementation
     written against 0.27.5 conforms to 0.27.6, claiming nothing.
+82. **A connector that came and went.** **Specified in 0.27.6**, as a sentence of clause
+    7.22. Two implementations accepted it and a third reported a failure of the device, where
+    the system refuses an option on a socket whose peer has gone. A bus that took the
+    failure for a want of descriptors rested before it accepted again, and a hundred
+    programs that looked whether it was there kept everybody else waiting for seconds. A
+    failure would have been defensible, had it been told apart; the connection is better,
+    since what was sent is not lost and there is nothing to tell apart.
 
 ## 12. Images
 
