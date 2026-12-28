@@ -1137,6 +1137,27 @@ void run() {
                        "the implementation does not claim prop_locks for this volume");
         }
 
+        // --- the names a directory holds, committed --------------------------
+        //
+        // That they outlast the loss of power is not observed here: a program that
+        // is told so cannot take the power away. What is observed is that the
+        // operation answers for the directory it is given, and leaves it as it is.
+        {
+            put_file(kName, "named");
+            const bool claimed = (kal_fs_props(here()) & kal::fs::durable_names.bits) != 0;
+            const int  e       = kal_fs_flush_dir(here());
+            observe(kind::behaviour, claimed ? e == kal_ok : (e == kal_ok || e == kal_err_not_supported),
+                    "a directory's names are committed, or it is said that this environment has nothing to ask");
+            kal_node_info i{};
+            i.self_size = sizeof i;
+            observe(kind::behaviour, kal_fs_info(here(), kName, length(kName), 0, kal::fs::field::kind, &i) == kal_ok
+                                         && i.kind == kal_node_file,
+                    "and are what they were");
+            observe(kind::behaviour, kal_fs_flush_dir(kal_dir{}) == kal_err_invalid || !claimed,
+                    "a handle that is none is invalid");
+            kal_fs_remove(here(), kName, length(kName));
+        }
+
         // --- how much the volume holds --------------------------------------
         if ((kal_fs_props(here()) & kal::fs::capacity.bits) != 0) {
             kal_u64 total = 0, available = 0;
@@ -1273,7 +1294,7 @@ void run() {
                                     | kal::fs::apart | kal::fs::durable_flush
                                     | kal::fs::lock_ask | kal::fs::apart_names
                                     | kal::fs::rename_keep_access | kal::fs::names_not_resolved
-                                    | kal::fs::writable).bits;
+                                    | kal::fs::writable | kal::fs::durable_names).bits;
         observe(kind::abi, (kal_fs_props(here()) & ~assigned) == 0,
                 "the capability word contains no position the specification has not assigned");
 

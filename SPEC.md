@@ -1437,9 +1437,12 @@ on such a connection, so the start itself does not grow.
 small for its bytes or its handles, the receive reports `kal_err_no_space`
 together with what the message needs, and the message stays. Messages are
 received in the order sent. A connector may send before it is accepted; what it
-sent is received once `kal_conn_accept` gives the other end. A connection the
-listener never accepted ends when the listener is released or its program ends,
-and the connector's end then reports `kal_err_closed`.
+sent is received once `kal_conn_accept` gives the other end. One that has closed
+its end by then is accepted all the same: what it sent is received, and then its
+end is reported, so an accept that fails says something about the listener
+(version 0.27.6, entry 82). A connection the listener never accepted ends when
+the listener is released or its program ends, and the connector's end then
+reports `kal_err_closed`.
 
 **A handle carried** remains the sender's; the receiver obtains a handle of its
 own to the same resource, of the kind it was sent as --- except a stream, which
@@ -1771,6 +1774,14 @@ implementation's own buffers; a program that keeps a history writes contents, th
 what names them, and has nothing to order them by unless one of the two is known to
 have arrived. A volume in memory does not state it, nor one of which the
 environment says that its device may still hold what was written.
+
+What names the contents is the directory's, and is committed by `kal_fs_flush_dir`
+(version 0.27.6): where the volume states `KAL_FS_PROP_DURABLE_NAMES`, the names the
+directory holds when it succeeds outlast the loss of power. It is about that directory
+alone, neither about what the files hold nor about a directory beneath it. The two
+positions are separate because one environment commits a file and promises nothing of a
+name. To replace a file durably is composed of a flush, a rename and this, and is no
+operation here.
 
 ### 7.31 A request to end
 
@@ -3243,6 +3254,41 @@ The following are recorded so that they are not mistaken for oversights.
     7 and declined, for a program that wants to read the link; the one that wants
     not to be led by it had not been considered. A patch (clause 8): an
     implementation written against 0.27.5 conforms to 0.27.6, claiming none of them.
+81. **A message to every host of a link.** **Specified in 0.27.6**, as the meaning of
+    `KAL_DGRAM_PROP_BROADCAST`. The position was there with the interface and no implementation
+    claimed it: three systems refuse such a message until an option is set, and no
+    operation set it. A program that looks for its own machines on a link cannot do
+    without: trying each address is slow and looks like a scan. An operation to set the
+    option was considered and declined. The option was made to keep a program from
+    flooding a link by mistake, not to say who may; who may reach a network is said
+    before a program starts, and a second place that says it would be one more to get
+    wrong. So an endpoint is opened with it. Multicast is another matter, since it is
+    joined, and waits for a program that needs it. A patch (clause 8): an implementation
+    written against 0.27.5 conforms to 0.27.6, claiming nothing.
+82. **A connector that came and went.** **Specified in 0.27.6**, as a sentence of clause
+    7.22. Two implementations accepted it and a third reported a failure of the device, where
+    the system refuses an option on a socket whose peer has gone. A bus that took the
+    failure for a want of descriptors rested before it accepted again, and a hundred
+    programs that looked whether it was there kept everybody else waiting for seconds. A
+    failure would have been defensible, had it been told apart; the connection is better,
+    since what was sent is not lost and there is nothing to tell apart.
+83. **A directory's names, committed.** **Specified in 0.27.6**, clause 7.30, as
+    `kal_fs_flush_dir` and `KAL_FS_PROP_DURABLE_NAMES`. Clause 7.30 said that a program
+    writes contents and then what names them, and that one of the two has to be known to
+    have arrived; it gave that for the contents alone. A program above the interface
+    wrote a file, flushed it, renamed it and told whoever asked that it was kept: in a
+    machine whose power was cut then, the name was lost in 15 of 15 cuts. It cannot be
+    composed. A file made in the directory and flushed brings the names with it on a
+    volume with one log for all that changes, which is that volume's matter and no
+    promise: observed on ext4, XFS and btrfs, and not on F2FS, where the names were as
+    they had been before. The means is every environment's own: `fsync` takes a directory on Linux and
+    macOS, and an operation upon it is declared for every node on Fuchsia. It is missing here
+    because a file and a directory are two kinds of handle, and the flush was given to
+    one. Windows documents nothing of the kind, so the position is claimed for each volume,
+    as `KAL_FS_PROP_RENAME_NO_REPLACE` is. Considered and declined: a rename that returns
+    when it is durable, which Windows has, which the others compose of these two, and which
+    says nothing of a name that was made or removed. A patch (clause 8): an implementation
+    written against 0.27.5 conforms to 0.27.6, claiming nothing.
 
 ## 12. Images
 

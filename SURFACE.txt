@@ -62,6 +62,7 @@ kal_fs_capacity
 kal_fs_dir_apart
 kal_fs_dir_attenuate
 kal_fs_file_info
+kal_fs_flush_dir
 kal_fs_hard_link
 kal_fs_info
 kal_fs_link_create

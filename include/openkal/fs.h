@@ -234,6 +234,11 @@ struct kal_node_info {
                                                             * written, and
                                                             * kal_fs_set_writable_at
                                                             * is answered here. 0.27.6 */
+#define KAL_FS_PROP_DURABLE_NAMES  ((kal_uintptr)1u << 24) /* the names a directory
+                                                            * here holds when
+                                                            * kal_fs_flush_dir of it
+                                                            * succeeds outlast the loss
+                                                            * of power. 0.27.6 */
 
 /* Positions in the flags word of kal_fs_open. */
 #define KAL_OPEN_READ      ((kal_uintptr)1u << 0)
@@ -675,6 +680,29 @@ int kal_fs_unlock(struct kal_file, kal_u64 start, kal_u64 len);
  *
  * Either pointer may be null, for a caller that wants one of the two. */
 int kal_fs_capacity(struct kal_dir, kal_u64* total, kal_u64* available);
+
+/* Commits the names a directory holds: those it was given, those that were
+ * replaced and those that were taken from it before this is called. Version
+ * 0.27.6.
+ *
+ * A NAME IS THE DIRECTORY'S AND NOT THE FILE'S. kal_stream_flush commits what a
+ * file holds; a rename changes a directory, and a file that was flushed and then
+ * renamed may after the loss of power be whole beneath the name it had before.
+ * Where the directory's volume states KAL_FS_PROP_DURABLE_NAMES, what the names
+ * in it lead to when this succeeds outlasts the loss of power.
+ *
+ *   - It is about this directory's own names. What the files hold is committed
+ *     by their streams, and what a directory beneath it holds by a call upon
+ *     that one. A directory that was just made is a name of the one it is in.
+ *   - A volume that does not state the position is asked for what it does, as a
+ *     flush of a stream is. An implementation whose environment has nothing to
+ *     ask reports kal_err_not_supported.
+ *   - A caller that may not read the directory may be refused, with
+ *     kal_err_permission.
+ *
+ * Replacing a file so that either the old one or the new one is there, whatever
+ * happens, is composed: write beside it, flush, rename, and this. */
+int kal_fs_flush_dir(struct kal_dir);
 
 /* Nodes whose content is another name.
  *

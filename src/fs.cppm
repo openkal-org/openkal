@@ -48,6 +48,7 @@ export using ::kal_fs_set_modified;
 export using ::kal_fs_set_modified_at;
 export using ::kal_fs_set_executable_at;
 export using ::kal_fs_set_writable_at;      // 0.27.6
+export using ::kal_fs_flush_dir;            // 0.27.6
 export using ::kal_fs_lock;
 export using ::kal_fs_unlock;
 export using ::kal_fs_capacity;
@@ -166,6 +167,8 @@ inline constexpr props apart_names{KAL_FS_PROP_APART_NAMES};
 inline constexpr props rename_keep_access{KAL_FS_PROP_RENAME_KEEP_ACCESS};
 inline constexpr props names_not_resolved{KAL_FS_PROP_NO_RESOLVE};
 inline constexpr props writable{KAL_FS_PROP_WRITABLE};
+// The names a directory holds outlast the loss of power once kal_fs_flush_dir of it succeeded. Version 0.27.6.
+inline constexpr props durable_names{KAL_FS_PROP_DURABLE_NAMES};
 
 // What kal_fs_dir_attenuate takes away or states (0.23).
 struct dir_right_tag;

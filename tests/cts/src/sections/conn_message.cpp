@@ -312,6 +312,28 @@ void rendezvous() {
         kal_fs_remove(here, name, len);
     }
 
+    // One whose connector has gone is accepted, and says so where it is used.
+    kal_listener late{};
+    if (listen_name(kMessages, here, name, len, &late) == kal_ok) {
+        kal_conn brief{}, told{};
+        const bool made = connect_name(kMessages, here, name, len, &brief) == kal_ok && msg_send(brief, "bye", 3, nullptr, 0) == kal_ok;
+        if (made) conn_close(brief);
+        const bool taken = made && kal_conn_accept(late, &told) == kal_ok;
+        observe(kind::behaviour, taken, "a connection whose connector has closed its end already is accepted");
+        if (taken) {
+            char b[4];
+            kal_uintptr n = 0, count = 0;
+            observe(kind::behaviour,
+                    msg_receive(told, b, sizeof b, &n, nullptr, 0, &count) == kal_ok && n == 3 && same(b, "bye", 3)
+                        && msg_receive(told, b, sizeof b, &n, nullptr, 0, &count) == kal_err_closed,
+                    "what the connector sent before it closed is received, and then kal_err_closed");
+            observe(kind::behaviour, msg_send(told, "x", 1, nullptr, 0) == kal_err_closed, "a send to it is kal_err_closed");
+            conn_close(told);
+        }
+        listener_close(late);
+        kal_fs_remove(here, name, len);
+    }
+
     kal_conn none{};
     observe(kind::behaviour, connect_name(kMessages, here, name, len, &none) == kal_err_not_found,
             "a message connection opened at a name nothing listens at is kal_err_not_found");

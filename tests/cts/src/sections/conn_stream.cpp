@@ -352,6 +352,17 @@ void run_streams() {
                     conn_close(s);
                 }
                 if (cr == kal_ok) conn_close(c);
+                // One whose connector has gone is accepted, and says so where it is used.
+                kal_conn brief{}, told{};
+                const bool gone = connect_name(kStream, here, name, len, &brief) == kal_ok
+                               && kal_stream_write(conn_stream(brief), "bye", 3) == 3;
+                if (gone) conn_close(brief);
+                char b[4] = {};
+                const bool taken = gone && kal_conn_accept(l, &told) == kal_ok;
+                observe(kind::behaviour,
+                        taken && kal_stream_read(conn_stream(told), b, 4) == 3 && b[2] == 'e' && kal_stream_read(conn_stream(told), b, 4) == 0,
+                        "a connection whose connector has closed its end already is accepted, with what it sent");
+                if (taken) conn_close(told);
                 listener_close(l);
             }
             kal_fs_remove(here, name, len);

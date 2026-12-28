@@ -83,6 +83,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_fs_dir_apart);
     (void)sizeof(&kal_fs_dir_attenuate);
     (void)sizeof(&kal_fs_file_info);
+    (void)sizeof(&kal_fs_flush_dir);
     (void)sizeof(&kal_fs_hard_link);
     (void)sizeof(&kal_fs_info);
     (void)sizeof(&kal_fs_link_create);
@@ -258,6 +259,7 @@ void okc_declarations_c(void)
 #pragma weak kal_fs_dir_apart
 #pragma weak kal_fs_dir_attenuate
 #pragma weak kal_fs_file_info
+#pragma weak kal_fs_flush_dir
 #pragma weak kal_fs_hard_link
 #pragma weak kal_fs_info
 #pragma weak kal_fs_link_create
@@ -433,6 +435,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_fs_dir_apart != 0;
     n += (const void*)&kal_fs_dir_attenuate != 0;
     n += (const void*)&kal_fs_file_info != 0;
+    n += (const void*)&kal_fs_flush_dir != 0;
     n += (const void*)&kal_fs_hard_link != 0;
     n += (const void*)&kal_fs_info != 0;
     n += (const void*)&kal_fs_link_create != 0;

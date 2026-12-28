@@ -70,6 +70,7 @@ kal_fs_close_file               6   0.3.0   kal_close           0.27.0
 kal_fs_dir_apart                6   0.27.4
 kal_fs_dir_attenuate            6   0.23.0
 kal_fs_file_info                6   0.5.0
+kal_fs_flush_dir                6   0.27.6
 kal_fs_hard_link                6   0.25.0
 kal_fs_info                     6   0.3.0
 kal_fs_link_create              6   0.9.0

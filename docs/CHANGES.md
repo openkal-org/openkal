@@ -21,6 +21,12 @@ written against 0.27.5 conforms, claiming nothing.
   7.24).
 - **A bound upon connecting.** `kal_timeout_conn_open`.
 - **How many directories a start gives.** `kal_process_limits`.
+- **A directory's names, committed** (entry 83): `kal_fs_flush_dir`, and `KAL_FS_PROP_DURABLE_NAMES` where they
+  outlast the loss of power then (clause 7.30). A rename changes a directory, and a flush of the file said nothing of it.
+- **A message to every host of a link** (entry 81): what `KAL_DGRAM_PROP_BROADCAST` means. With it, one to an
+  IPv4 broadcast address is sent, and nothing is asked for first.
+- **A connector that came and went** (entry 82) is accepted: what it sent is received, and then its end. An accept
+  that fails says something about the listener.
 
 ## Version 0.27.5
 
