@@ -257,7 +257,10 @@ void names(looks who) {
     how.work = a.d;      // the program starts in a directory its grants hold
     how.grants = grants.at + (all_given ? 0 : grants.count);   // the rest is found without them
     how.grant_count = grants.all() - (all_given ? 0 : grants.count);
-    how.flags = quiet | kal::process::grant_names_flag.bits | (confined ? kal::process::confine_flag.bits : 0);
+    // The copy starts another. Where this suite is an image, that is one the copy cannot start by its loader, which no grant holds: the
+    // environment runs it then (clause 7.29).
+    how.flags = quiet | kal::process::grant_names_flag.bits | (confined ? kal::process::confine_flag.bits : 0)
+              | (kal::process::has(kal::process::starts_images) ? kal::process::starts_images_flag.bits : 0);
     kal_process child{};
     int status = -1, terminated = -1;
     const int started = start_copy_as(who == looks::asking ? errand::look_at_names : errand::relay_by_default, how, child);
