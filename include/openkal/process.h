@@ -154,6 +154,11 @@ struct kal_preopen {
 /* This process is another's, as `openkal_process_lent' states below, and the
  * implementation keeps to it. Clause 10.2. Version 0.27.5. */
 #define KAL_PROCESS_PROP_LENT           ((kal_uintptr)1u << 30)
+/* Without KAL_SPAWN_CONFINE a start with KAL_SPAWN_GRANT_NAMES takes another
+ * directory than the caller's at `/' as its first grant, and the program finds
+ * nothing else than its grants and what it needs in order to run. Nothing holds it
+ * to that. Clause 7.27, rule 5. Version 0.27.7. */
+#define KAL_PROCESS_PROP_GRANT_ROOT     ((kal_uintptr)1u << 31)
 
 /* HOW A PROGRAM IS STARTED, AND IT IS ONE OPERATION BECAUSE 0.11 STOPPED
  * MAKING IT A FAMILY.
@@ -439,7 +444,10 @@ struct kal_spawn {
  *   - Without KAL_SPAWN_CONFINE the rest is what the caller finds; a program that
  *     asks this interface has its grants and no other preopen, and finds the rest
  *     by one of `/' beside them. A directory granted where it is found already
- *     changes nothing there. With KAL_SPAWN_CONFINE there
+ *     changes nothing there. Another directory than the caller's at `/', as the
+ *     first grant, is the top (0.27.7, KAL_PROCESS_PROP_GRANT_ROOT): there is
+ *     nothing else then but what a program needs in order to run, which is the
+ *     caller's, and nothing holds the program to it. With KAL_SPAWN_CONFINE there
  *     is nothing else but what a program of the environment needs in order to
  *     run --- its null device, random numbers, a terminal, what it is told of
  *     itself --- which holds nothing of a person's.

@@ -3,6 +3,16 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.7
+
+A top of the program's own, without a boundary (entry 84, clause 7.27 rule 5; a patch, clause 8). An
+implementation written against 0.27.6 conforms, claiming nothing.
+
+- **What a program finds, and what holds it, are asked for apart.** Without `KAL_SPAWN_CONFINE`, a start with
+  `KAL_SPAWN_GRANT_NAMES` takes another directory than the caller's at `/` as its first grant: the program finds
+  that system's files and not the caller's, and nothing is claimed to hold it to them. An implementation that
+  does so claims `KAL_PROCESS_PROP_GRANT_ROOT`.
+
 ## Version 0.27.6
 
 What a program had to put together with a gap in it (entry 80; a patch, clause 8). An implementation

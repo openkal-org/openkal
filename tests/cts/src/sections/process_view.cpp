@@ -134,7 +134,7 @@ struct needed {
     // Adds one after the program's own.
     void then(const kal_preopen& g) { at[count + 1 + added++] = g; }
     kal_uintptr all() const { return count + 1 + added; }
-    ~needed() { for (kal_uintptr i = 0; i < count; ++i) kal::fs::close(at[i].dir); }
+    ~needed() { for (kal_uintptr i = 0; i < count; ++i) if (at[i].name[1] != 0) kal::fs::close(at[i].dir); }
     kal_uintptr added = 0;
 };
 constexpr const char* kCannotStart = "this program, as it was built, needs files to start that are in no grant of this observation";
@@ -160,15 +160,46 @@ void remove_all(kal_dir here, made_dir& root, made_dir& a, made_dir& b, made_dir
 
 // Who looks: any program, which opens files by itself; one held to its grants; or one that asks
 // this interface, whose preopens are its grants and the directory everything is beneath.
-enum class looks { any, confined, asking };
+// `rooted': any program, under a top of its own that nothing holds it to (0.27.7).
+enum class looks { any, confined, asking, rooted };
+
+// Every directory of `name' beneath `top'.
+void directories(kal_dir top, const char* name, kal_uintptr len) {
+    for (kal_uintptr n = 1; n <= len; ++n) if (n > 1 && (n == len || name[n] == '/')) kal_fs_mkdir(top, name + 1, n - 1);
+}
+void remove_beneath(kal_dir in, const char* leaf, int depth = 0) {
+    kal_dir d{};
+    if (depth < 16 && kal_fs_open_dir(in, leaf, length(leaf), &d) == kal_ok) {
+        // Once more until nothing is listed: a listing need not have what changes while it goes on.
+        for (bool more = true; more;) {
+            more = false;
+            kal_uintptr iter = 0;
+            if (kal_fs_list_begin(d, &iter) != kal_ok) break;
+            while (iter != 0) {
+                char name[256];
+                kal_uintptr len = 0;
+                int kind_ = 0;
+                if (kal_fs_list_next(d, &iter, name, sizeof name - 1, &len, &kind_) != kal_ok || len == 0 || len >= sizeof name) break;
+                name[len] = 0;
+                remove_beneath(d, name, depth + 1);
+                more = more || !there(d, name);
+            }
+        }
+        kal::fs::close(d);
+    }
+    kal_fs_remove(in, leaf, length(leaf));
+}
+constexpr const char* kTop = "okc-conformance-top.dir";
 
 // N holds the marker `N' and three directories: `a', shown at N/b; `b', whose
 // marker the caller goes on reading; and `c', shown read-only at N/b/inner, beneath
 // the first.
 void names(looks who) {
     const kal_dir here = kal::fs::working();
-    const bool confined = who == looks::confined;
-    const char* what = confined ? "a confined program finds its grants at their names, with their rights, and nothing else"
+    const bool confined = who == looks::confined, rooted = who == looks::rooted;
+    const bool all_given = confined || rooted;     // nothing is found but the grants
+    const char* what = rooted ? "under a top of its own a program finds its grants and nothing else, though nothing holds it to them"
+                     : confined ? "a confined program finds its grants at their names, with their rights, and nothing else"
                      : who == looks::any
                                 ? "each grant is found at its name, with its rights, and the rest as before"
                                 : "a directory granted where it is found already changes nothing, and gives a program that asks the rest";
@@ -187,6 +218,23 @@ void names(looks who) {
     }
     const name_beneath at_b(root, "/b"), at_inner(root, "/b/inner");
     needed grants(program, root.name);
+    // Its own top has a directory at the name of each grant, as any directory beneath another grant (rule 2).
+    made_dir own_top;
+    if (rooted) {
+        kal_fs_mkdir(here, kTop, length(kTop));
+        if (kal_fs_open_dir(here, kTop, length(kTop), &own_top.d) != kal_ok) {
+            unobserved(kind::behaviour, what, "the directory for it could not be made");
+            remove_all(here, root, a, b, c);
+            return;
+        }
+        for (kal_uintptr i = 0; i <= grants.count; ++i) directories(own_top.d, grants.at[i].name, grants.at[i].len);
+        directories(own_top.d, at_b.text, at_b.len);
+        directories(own_top.d, "/proc", 5);    // where the environment shows what a program needs to run (rule 5)
+        directories(own_top.d, "/dev", 4);
+        for (kal_uintptr i = grants.count + 1; i > 0; --i) grants.at[i] = grants.at[i - 1];
+        grants.at[0] = kal_preopen{ own_top.d, "/", 1 };
+        ++grants.count;
+    }
     grants.then({ a.d, at_b.text, at_b.len });
     grants.then({ shown, at_inner.text, at_inner.len });
     made_dir top;
@@ -207,8 +255,8 @@ void names(looks who) {
     how.after = after + (who == looks::asking ? 1 : 0);
     how.after_count = who == looks::asking ? 1 : 2;
     how.work = a.d;      // the program starts in a directory its grants hold
-    how.grants = grants.at + (confined ? 0 : grants.count);   // the rest is found without them
-    how.grant_count = grants.all() - (confined ? 0 : grants.count);
+    how.grants = grants.at + (all_given ? 0 : grants.count);   // the rest is found without them
+    how.grant_count = grants.all() - (all_given ? 0 : grants.count);
     how.flags = quiet | kal::process::grant_names_flag.bits | (confined ? kal::process::confine_flag.bits : 0);
     kal_process child{};
     int status = -1, terminated = -1;
@@ -216,10 +264,10 @@ void names(looks who) {
     if (started == kal_ok) await_copy(child, status, terminated);
     if (started == kal_err_not_supported) {
         unobserved(kind::behaviour, what, "the environment shows no directory at another name where this program runs");
-    } else if (confined && started == kal_err_not_found) {
+    } else if (all_given && started == kal_err_not_found) {
         unobserved(kind::behaviour, what, kCannotStart);
     } else {
-        const int all = seen_grant + seen_writable + seen_covered + (confined && !beside ? 0 : seen_rest);
+        const int all = seen_grant + seen_writable + seen_covered + (all_given && !beside ? 0 : seen_rest);
         claim("what the copy saw", static_cast<kal_uintptr>(status));
         observe(kind::behaviour, started == kal_ok && terminated == 0 && status == 100 + all, what);
         observe(kind::behaviour, marker_of(b.d) == 'B' && there(a.d, "made") && !there(b.d, "made"),
@@ -229,6 +277,20 @@ void names(looks who) {
     kal::fs::close(inner.d);
     inner.d = kal_dir{};
     remove_all(here, root, a, b, c);
+    if (rooted) remove_beneath(here, kTop);
+}
+
+void another_top_is_refused() {
+    const program_dir program;
+    if (program.len <= 1) return;
+    const kal_preopen top[1] = { { program.d, "/", 1 } };
+    described how;
+    how.grants = top;
+    how.grant_count = 1;
+    how.flags = quiet | kal::process::grant_names_flag.bits;
+    kal_process child{};
+    observe(kind::behaviour, start_copy_as(errand::exit_with_33, how, child) == kal_err_not_supported,
+            "another directory at the top where the environment gives a program none is refused, not ignored");
 }
 
 void refused_names() {
@@ -389,6 +451,8 @@ void run_views() {
         names(looks::any);
         names(looks::asking);
         if (kal::process::has(kal::process::confine)) names(looks::confined);
+        if (kal::process::has(kal::process::grant_root)) names(looks::rooted);
+        else another_top_is_refused();
         refused_names();
         if (kal::process::has(kal::process::confine_programs)) programs();
     }
