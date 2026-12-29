@@ -141,9 +141,7 @@ void run() {
 #ifdef MCPP_FEATURE_TIME
     if (kal::process::has(kal::process::stop_requested) && kal::process::has(kal::process::terminate)) {
         kal_process child{};
-        if (start_copy_running("openkal-conformance-child",
-                               argument_for(errand::end_as_requested), child)) {
-            kal_time_sleep(300u * 1000u * 1000u);
+        if (start_copy_armed(argument_for(errand::end_as_requested), child)) {
             kal_process_terminate(child);
             int status = 0, terminated = 0;
             kal_process_wait(child, &status, &terminated);
@@ -163,9 +161,7 @@ void run() {
 #ifdef MCPP_FEATURE_TIME
     if (kal::process::has(kal::process::stop_requested) && kal::process::has(kal::process::terminate)) {
         kal_process child{};
-        if (start_copy_running("openkal-conformance-child",
-                               argument_for(errand::count_requests), child)) {
-            kal_time_sleep(300u * 1000u * 1000u);
+        if (start_copy_armed(argument_for(errand::count_requests), child)) {
             kal_process_terminate(child);
             kal_time_sleep(300u * 1000u * 1000u);
             kal_process_terminate(child);
@@ -484,7 +480,7 @@ void run() {
             int e = kal_err_invalid;
             for (int i = 0; i < 1000; ++i) {
                 e = kal_process_job_usage(unit, &use);
-                if (e == kal_ok && use.memory_bytes >= (kal_u64{24} << 20)) break;
+                if (e == kal_ok && use.memory_bytes >= (kal_u64{28} << 20)) break;    // it writes 32
                 kal_time_sleep(5u * 1000u * 1000u);
             }
             claim("the unit's members", use.members);

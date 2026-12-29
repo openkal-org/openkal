@@ -808,7 +808,7 @@ bool locate_self(kal_dir&, const char*&, kal_uintptr&) { return false; }
 #if defined(MCPP_FEATURE_ENV) && defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_PROCESS)
 
 bool start_copy_running(const char* first_element, const char* errand_argument,
-                        kal_process& out) {
+                        kal_process& out, kal_stream says) {
     kal_dir base{}; const char* rel = nullptr; kal_uintptr rel_len = 0;
     if (!locate_self(base, rel, rel_len)) return false;
 
@@ -821,10 +821,34 @@ bool start_copy_running(const char* first_element, const char* errand_argument,
     // directory a name resolves against may be a volume's root, which the
     // suite's user need not be able to write (a program named by its full path
     // resolves against the volume that holds it).
-    const kal_spawn_streams streams{ 0, 0, 0 };
+    const kal_spawn_streams streams{ 0, says, 0 };
     const kal_spawn         how{ base, kal::fs::working(), nullptr, nullptr, 0, 0 };
     return kal_process_spawn(&how, rel, rel_len, argv, lens, 2, nullptr, nullptr, 0,
                              &streams, &out) == kal_ok;
+}
+bool start_copy_running(const char* first_element, const char* errand_argument, kal_process& out) {
+    return start_copy_running(first_element, errand_argument, out, kal_stream{});
+}
+
+bool start_copy_armed(const char* errand_argument, kal_process& out) {
+    kal_stream mine{}, theirs{};
+    if (!kal::process::has(kal::process::pipes) || kal_process_pipe(&mine, &theirs) != kal_ok) {
+        const bool started = start_copy_running("openkal-conformance-child", errand_argument, out);
+#ifdef MCPP_FEATURE_TIME
+        kal_time_sleep(300u * 1000u * 1000u);
+#endif
+        return started;
+    }
+    const bool started = start_copy_running("openkal-conformance-child", errand_argument, out, theirs);
+    kal::process::close_pipe(theirs);
+    char said[6];
+    for (kal_uintptr n = 0; started && n < sizeof said;) {
+        const kal_intptr r = kal_stream_read(mine, said + n, sizeof said - n);
+        if (r <= 0) break;
+        n += static_cast<kal_uintptr>(r);
+    }
+    kal::process::close_pipe(mine);
+    return started;
 }
 
 bool start_copy(const char* first_element, const char* errand_argument,
@@ -964,6 +988,7 @@ bool start_copy_in_unit_with(const char*, kal_job&, kal_uintptr, const kal_spawn
                              int&, int&, int&) { return false; }
 bool start_copy(const char*, const char*, int&, int&) { return false; }
 bool start_copy_running(const char*, const char*, kal_process&) { return false; }
+bool start_copy_armed(const char*, kal_process&) { return false; }
 bool start_copy_in_unit(const char*, kal_job&, kal_process&) { return false; }
 bool start_copy_granting(const char*, const kal_preopen*, kal_uintptr, int&, int&) { return false; }
 bool start_copy_with(const char*, kal_uintptr, const kal_spawn_streams&, int&, int&, int&) { return false; }
