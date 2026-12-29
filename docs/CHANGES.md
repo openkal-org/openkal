@@ -12,6 +12,8 @@ implementation written against 0.27.6 conforms, claiming nothing.
   `KAL_SPAWN_GRANT_NAMES` takes another directory than the caller's at `/` as its first grant: the program finds
   that system's files and not the caller's, and nothing is claimed to hold it to them. An implementation that
   does so claims `KAL_PROCESS_PROP_GRANT_ROOT`.
+- **A second name that the environment lets this program give no file** is refused as `kal_err_permission`, as
+  Android refuses an application. The volume claims `KAL_FS_PROP_HARD_LINKS` there as elsewhere.
 
 ## Version 0.27.6
 

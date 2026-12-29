@@ -561,11 +561,15 @@ void run() {
         kal_process child{};
         if (start_copy_in_unit(argument_for(errand::spin), unit, child)) {
             int status = 0, terminated = 0;
-            // Some time for it to spend (this program waits outside the unit).
-            for (const kal_duration t = kal_time_monotonic(); kal_time_monotonic() - t < kal_duration{ 300'000'000 };) {}
+            // It spends what time the machine gives it, which may be little: until there is some, this program waits outside the unit.
             kal_job_usage use{};
             use.self_size = sizeof use;
-            const int e = kal_process_job_usage(unit, &use);
+            int e = kal_ok;
+            for (const kal_duration t = kal_time_monotonic(); e == kal_ok && use.cpu_ns < kal_u64{ 100'000'000 }
+                                                              && kal_time_monotonic() - t < kal_duration{ 10'000'000'000 };) {
+                kal_time_sleep(20u * 1000u * 1000u);
+                e = kal_process_job_usage(unit, &use);
+            }
             observe(kind::behaviour, e == kal_ok && use.cpu_ns >= kal_u64{ 100'000'000 },
                     "a unit's processor time counts a member that spins");
             const bool held = (kal::process::has(kal::process::job_limit_hard)
