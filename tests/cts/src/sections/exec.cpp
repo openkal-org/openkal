@@ -49,6 +49,26 @@ fn function_at(void* p) {
     return f;
 }
 
+// Instructions that were written are visible to the path that fetches them: the program's part (exec.h). The builtin is a call of the
+// compiler's support library on aarch64, which an ok image is linked without, so the maintenance is written out there, as the
+// architecture has it (B2.4.4): each line of data to the point of unification, then each line of instructions.
+void written(void* region, kal_uintptr bytes) {
+#if defined(__aarch64__) && !defined(__APPLE__) && !defined(_WIN32)
+    const auto from = reinterpret_cast<kal_uintptr>(region), to = from + bytes;
+    kal_uintptr type;
+    __asm__ __volatile__("mrs %0, ctr_el0" : "=r"(type));
+    const kal_uintptr data = kal_uintptr{4} << (type >> 16 & 15), code = kal_uintptr{4} << (type & 15);
+    for (kal_uintptr p = from & ~(data - 1); p < to; p += data) __asm__ __volatile__("dc cvau, %0" : : "r"(p) : "memory");
+    __asm__ __volatile__("dsb ish" : : : "memory");
+    for (kal_uintptr p = from & ~(code - 1); p < to; p += code) __asm__ __volatile__("ic ivau, %0" : : "r"(p) : "memory");
+    __asm__ __volatile__("dsb ish\n\tisb" : : : "memory");
+#elif defined(__GNUC__) || defined(__clang__)
+    __builtin___clear_cache(static_cast<char*>(region), static_cast<char*>(region) + bytes);
+#else
+    static_cast<void>(region), static_cast<void>(bytes);
+#endif
+}
+
 #if defined(MCPP_FEATURE_PROF)
 // TOUCHES (0.23): the order in which the program first executes the pages of a
 // part, recorded by the environment while the program runs as it would.
@@ -71,9 +91,7 @@ void touches() {
     observe(kind::behaviour, kal_prof_touch_begin(r, 3 * g) == kal_err_invalid,
             "a part that is not executable is refused");
     if (kal_exec_publish(r, 3 * g) != kal_ok) { kal_exec_free(r, 3 * g); return; }
-#if defined(__GNUC__) || defined(__clang__)
-    __builtin___clear_cache(reinterpret_cast<char*>(r), reinterpret_cast<char*>(r) + 3 * g);
-#endif
+    written(r, 3 * g);
     observe(kind::behaviour, kal_prof_touch_begin(r, 0) == kal_err_invalid
                              && kal_prof_touch_begin(r, g / 2 == 0 ? 1 : g / 2) == kal_err_invalid,
             "a size of zero, or not of whole pages, is refused");
@@ -367,10 +385,7 @@ void run() {
     // varies is which compiler spells the operation this way. Where it is
     // absent, the architectures that compiler targets here keep the two paths
     // coherent in hardware and there is nothing to do.
-#if defined(__GNUC__) || defined(__clang__)
-    __builtin___clear_cache(static_cast<char*>(p),
-                            static_cast<char*>(p) + kReturns42Size);
-#endif
+    written(p, kReturns42Size);
 
     // A BYTE COPY RATHER THAN `__builtin_memcpy', FOR THE SAME REASON AND
     // FOUND IN THE SAME RUN. The suite reaches no C library --- it is written to
@@ -423,9 +438,7 @@ void run() {
                     "a part that is not a multiple of the granularity is refused");
             observe(kind::behaviour, kal_exec_publish_part(r, 0, g) == kal_ok,
                     "the first granule is published");
-#if defined(__GNUC__) || defined(__clang__)
-            __builtin___clear_cache(static_cast<char*>(r), static_cast<char*>(r) + kReturns42Size);
-#endif
+            written(r, kReturns42Size);
             c[g] = 7;
             c[g + 1] = static_cast<unsigned char>(c[g] + 1);
             observe(kind::behaviour, c[g + 1] == 8,

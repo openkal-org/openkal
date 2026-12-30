@@ -1696,6 +1696,16 @@ rights of its handle.
    except that beneath an earlier grant the directory is that grant's to have.
 3. The program starts in its working directory at the name it has under the grants.
 4. No program outside finds anything changed.
+5. **A top of the program's own, without a boundary** (version 0.27.7, entry 84). Where
+   the first grant of a start without `KAL_SPAWN_CONFINE` is another directory than the
+   caller's at `/`, that directory is the top: the program finds it, the other grants
+   beneath it, and what a program of the environment needs in order to run, which here
+   is the caller's --- its devices, and what a program is told of itself and of others
+   --- where the top has a directory for it.
+   An implementation that does so claims `KAL_PROCESS_PROP_GRANT_ROOT`; to one that does
+   not, such a start is `kal_err_not_supported`. **Nothing is claimed to hold the program
+   to what it finds.** Whoever starts it has said what it is to find, and tells nobody
+   that it can do nothing else.
 
 An implementation that claims `KAL_PROCESS_PROP_CONFINE_PROGRAMS` holds a program
 started with both flags off the programs outside its start as well: it neither
@@ -3289,6 +3299,18 @@ The following are recorded so that they are not mistaken for oversights.
     when it is durable, which Windows has, which the others compose of these two, and which
     says nothing of a name that was made or removed. A patch (clause 8): an implementation
     written against 0.27.5 conforms to 0.27.6, claiming nothing.
+84. **A top of the program's own, without a boundary.** **Specified in 0.27.7**, clause 7.27
+    rule 5, as `KAL_PROCESS_PROP_GRANT_ROOT`. A program that works in another system finds
+    that system's files and not the caller's. Clause 7.27 gave that together with
+    `KAL_SPAWN_CONFINE` alone, so an environment that shows directories at names and holds
+    nobody to them had to refuse what it can do, or claim what it cannot. Android is one: it
+    lets an application make no name space, and a loader that answers a program's own
+    calls finds its names and is no boundary, since the program shares its memory. The two
+    are therefore asked for apart. A program above the interface shows its person which
+    of them it has. Declined: that the flag with `KAL_SPAWN_CONFINE` be honoured as far as
+    it goes, which is the silence clause 7.25 rules out; and a flag of its own, since the
+    grant at `/` says it. A patch (clause 8): an implementation written against 0.27.6
+    conforms to 0.27.7, claiming nothing.
 
 ## 12. Images
 

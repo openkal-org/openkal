@@ -141,9 +141,7 @@ void run() {
 #ifdef MCPP_FEATURE_TIME
     if (kal::process::has(kal::process::stop_requested) && kal::process::has(kal::process::terminate)) {
         kal_process child{};
-        if (start_copy_running("openkal-conformance-child",
-                               argument_for(errand::end_as_requested), child)) {
-            kal_time_sleep(300u * 1000u * 1000u);
+        if (start_copy_armed(argument_for(errand::end_as_requested), child)) {
             kal_process_terminate(child);
             int status = 0, terminated = 0;
             kal_process_wait(child, &status, &terminated);
@@ -163,9 +161,7 @@ void run() {
 #ifdef MCPP_FEATURE_TIME
     if (kal::process::has(kal::process::stop_requested) && kal::process::has(kal::process::terminate)) {
         kal_process child{};
-        if (start_copy_running("openkal-conformance-child",
-                               argument_for(errand::count_requests), child)) {
-            kal_time_sleep(300u * 1000u * 1000u);
+        if (start_copy_armed(argument_for(errand::count_requests), child)) {
             kal_process_terminate(child);
             kal_time_sleep(300u * 1000u * 1000u);
             kal_process_terminate(child);
@@ -484,7 +480,7 @@ void run() {
             int e = kal_err_invalid;
             for (int i = 0; i < 1000; ++i) {
                 e = kal_process_job_usage(unit, &use);
-                if (e == kal_ok && use.memory_bytes >= (kal_u64{24} << 20)) break;
+                if (e == kal_ok && use.memory_bytes >= (kal_u64{28} << 20)) break;    // it writes 32
                 kal_time_sleep(5u * 1000u * 1000u);
             }
             claim("the unit's members", use.members);
@@ -561,11 +557,15 @@ void run() {
         kal_process child{};
         if (start_copy_in_unit(argument_for(errand::spin), unit, child)) {
             int status = 0, terminated = 0;
-            // Some time for it to spend (this program waits outside the unit).
-            for (const kal_duration t = kal_time_monotonic(); kal_time_monotonic() - t < kal_duration{ 300'000'000 };) {}
+            // It spends what time the machine gives it, which may be little: until there is some, this program waits outside the unit.
             kal_job_usage use{};
             use.self_size = sizeof use;
-            const int e = kal_process_job_usage(unit, &use);
+            int e = kal_ok;
+            for (const kal_duration t = kal_time_monotonic(); e == kal_ok && use.cpu_ns < kal_u64{ 100'000'000 }
+                                                              && kal_time_monotonic() - t < kal_duration{ 10'000'000'000 };) {
+                kal_time_sleep(20u * 1000u * 1000u);
+                e = kal_process_job_usage(unit, &use);
+            }
             observe(kind::behaviour, e == kal_ok && use.cpu_ns >= kal_u64{ 100'000'000 },
                     "a unit's processor time counts a member that spins");
             const bool held = (kal::process::has(kal::process::job_limit_hard)
@@ -627,7 +627,8 @@ void run() {
                                     | kal::process::confine_programs
                                     | kal::process::own_network
                                     | kal::process::starts_images
-                                    | kal::process::terminate_asks | kal::process::lent).bits;
+                                    | kal::process::terminate_asks | kal::process::lent
+                                    | kal::process::grant_root).bits;
         observe(kind::abi, sizeof(kal_preopen) == 3 * sizeof(kal_uintptr),
                 "a directory grant occupies three machine words");
         observe(kind::abi, sizeof(kal_spawn) == 6 * sizeof(kal_uintptr),

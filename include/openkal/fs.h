@@ -756,9 +756,10 @@ kal_intptr kal_fs_link_read  (struct kal_dir base, const char* name, kal_uintptr
  * Refusals, each of which makes nothing: kal_err_not_found where `a' names
  * nothing; kal_err_is_directory where it names a directory, which no environment
  * this specification targets gives a second name; kal_err_exists where `b'
- * already names a node; kal_err_not_supported where `from' and `to' are on two
- * volumes, since a name is an entry of one volume's directory and cannot reach a
- * node of another. */
+ * already names a node; kal_err_permission where the environment lets this program
+ * give a file none, as Android an application; kal_err_not_supported where `from'
+ * and `to' are on two volumes, since a name is an entry of one volume's directory
+ * and cannot reach a node of another. */
 int kal_fs_hard_link(struct kal_dir from, const char* a, kal_uintptr alen,
                      struct kal_dir to,   const char* b, kal_uintptr blen);
 

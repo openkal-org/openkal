@@ -982,9 +982,19 @@ void run() {
         const char* kSecond = "okc-conformance-second-name.tmp";
         kal_fs_remove(here(), kSecond, length(kSecond));
         put_file(kName, "0123456789");
-        if ((kal_fs_props(here()) & kal::fs::hard_links.bits) != 0) {
-            const int made = kal_fs_hard_link(here(), kName, length(kName),
-                                              here(), kSecond, length(kSecond));
+        const bool claimed = (kal_fs_props(here()) & kal::fs::hard_links.bits) != 0;
+        const int made = claimed ? kal_fs_hard_link(here(), kName, length(kName), here(), kSecond, length(kSecond))
+                                 : kal_err_not_supported;
+        if (made == kal_err_permission) {
+            unobserved(kind::behaviour, "a file is given a second name where the volume claims it",
+                       "the environment lets this program give a file none");
+            kal_node_info none = fresh();
+            observe(kind::behaviour,
+                    kal_fs_info(here(), kSecond, length(kSecond), 0, kal::fs::field::kind, &none) == kal_ok
+                        && none.kind == kal_node_absent,
+                    "a second name that is refused is not made");
+            kal_fs_remove(here(), kName, length(kName));
+        } else if (claimed) {
             observe(kind::behaviour, made == kal_ok,
                     "a file is given a second name where the volume claims it");
             kal_node_info first = fresh(), second = fresh();

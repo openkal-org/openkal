@@ -143,6 +143,8 @@ bool start_copy(const char* first_element, const char* errand_argument,
 
 // The same, without awaiting it, for the observation that needs a copy still
 // running when it is made.
+// The same of a copy that takes the requests to end over, once it has done so: how long that takes is the machine's.
+bool start_copy_armed(const char* errand_argument, kal_process& out);
 bool start_copy_running(const char* first_element, const char* errand_argument,
                         kal_process& out);
 

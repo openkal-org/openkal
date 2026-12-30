@@ -181,6 +181,7 @@ inline constexpr kal_uintptr KAL_PROCESS_PROP_EXIT_STATUS_M     = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_PROCESS_PROP_FOREGROUND_M      = (kal_uintptr)(KAL_PROCESS_PROP_FOREGROUND);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_GRANT_DIR_M       = (kal_uintptr)(KAL_PROCESS_PROP_GRANT_DIR);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_GRANT_NAMES_M     = (kal_uintptr)(KAL_PROCESS_PROP_GRANT_NAMES);
+inline constexpr kal_uintptr KAL_PROCESS_PROP_GRANT_ROOT_M      = (kal_uintptr)(KAL_PROCESS_PROP_GRANT_ROOT);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_JOB_M             = (kal_uintptr)(KAL_PROCESS_PROP_JOB);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_JOB_CPU_M         = (kal_uintptr)(KAL_PROCESS_PROP_JOB_CPU);
 inline constexpr kal_uintptr KAL_PROCESS_PROP_JOB_LIMIT_HARD_M  = (kal_uintptr)(KAL_PROCESS_PROP_JOB_LIMIT_HARD);
