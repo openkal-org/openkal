@@ -1713,8 +1713,11 @@ lists, inspects, pauses nor ends one, reads neither the arguments nor the variab
 one, and leaves a kept unit by no operation of its own. Where the implementation does not
 claim `KAL_PROCESS_PROP_GRANT_NAMES`, the claim is about a start with `KAL_SPAWN_CONFINE`
 alone (version 0.27.8, entry 85): that a directory cannot be shown at another name says
-nothing of what holds a program. Nor does such a program have the environment's services
-start one for it. Without the claim a program confined to its files ends any other program
+nothing of what holds a program. Rule 1 holds there as well, for the program and not for the
+name alone: what a grant's name covers of an earlier one is reached by no path, or the
+start is refused; and so is a start whose grants' rights the environment cannot hold, as
+a directory that is only read within one that is written. Nor does such a program have the
+environment's services start one for it. Without the claim a program confined to its files ends any other program
 of the same person's.
 
 The natural shapes: a name space of the program's own, in which a directory is
@@ -3335,7 +3338,10 @@ The following are recorded so that they are not mistaken for oversights.
     such an environment is one for all; ports set aside for a start give its programs what
     clause 7.28 is asked for. Declined: a flag that takes a list of ports, since the caller
     would choose what the implementation has to keep apart between starts; and a claim that
-    most programs find their grants at names, which a caller could rely on nowhere. A patch
+    most programs find their grants at names, which a caller could rely on nowhere. What a
+    grant covers is said to be out of reach since a caller hides a part of a directory by
+    another over it: where no name leads elsewhere, the covered part stood at its own path, and
+    a confined program read it (found while an implementation was examined). A patch
     (clause 8): an implementation written against 0.27.7 conforms to 0.27.8, claiming
     nothing.
 

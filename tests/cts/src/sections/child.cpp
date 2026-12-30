@@ -65,6 +65,7 @@ const char* argument_for(errand e) {
         case errand::write_file:         return "--child-write-file";
         case errand::look_at_names:      return "--child-look-at-names";
         case errand::reach_program:      return "--child-reach-program";
+        case errand::look_beneath:       return "--child-look-beneath";
         case errand::reach_loopback:     return "--child-reach-loopback";
         case errand::none:               break;
     }
@@ -103,7 +104,8 @@ errand child_errand() {
         if (same(a, len, argument_for(errand::try_network)))      return errand::try_network;
         static constexpr errand of_0_27_4[] = {
             errand::relay_by_default, errand::start_bound, errand::start_apart_and_end, errand::pause_itself, errand::end_received_unit,
-            errand::count_in_file, errand::write_file, errand::look_at_names, errand::reach_program, errand::reach_loopback };
+            errand::count_in_file, errand::write_file, errand::look_at_names, errand::reach_program, errand::reach_loopback,
+            errand::look_beneath };
         for (errand e : of_0_27_4) if (same(a, len, argument_for(e))) return e;
         // The errand is the second element; what follows it under
         // `count_vectors' is two thousand elements that name none.
@@ -344,6 +346,32 @@ void start_it_bound(void* p) {
     kal_exit(it ? 91 : 90);
 #endif
     kal_exit(90);
+}
+
+[[noreturn]] void look_beneath() {
+#if defined(MCPP_FEATURE_FS) && defined(MCPP_FEATURE_ENV)
+    const word_of_vector wanted = argument(2);
+    for (kal_uintptr i = 0; i < kal_fs_preopen_count(); ++i) {
+        char name[1100];
+        kal_uintptr len = 0;
+        kal_dir d{};
+        if (kal_fs_preopen(i, &d, name, sizeof name, &len) != kal_ok || len >= sizeof name || !same(name, len, wanted.text)) continue;
+        const auto marker = [&](const char* at, kal_uintptr l) {
+            kal_file f{};
+            char is = 0;
+            if (kal::fs::open_file(d, at, l, kal::fs::open::read, &f) != kal_ok) return is;
+            kal_stream_read(kal::fs::stream_of(f), &is, 1);
+            kal::fs::close(f);
+            return is;
+        };
+        if (marker("marker", 6) == 0) kal_exit(99);
+        kal_file f{};
+        const bool made = kal::fs::open_file(d, "inner/made", 10, kal::fs::open::write | kal::fs::open::create, &f) == kal_ok;
+        if (made) kal::fs::close(f);
+        kal_exit(100 + (marker("inner/marker", 12) == 'D' ? 1 : 0) + (made ? 2 : 0));
+    }
+#endif
+    kal_exit(99);
 }
 
 [[noreturn]] void reach_loopback() {
@@ -692,6 +720,7 @@ void start_it_bound(void* p) {
         case errand::write_file:         write_file();
         case errand::look_at_names:      look_at_names();
         case errand::reach_program:      reach_program();
+        case errand::look_beneath:       look_beneath();
         case errand::reach_loopback:     reach_loopback();
         case errand::hold_memory:
         case errand::grow_memory:

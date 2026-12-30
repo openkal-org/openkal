@@ -79,6 +79,9 @@ enum class errand {
                          // ends with 100 + the `seen_*' bits that hold (0.27.4)
     reach_program,       // opens the program its third argument identifies, started
                          // at its fourth, and ends it: 90 not reached, 91 reached (0.27.4)
+    look_beneath,        // by its preopen that has the name of its third argument: ends with
+                         // 100 + 1 where `inner/marker' there holds `D' + 2 where `inner/made'
+                         // is created; 99 where it has no such preopen, or reads no marker in it (0.27.8)
     reach_loopback,      // connects to the loopback at the port its third argument
                          // states and to a listener of its own there, and ends with
                          // 100 + the `reached_*' bits that hold (0.27.4)
