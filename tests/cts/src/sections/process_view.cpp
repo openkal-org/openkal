@@ -352,7 +352,9 @@ void programs() {
     how.work = program.d;
     how.grants = grants.at;
     how.grant_count = grants.all();
-    how.flags |= (kal::process::grant_names_flag | kal::process::confine_flag).bits;
+    // With grants at their names, or without where the environment shows none (0.27.8).
+    how.flags |= kal::process::confine_flag.bits;
+    if (kal::process::has(kal::process::grant_names)) how.flags |= kal::process::grant_names_flag.bits;
     const int e = start_copy_as(errand::reach_program, how, child);
     if (e == kal_err_not_supported)
         unobserved(kind::behaviour, what, "the environment confines no program where this one runs");
@@ -457,8 +459,8 @@ void run_views() {
         if (kal::process::has(kal::process::grant_root)) names(looks::rooted);
         else another_top_is_refused();
         refused_names();
-        if (kal::process::has(kal::process::confine_programs)) programs();
     }
+    if (kal::process::has(kal::process::confine_programs)) programs();
     network();
     images();
 #endif

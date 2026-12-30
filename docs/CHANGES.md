@@ -3,6 +3,17 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.8
+
+A boundary where a name means the same to every program (entry 85, clauses 7.27 and 7.28; a patch, clause 8). An
+implementation written against 0.27.7 conforms, claiming nothing.
+
+- **What holds a program does not depend on names.** Where `KAL_PROCESS_PROP_GRANT_NAMES` is not claimed,
+  `KAL_PROCESS_PROP_CONFINE_PROGRAMS` is about a start with `KAL_SPAWN_CONFINE` alone. The claim covers the
+  arguments and variables of programs outside, and programs the environment's services would start.
+- **A network of a program's own on one loopback.** An implementation may set ports aside for a start and hold its
+  programs to them; the claim of clause 7.28 is the same.
+
 ## Version 0.27.7
 
 A top of the program's own, without a boundary (entry 84, clause 7.27 rule 5; a patch, clause 8). An

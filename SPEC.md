@@ -1709,14 +1709,20 @@ rights of its handle.
 
 An implementation that claims `KAL_PROCESS_PROP_CONFINE_PROGRAMS` holds a program
 started with both flags off the programs outside its start as well: it neither
-lists, inspects, pauses nor ends one, and leaves a kept unit by no operation of its
-own. Without it a program confined to its files ends any other program of the same
-person's.
+lists, inspects, pauses nor ends one, reads neither the arguments nor the variables of
+one, and leaves a kept unit by no operation of its own. Where the implementation does not
+claim `KAL_PROCESS_PROP_GRANT_NAMES`, the claim is about a start with `KAL_SPAWN_CONFINE`
+alone (version 0.27.8, entry 85): that a directory cannot be shown at another name says
+nothing of what holds a program. Nor does such a program have the environment's services
+start one for it. Without the claim a program confined to its files ends any other program
+of the same person's.
 
 The natural shapes: a name space of the program's own, in which a directory is
 attached at a name (Linux; the systems whose programs have one from the start give
 nothing else); where a name means the same to every program, the flag is not
-honoured (macOS, Windows).
+honoured (macOS, Windows). An implementation there may still have most programs find a grant
+at the name it was given under, and claims nothing by it: what is found is a convenience,
+and what holds the program is not (version 0.27.8).
 
 ### 7.28 A network of the program's own
 
@@ -1728,6 +1734,14 @@ servers its tools start for themselves do not run. What such a program is to rea
 outside is given to it as a connection at a name in a directory it was granted,
 which the caller answers and may refuse; the interface therefore takes no list of
 addresses here either.
+
+**Where the loopback is one for the whole system** (version 0.27.8, entry 85) an
+implementation sets ports aside for the start and holds the programs to them: a port one of
+them asks for by number is one of these to the system and the number asked for to them, and
+one that asks for any is given one of these. The claim is the same, that they reach one another
+and nothing outside. What the clause does not say, there or elsewhere, is that nobody outside
+reaches what they listen on. A program that the environment starts without the
+implementation's part in it reaches nothing at all.
 
 ### 7.29 A program that starts images
 
@@ -3311,6 +3325,19 @@ The following are recorded so that they are not mistaken for oversights.
     it goes, which is the silence clause 7.25 rules out; and a flag of its own, since the
     grant at `/` says it. A patch (clause 8): an implementation written against 0.27.6
     conforms to 0.27.7, claiming nothing.
+85. **A boundary where a name means the same to every program.** **Specified in 0.27.8**,
+    clauses 7.27 and 7.28. `KAL_PROCESS_PROP_CONFINE_PROGRAMS` was stated of a start with
+    grants at their names, so an environment that holds a program to its directories and
+    off every other program, but shows no directory at another name, had no way to say so,
+    and a caller that reads the claims found no boundary there. Measured on macOS 15.5: the
+    environment's sandbox holds a started program off other programs, their variables, the
+    clipboard's and the key store's services, and every port but those it names. The loopback of
+    such an environment is one for all; ports set aside for a start give its programs what
+    clause 7.28 is asked for. Declined: a flag that takes a list of ports, since the caller
+    would choose what the implementation has to keep apart between starts; and a claim that
+    most programs find their grants at names, which a caller could rely on nowhere. A patch
+    (clause 8): an implementation written against 0.27.7 conforms to 0.27.8, claiming
+    nothing.
 
 ## 12. Images
 
