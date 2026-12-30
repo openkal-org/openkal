@@ -1057,7 +1057,9 @@ void run() {
             } else {
                 observe(kind::behaviour, held && spawned == kal_ok && status == 80,
                         "a program held off the network cannot listen at the loopback");
+                const int kept_off = status;
                 const bool open = start_copy_with(argument_for(errand::try_network), 0, inherit, spawned, status, terminated);
+                claim("what the one held off and the other ended with", static_cast<kal_uintptr>(kept_off * 1000 + status));
                 observe(kind::behaviour, open && spawned == kal_ok && status == 81,
                         "and one not held off it can");
             }
