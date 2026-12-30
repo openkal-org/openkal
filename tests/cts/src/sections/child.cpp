@@ -19,6 +19,7 @@ import openkal.map;
 import openkal.memory;
 import openkal.macros;
 import openkal.conn;
+import okc.report;
 
 namespace okc {
 namespace {
@@ -703,10 +704,12 @@ void start_it_bound(void* p) {
                 at.size = sizeof at;
                 at.endpoint = &loopback;
                 kal_listener listening{};
-                if (kal_conn_listen(0, &at, &listening) == kal_ok) {
+                const int answered = kal_conn_listen(0, &at, &listening);
+                if (answered == kal_ok) {
                     kal_close(kal_handle{ kal::macros::KAL_KIND_LISTENER_M, listening.h });
                     kal_exit(81);
                 }
+                okc::claim("what the copy was answered at the loopback, less than nothing", static_cast<kal_uintptr>(-static_cast<kal_intptr>(answered)));
                 kal_exit(80);
             }
 #endif
