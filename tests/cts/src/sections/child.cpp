@@ -709,7 +709,19 @@ void start_it_bound(void* p) {
                     kal_close(kal_handle{ kal::macros::KAL_KIND_LISTENER_M, listening.h });
                     kal_exit(81);
                 }
-                okc::claim("what the copy was answered at the loopback, less than nothing", static_cast<kal_uintptr>(-static_cast<kal_intptr>(answered)));
+                // Which of the addresses it is refused, for whoever reads this: at any, at the loopback of the newer family, and once more.
+                const auto once_more = [&](kal_uintptr length, kal_u8 first, kal_u8 last) {
+                    kal_endpoint other{};
+                    other.addr_len = static_cast<kal_u32>(length);
+                    other.addr[0] = first;
+                    other.addr[length - 1] = last;
+                    at.endpoint = &other;
+                    const int e = kal_conn_listen(0, &at, &listening);
+                    if (e == kal_ok) kal_close(kal_handle{ kal::macros::KAL_KIND_LISTENER_M, listening.h });
+                    return static_cast<kal_uintptr>(e);
+                };
+                okc::claim("what a copy is answered that listens at the loopback, at any address, at ::1, and at the loopback again",
+                           static_cast<kal_uintptr>(answered) << 12 | once_more(4, 0, 0) << 8 | once_more(16, 0, 1) << 4 | once_more(4, 127, 1));
                 kal_exit(80);
             }
 #endif

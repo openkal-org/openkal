@@ -1746,6 +1746,10 @@ and nothing outside. What the clause does not say, there or elsewhere, is that n
 reaches what they listen on. A program that the environment starts without the
 implementation's part in it reaches nothing at all.
 
+**Where a network is cut only of a program that is confined** (version 0.27.8, entry 85) an implementation claims
+`KAL_PROCESS_PROP_OWN_NETWORK` or `KAL_PROCESS_PROP_NO_NETWORK` (clause 7.25) of a start with `KAL_SPAWN_CONFINE`. One
+that asks for it without is `kal_err_not_supported`, and nothing is started: a program is not confined unasked.
+
 ### 7.29 A program that starts images
 
 `KAL_SPAWN_STARTS_IMAGES` (version 0.27.4, entry 77) asks that an image be started as a

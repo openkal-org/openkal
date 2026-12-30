@@ -1051,7 +1051,10 @@ void run() {
         } else {
             const bool held = start_copy_with(argument_for(errand::try_network), kal::process::no_network_flag.bits, inherit,
                                               spawned, status, terminated);
-            if (held && status == 82) {
+            if (spawned == kal_err_not_supported && kal::process::has(kal::process::confine_programs)) {
+                unobserved(kind::behaviour, "a program held off the network cannot listen at the loopback",
+                           "only a program that is confined as well is held off it here (clause 7.28)");
+            } else if (held && status == 82) {
                 unobserved(kind::behaviour, "a program held off the network cannot listen at the loopback",
                            "the copy was built without openkal.conn");
             } else {

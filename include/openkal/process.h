@@ -124,7 +124,8 @@ struct kal_preopen {
 #define KAL_PROCESS_PROP_UNIT_HELD      ((kal_uintptr)1u << 19)
 /* KAL_SPAWN_NO_NETWORK is honoured: the environment holds a started program,
  * and every program it starts, off the network from its first instruction.
- * Clause 7.25. Version 0.27.2. */
+ * Clause 7.25. Version 0.27.2. Of a confined start alone, where one without
+ * KAL_SPAWN_CONFINE is refused (clause 7.28, version 0.27.8). */
 #define KAL_PROCESS_PROP_NO_NETWORK     ((kal_uintptr)1u << 20)
 /* kal_job_usage reports `cpu_ns', and kal_process_job_limit takes
  * KAL_JOB_LIMIT_PROCESSOR, held as KAL_PROCESS_PROP_JOB_LIMIT_HARD or
