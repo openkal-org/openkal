@@ -371,6 +371,10 @@ void programs() {
 void parts(bool covers) {
     const char* what = covers ? "what a grant's name covers is not found by a confined program"
                               : "a part that is only read, of a directory that is written, is only read by a confined program";
+#if defined(MCPP_FEATURE_LENT)
+    unobserved(kind::behaviour, what, "a program whose process is lent takes over no grants (clause 10.2)");
+    return;
+#endif
     const kal_dir here = kal::fs::working();
     const program_dir program;
     made_dir root, a, b, c, inner;
