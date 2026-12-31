@@ -17,6 +17,8 @@ implementation written against 0.27.7 conforms, claiming nothing.
   programs to them; the claim of clause 7.28 is the same.
 - **A directory that is sent to a confined program** is of use to it where `KAL_CONN_PROP_DIRS_CONFINED` is claimed.
 - **A network that is cut only of a confined program** is claimed of such a start; one without `KAL_SPAWN_CONFINE` is refused.
+- **What a wait upon a word answers is stated** (`kal_task_wait`): `kal_ok` also where the word held another value already, and
+  `kal_err_again` only where its timeout elapsed. Every implementation did so; the suite observes it.
 
 ## Version 0.27.7
 

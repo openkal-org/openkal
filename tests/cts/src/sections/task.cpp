@@ -339,6 +339,16 @@ void run() {
     // supply and not a simulation, so the observation is that it returns.
     { kal_task_yield(); observe(kind::behaviour, true, "relinquishing the processor returns"); }
 
+    // The value changed before the wait began, as where a context ends while another begins to join it.
+    {
+        volatile kal_u32 changed = 1;
+        observe(kind::behaviour, kal_task_wait(const_cast<const kal_u32*>(&changed), 0u, 0) == kal_ok,
+                "a wait upon a word that holds another value already returns, and is no wait that timed out");
+        if (kal::task::has(kal::task::wait_timeout))
+            observe(kind::behaviour, kal_task_wait(const_cast<const kal_u32*>(&changed), 0u, 30u * 1000u * 1000u) == kal_ok,
+                    "nor is one with a timeout");
+    }
+
     // A property that is claimed is a property that can be checked.
     if (kal::task::has(kal::task::wait_timeout)) {
         volatile kal_u32 never = 0;

@@ -201,7 +201,13 @@ int kal_task_set_priority(kal_uintptr priority);
 /* Suspends the calling context while the word at the given address holds the
  * given value, until another context wakes it or the timeout elapses. The
  * comparison and the suspension occur without an intervening opportunity for
- * the value to change unobserved. A timeout of zero denotes no timeout. */
+ * the value to change unobserved. A timeout of zero denotes no timeout.
+ *
+ * kal_ok where another context woke it, and where the word held another value
+ * already: the caller looks again at what it waits for. kal_err_again where the
+ * timeout elapsed, and nowhere else: a C library above answers it as a wait that
+ * timed out, and one that joins a context which ends at that moment would report
+ * a failure (stated in version 0.27.8). */
 int kal_task_wait(const kal_u32* word, kal_u32 expected,
                   kal_u64 timeout_ns);
 
