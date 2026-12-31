@@ -1492,6 +1492,14 @@ beneath it as the handle's rights say, for as long as the program lasts, and not
 else is opened to it by that. Elsewhere the handle arrives and its names are
 `kal_err_permission`; a file that is open is of use everywhere.
 
+**A program that passes a handle on gives no more by it than it was given.** Programs
+that are not confined stand between those that are: a bus takes a message from one and
+sends it to another. Whatever an implementation adds to a handle for its receiver comes of
+whoever opened it, and not of whoever sends it last; and whatever a message says of its
+sender is held against what the environment says of whoever wrote it. Otherwise a confined
+program that sends a directory it may open and not read, or that names another program's
+handle, has that place, or that program, from whoever passes the message on.
+
 **Why one interface, and why three** (clause 3.4). Every operation upon a connection
 applies to every shape, and what differs is what one send delivers, which is a
 property of the shape and not another resource; so a stream to any program, a
