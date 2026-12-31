@@ -1,4 +1,4 @@
-"""unreleased.py <branch> [--okrun <directory>] -- what a branch of the openkal family holds, on this machine.
+"""unreleased.py <branch> [--okrun <directory> [<system>-<processor>]] -- what a branch of the openkal family holds, on this machine.
 
 The family's repositories are changed together on branches of one name and released one after the other,
 so until the first is released the second finds it in no index. This adds to the copy of the index mcpp
@@ -11,7 +11,7 @@ the one xim-pkgindex's branch of the name has, the archive is made of the artifa
 (MCPP_ARCHIVES, which later steps have too). GitHub gives an artifact to who has a token (GITHUB_TOKEN).
 
 `--okrun` unpacks into the directory the okrun the branch's pull request packed for this system, instead: for
-a machine that runs images and builds nothing.
+a machine that runs images and builds nothing; or the one for another system, as `linux-aarch64`, which goes into a package.
 
 It is for a machine that exists for one run, as continuous integration's do: on one that is kept, what
 was fetched for such an entry would stay in mcpp's store under the version's name.
@@ -152,11 +152,13 @@ def artifact(repository, name, branch):
     return newest["workflow_run"]["head_sha"], zipfile.ZipFile(io.BytesIO(fetch(address)))
 
 
-def okrun(branch, into):
-    """The newest okrun a pull request of the branch packed for this system, unpacked into `into`."""
-    machine = platform.machine().lower()
-    system = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
-    name = f"okrun-{system}-" + {'amd64': 'x86_64', 'arm64': 'aarch64'}.get(machine, machine)
+def okrun(branch, into, which=None):
+    """The newest okrun a pull request of the branch packed for a system, this one where none is named, unpacked into `into`."""
+    if which is None:
+        machine = platform.machine().lower()
+        system = {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}[platform.system()]
+        which = f"{system}-" + {'amd64': 'x86_64', 'arm64': 'aarch64'}.get(machine, machine)
+    name = f"okrun-{which}"
     commit, archives = artifact("openkal-org/openkal-image", name, branch)
     for packed in archives.namelist():
         with zipfile.ZipFile(io.BytesIO(archives.read(packed))) as package:
@@ -240,7 +242,7 @@ def main(branch):
 if __name__ == "__main__":
     if len(sys.argv) == 2:
         main(sys.argv[1])
-    elif len(sys.argv) == 4 and sys.argv[2] == "--okrun":
-        okrun(sys.argv[1], sys.argv[3])
+    elif len(sys.argv) in (4, 5) and sys.argv[2] == "--okrun":
+        okrun(sys.argv[1], *sys.argv[3:])
     else:
         sys.exit(__doc__)
