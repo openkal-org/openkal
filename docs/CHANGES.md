@@ -15,6 +15,7 @@ implementation written against 0.27.7 conforms, claiming nothing.
   another name; a start is refused where that, or a grant's rights, cannot be held.
 - **A network of a program's own on one loopback.** An implementation may set ports aside for a start and hold its
   programs to them; the claim of clause 7.28 is the same.
+- **A directory that is sent to a confined program** is of use to it where `KAL_CONN_PROP_DIRS_CONFINED` is claimed.
 - **A network that is cut only of a confined program** is claimed of such a start; one without `KAL_SPAWN_CONFINE` is refused.
 
 ## Version 0.27.7

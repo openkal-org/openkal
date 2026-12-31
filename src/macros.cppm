@@ -46,6 +46,7 @@ inline constexpr kal_uintptr KAL_CONN_LOCAL_M                   = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_CONN_MESSAGE_M                 = (kal_uintptr)(KAL_CONN_MESSAGE);
 inline constexpr kal_uintptr KAL_CONN_PEER_M                    = (kal_uintptr)(KAL_CONN_PEER);
 inline constexpr kal_uintptr KAL_CONN_PROP_ADDRESS_M            = (kal_uintptr)(KAL_CONN_PROP_ADDRESS);
+inline constexpr kal_uintptr KAL_CONN_PROP_DIRS_CONFINED_M      = (kal_uintptr)(KAL_CONN_PROP_DIRS_CONFINED);
 inline constexpr kal_uintptr KAL_CONN_PROP_HALFCLOSE_M          = (kal_uintptr)(KAL_CONN_PROP_HALFCLOSE);
 inline constexpr kal_uintptr KAL_CONN_PROP_IPV6_M               = (kal_uintptr)(KAL_CONN_PROP_IPV6);
 inline constexpr kal_uintptr KAL_CONN_PROP_JOBS_M               = (kal_uintptr)(KAL_CONN_PROP_JOBS);

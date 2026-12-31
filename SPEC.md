@@ -1476,9 +1476,21 @@ whether an endpoint can be reached (`KAL_CONN_PROP_ADDRESS`) and whether it may
 be IPv6 (`KAL_CONN_PROP_IPV6`), whether one direction may end alone
 (`KAL_CONN_PROP_HALFCLOSE`), whether the stream with handles is provided
 (`KAL_CONN_PROP_STREAM_HANDLES`), and whether a message carries a kept unit
-(`KAL_CONN_PROP_JOBS`). Opening a shape or reaching a place the
+(`KAL_CONN_PROP_JOBS`), and whether a confined program can use a directory it is
+sent (`KAL_CONN_PROP_DIRS_CONFINED`). Opening a shape or reaching a place the
 implementation does not provide is `kal_err_not_supported`. The message shapes
 carry at least 4096 bytes and 16 handles a message (`kal_conn_limits`).
+
+**A directory for a confined program** (version 0.27.8, entry 85). A person chooses a
+directory for a program that runs already, and what started that program sends it. The
+handle was opened by a program that may reach the place. An environment that holds a
+program by what it is shown lets the program use the handle; one that asks at each name
+whether the program may reach it refuses every name beneath, unless the sender can say
+that it may. An implementation claims `KAL_CONN_PROP_DIRS_CONFINED` where a program that
+receives a directory over a message shape, and has taken its end over, reads and writes
+beneath it as the handle's rights say, for as long as the program lasts, and nothing
+else is opened to it by that. Elsewhere the handle arrives and its names are
+`kal_err_permission`; a file that is open is of use everywhere.
 
 **Why one interface, and why three** (clause 3.4). Every operation upon a connection
 applies to every shape, and what differs is what one send delivers, which is a
@@ -3347,7 +3359,12 @@ The following are recorded so that they are not mistaken for oversights.
     another over it: where no name leads elsewhere, the covered part stood at its own path, and
     a confined program read it (found while an implementation was examined). A patch
     (clause 8): an implementation written against 0.27.7 conforms to 0.27.8, claiming
-    nothing.
+    nothing. A directory that is sent to a program held in this way was of no use to it:
+    the environment asks who may reach a name, and not who opened the directory. Measured on
+    macOS 15.5: the sender vouches for the receiver in about 0.1 ms, as that environment's own
+    panel for choosing a file does. Where nobody can (Landlock without a name space, a
+    Windows container as it is made here) the claim is absent, so that a caller tells
+    the person before they choose.
 
 ## 12. Images
 

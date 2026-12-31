@@ -50,6 +50,8 @@ struct kal_listener { kal_uintptr h; };
 #define KAL_CONN_PROP_ADDRESS        ((kal_uintptr)1u << 2)   /* a stream reaches an address and a port */
 #define KAL_CONN_PROP_STREAM_HANDLES ((kal_uintptr)1u << 3)   /* the shape KAL_CONN_HANDLES */
 #define KAL_CONN_PROP_JOBS           ((kal_uintptr)1u << 4)   /* a message carries a kept unit; 0.27.4 */
+/* A directory in a message is of use to a confined program as its rights say (clause 7.22). Version 0.27.8. */
+#define KAL_CONN_PROP_DIRS_CONFINED  ((kal_uintptr)1u << 5)
 
 /* Which end kal_conn_endpoint reports. */
 #define KAL_CONN_PEER  0
