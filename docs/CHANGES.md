@@ -3,6 +3,23 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.8
+
+A boundary where a name means the same to every program (entry 85, clauses 7.27 and 7.28; a patch, clause 8). An
+implementation written against 0.27.7 conforms, claiming nothing.
+
+- **What holds a program does not depend on names.** Where `KAL_PROCESS_PROP_GRANT_NAMES` is not claimed,
+  `KAL_PROCESS_PROP_CONFINE_PROGRAMS` is about a start with `KAL_SPAWN_CONFINE` alone. The claim covers the
+  arguments and variables of programs outside, and programs the environment's services would start.
+- **What a grant covers is out of reach of a confined program**, by its own path as well, where no directory is shown at
+  another name; a start is refused where that, or a grant's rights, cannot be held.
+- **A network of a program's own on one loopback.** An implementation may set ports aside for a start and hold its
+  programs to them; the claim of clause 7.28 is the same.
+- **A directory that is sent to a confined program** is of use to it where `KAL_CONN_PROP_DIRS_CONFINED` is claimed.
+- **A network that is cut only of a confined program** is claimed of such a start; one without `KAL_SPAWN_CONFINE` is refused.
+- **What a wait upon a word answers is stated** (`kal_task_wait`): `kal_ok` also where the word held another value already, and
+  `kal_err_again` only where its timeout elapsed. Every implementation did so; the suite observes it.
+
 ## Version 0.27.7
 
 A top of the program's own, without a boundary (entry 84, clause 7.27 rule 5; a patch, clause 8). An

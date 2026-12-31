@@ -56,6 +56,7 @@ inline constexpr props halfclose     {KAL_CONN_PROP_HALFCLOSE};
 inline constexpr props address       {KAL_CONN_PROP_ADDRESS};
 inline constexpr props stream_handles{KAL_CONN_PROP_STREAM_HANDLES};
 inline constexpr props jobs          {KAL_CONN_PROP_JOBS};   // 0.27.4
+inline constexpr props dirs_confined {KAL_CONN_PROP_DIRS_CONFINED};   // 0.27.8
 
 inline props properties() { return props{kal_props(KAL_IFACE_CONN)}; }
 inline bool  has(props p) { return properties().has(p); }

@@ -352,7 +352,9 @@ void programs() {
     how.work = program.d;
     how.grants = grants.at;
     how.grant_count = grants.all();
-    how.flags |= (kal::process::grant_names_flag | kal::process::confine_flag).bits;
+    // With grants at their names, or without where the environment shows none (0.27.8).
+    how.flags |= kal::process::confine_flag.bits;
+    if (kal::process::has(kal::process::grant_names)) how.flags |= kal::process::grant_names_flag.bits;
     const int e = start_copy_as(errand::reach_program, how, child);
     if (e == kal_err_not_supported)
         unobserved(kind::behaviour, what, "the environment confines no program where this one runs");
@@ -362,6 +364,63 @@ void programs() {
         observe(kind::behaviour, e == kal_ok && await_copy(child, status, terminated) && terminated == 0 && status == 90, what);
     kal_process_terminate(outside);
     await_copy(outside, status, terminated);
+}
+
+// A directory `a' with `inner' in it. Granted by itself, a program finds `inner' in it. What it finds where another grant is at the name of
+// `inner' is that one, or nothing: by the preopen of `a', a program that asks this interface; and by its own path, any.
+void parts(bool covers) {
+    const char* what = covers ? "what a grant's name covers is not found by a confined program"
+                              : "a part that is only read, of a directory that is written, is only read by a confined program";
+#if defined(MCPP_FEATURE_LENT)
+    unobserved(kind::behaviour, what, "a program whose process is lent takes over no grants (clause 10.2)");
+    return;
+#endif
+    const kal_dir here = kal::fs::working();
+    const program_dir program;
+    made_dir root, a, b, c, inner;
+    kal_dir_rights read_only{};
+    read_only.self_size = sizeof read_only;
+    read_only.flags = kal::fs::dir_read_only.bits;
+    kal_dir first{}, second{}, itself{};
+    if (program.len == 0 || kal_fs_dir_attenuate(program.d, &read_only, &itself) != kal_ok || !root.make(here, kRoot) || !a.make(root.d, "a") || !b.make(root.d, "b") || !c.make(root.d, "c") || !inner.make(a.d, "inner")
+        || !put_marker(a.d, 'A') || !put_marker(c.d, 'C') || !put_marker(inner.d, 'D') || a.len == 0 || inner.len == 0
+        || kal_fs_dir_attenuate(a.d, &read_only, &first) != kal_ok || kal_fs_dir_attenuate(covers ? c.d : inner.d, &read_only, &second) != kal_ok) {
+        unobserved(kind::behaviour, what, "the directories could not be made, named and attenuated");
+    } else {
+        const char* after[1] = { a.name };
+        described how;
+        how.after = after;
+        how.after_count = 1;
+        how.flags = quiet | kal::process::confine_flag.bits | (kal::process::has(kal::process::grant_names) ? kal::process::grant_names_flag.bits : 0);
+        how.work = program.d;
+        kal_process child{};
+        int status = -1, terminated = -1;
+        const auto looks = [&](bool with) {
+            needed grants(program, root.name);
+            // Where this program's directory holds the observation's own, it is no other way to write there.
+            grants.at[grants.count].dir = itself;
+            grants.then({ covers ? first : a.d, a.name, a.len });
+            if (with) grants.then({ second, inner.name, inner.len });
+            how.grants = grants.at;
+            how.grant_count = grants.all();
+            status = terminated = -1;
+            const int e = start_copy_as(errand::look_beneath, how, child);
+            if (e == kal_ok) await_copy(child, status, terminated);
+            return e;
+        };
+        const int alone = looks(false);
+        const int found = status;
+        if (alone == kal_err_not_supported || alone == kal_err_not_found) unobserved(kind::behaviour, what, kCannotStart);
+        else if (const int e = looks(true); e == kal_err_not_supported) unobserved(kind::behaviour, what, "such a start is refused, as one that cannot be held is to be");
+        else {
+            claim("what it finds without and with the second grant", static_cast<kal_uintptr>(found * 1000 + status));
+            observe(kind::behaviour, alone == kal_ok && e == kal_ok && found == (covers ? 101 : 103) && terminated == 0 && status == (covers ? 100 : 101), what);
+        }
+    }
+    const kal_dir less[] = { first, second, itself };
+    for (const kal_dir d : less) if (d.h != 0) kal_close(kal_handle{ kal::macros::KAL_KIND_DIR_M, d.h });
+    if (inner.d.h != 0) { kal_fs_remove(inner.d, "marker", 6); kal_fs_remove(inner.d, "made", 4); kal::fs::close(inner.d); inner.d = kal_dir{}; }
+    remove_all(here, root, a, b, c);
 }
 
 void network() {
@@ -457,8 +516,8 @@ void run_views() {
         if (kal::process::has(kal::process::grant_root)) names(looks::rooted);
         else another_top_is_refused();
         refused_names();
-        if (kal::process::has(kal::process::confine_programs)) programs();
     }
+    if (kal::process::has(kal::process::confine_programs)) { programs(); parts(true); parts(false); }
     network();
     images();
 #endif

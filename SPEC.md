@@ -1136,6 +1136,12 @@ runs its first instruction, and one that does not refuses the flag and starts
 nothing (clause 11, entry 53). `KAL_SPAWN_GRANT_NAMES` asks that a grant be found
 at its name by a program that does not enumerate its preopens (clause 7.27).
 
+**A grant is of the caller's own rights.** A caller that grants a directory another program
+sent it gives what it may do there itself, less what the handle is attenuated of, and not
+what the sender could do: it is the caller that states the start, and an environment need
+not record where a handle came from. A caller that starts programs for others opens the
+directory itself, by the name of one those others were given.
+
 The requirement was descriptive in version 0.13, in clause 11, entry 18, and two
 implementations departed from it without any observation reporting the
 departure. One conveyed every inheritable handle of the caller; another conveyed
@@ -1476,9 +1482,29 @@ whether an endpoint can be reached (`KAL_CONN_PROP_ADDRESS`) and whether it may
 be IPv6 (`KAL_CONN_PROP_IPV6`), whether one direction may end alone
 (`KAL_CONN_PROP_HALFCLOSE`), whether the stream with handles is provided
 (`KAL_CONN_PROP_STREAM_HANDLES`), and whether a message carries a kept unit
-(`KAL_CONN_PROP_JOBS`). Opening a shape or reaching a place the
+(`KAL_CONN_PROP_JOBS`), and whether a confined program can use a directory it is
+sent (`KAL_CONN_PROP_DIRS_CONFINED`). Opening a shape or reaching a place the
 implementation does not provide is `kal_err_not_supported`. The message shapes
 carry at least 4096 bytes and 16 handles a message (`kal_conn_limits`).
+
+**A directory for a confined program** (version 0.27.8, entry 85). A person chooses a
+directory for a program that runs already, and what started that program sends it. The
+handle was opened by a program that may reach the place. An environment that holds a
+program by what it is shown lets the program use the handle; one that asks at each name
+whether the program may reach it refuses every name beneath, unless the sender can say
+that it may. An implementation claims `KAL_CONN_PROP_DIRS_CONFINED` where a program that
+receives a directory over a message shape, and has taken its end over, reads and writes
+beneath it as the handle's rights say, for as long as the program lasts, and nothing
+else is opened to it by that. Elsewhere the handle arrives and its names are
+`kal_err_permission`; a file that is open is of use everywhere.
+
+**A program that passes a handle on gives no more by it than it was given.** Programs
+that are not confined stand between those that are: a bus takes a message from one and
+sends it to another. Whatever an implementation adds to a handle for its receiver comes of
+whoever opened it, and not of whoever sends it last; and whatever a message says of its
+sender is held against what the environment says of whoever wrote it. Otherwise a confined
+program that sends a directory it may open and not read, or that names another program's
+handle, has that place, or that program, from whoever passes the message on.
 
 **Why one interface, and why three** (clause 3.4). Every operation upon a connection
 applies to every shape, and what differs is what one send delivers, which is a
@@ -1709,14 +1735,23 @@ rights of its handle.
 
 An implementation that claims `KAL_PROCESS_PROP_CONFINE_PROGRAMS` holds a program
 started with both flags off the programs outside its start as well: it neither
-lists, inspects, pauses nor ends one, and leaves a kept unit by no operation of its
-own. Without it a program confined to its files ends any other program of the same
-person's.
+lists, inspects, pauses nor ends one, reads neither the arguments nor the variables of
+one, and leaves a kept unit by no operation of its own. Where the implementation does not
+claim `KAL_PROCESS_PROP_GRANT_NAMES`, the claim is about a start with `KAL_SPAWN_CONFINE`
+alone (version 0.27.8, entry 85): that a directory cannot be shown at another name says
+nothing of what holds a program. Rule 1 holds there as well, for the program and not for the
+name alone: what a grant's name covers of an earlier one is reached by no path, or the
+start is refused; and so is a start whose grants' rights the environment cannot hold, as
+a directory that is only read within one that is written. Nor does such a program have the
+environment's services start one for it. Without the claim a program confined to its files ends any other program
+of the same person's.
 
 The natural shapes: a name space of the program's own, in which a directory is
 attached at a name (Linux; the systems whose programs have one from the start give
 nothing else); where a name means the same to every program, the flag is not
-honoured (macOS, Windows).
+honoured (macOS, Windows). An implementation there may still have most programs find a grant
+at the name it was given under, and claims nothing by it: what is found is a convenience,
+and what holds the program is not (version 0.27.8).
 
 ### 7.28 A network of the program's own
 
@@ -1728,6 +1763,18 @@ servers its tools start for themselves do not run. What such a program is to rea
 outside is given to it as a connection at a name in a directory it was granted,
 which the caller answers and may refuse; the interface therefore takes no list of
 addresses here either.
+
+**Where the loopback is one for the whole system** (version 0.27.8, entry 85) an
+implementation sets ports aside for the start and holds the programs to them: a port one of
+them asks for by number is one of these to the system and the number asked for to them, and
+one that asks for any is given one of these. The claim is the same, that they reach one another
+and nothing outside. What the clause does not say, there or elsewhere, is that nobody outside
+reaches what they listen on. A program that the environment starts without the
+implementation's part in it reaches nothing at all.
+
+**Where a network is cut only of a program that is confined** (version 0.27.8, entry 85) an implementation claims
+`KAL_PROCESS_PROP_OWN_NETWORK` or `KAL_PROCESS_PROP_NO_NETWORK` (clause 7.25) of a start with `KAL_SPAWN_CONFINE`. One
+that asks for it without is `kal_err_not_supported`, and nothing is started: a program is not confined unasked.
 
 ### 7.29 A program that starts images
 
@@ -3311,6 +3358,27 @@ The following are recorded so that they are not mistaken for oversights.
     it goes, which is the silence clause 7.25 rules out; and a flag of its own, since the
     grant at `/` says it. A patch (clause 8): an implementation written against 0.27.6
     conforms to 0.27.7, claiming nothing.
+85. **A boundary where a name means the same to every program.** **Specified in 0.27.8**,
+    clauses 7.27 and 7.28. `KAL_PROCESS_PROP_CONFINE_PROGRAMS` was stated of a start with
+    grants at their names, so an environment that holds a program to its directories and
+    off every other program, but shows no directory at another name, had no way to say so,
+    and a caller that reads the claims found no boundary there. Measured on macOS 15.5: the
+    environment's sandbox holds a started program off other programs, their variables, the
+    clipboard's and the key store's services, and every port but those it names. The loopback of
+    such an environment is one for all; ports set aside for a start give its programs what
+    clause 7.28 is asked for. Declined: a flag that takes a list of ports, since the caller
+    would choose what the implementation has to keep apart between starts; and a claim that
+    most programs find their grants at names, which a caller could rely on nowhere. What a
+    grant covers is said to be out of reach since a caller hides a part of a directory by
+    another over it: where no name leads elsewhere, the covered part stood at its own path, and
+    a confined program read it (found while an implementation was examined). A patch
+    (clause 8): an implementation written against 0.27.7 conforms to 0.27.8, claiming
+    nothing. A directory that is sent to a program held in this way was of no use to it:
+    the environment asks who may reach a name, and not who opened the directory. Measured on
+    macOS 15.5: the sender vouches for the receiver in about 0.1 ms, as that environment's own
+    panel for choosing a file does. Where nobody can (Landlock without a name space, a
+    Windows container as it is made here) the claim is absent, so that a caller tells
+    the person before they choose.
 
 ## 12. Images
 
