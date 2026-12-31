@@ -1136,6 +1136,12 @@ runs its first instruction, and one that does not refuses the flag and starts
 nothing (clause 11, entry 53). `KAL_SPAWN_GRANT_NAMES` asks that a grant be found
 at its name by a program that does not enumerate its preopens (clause 7.27).
 
+**A grant is of the caller's own rights.** A caller that grants a directory another program
+sent it gives what it may do there itself, less what the handle is attenuated of, and not
+what the sender could do: it is the caller that states the start, and an environment need
+not record where a handle came from. A caller that starts programs for others opens the
+directory itself, by the name of one those others were given.
+
 The requirement was descriptive in version 0.13, in clause 11, entry 18, and two
 implementations departed from it without any observation reporting the
 departure. One conveyed every inheritable handle of the caller; another conveyed
