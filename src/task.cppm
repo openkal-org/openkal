@@ -23,6 +23,7 @@ export using ::kal_task;
 
 export using ::kal_task_start;
 export using ::kal_task_start_sized;
+export using ::kal_task_interrupt;
 export using ::kal_task_join;
 export using ::kal_task_yield;
 export using ::kal_task_current;
@@ -54,6 +55,8 @@ inline constexpr props wait_timeout{KAL_TASK_PROP_WAIT_TIMEOUT};
 inline constexpr props thread_local_storage{KAL_TASK_PROP_THREAD_LOCAL};
 // kal_task_set_priority lowers a context's claim, and raises it where allowed.
 inline constexpr props priority{KAL_TASK_PROP_PRIORITY};
+// kal_task_interrupt runs a function in another context (version 0.27.12).
+inline constexpr props interrupt{KAL_TASK_PROP_INTERRUPT};
 
 // The claims kal_task_set_priority takes (version 0.19). `standard' for the
 // default, which is a word of the language.

@@ -1879,6 +1879,28 @@ once.
 The natural shapes: a signal a program may handle (Linux, macOS); a counted object
 named by the program that listens, which the request finds or does not (Windows).
 
+### 7.32 A function in another context
+
+`kal_task_interrupt` (version 0.27.12, entry 90) runs a function in a context that is
+running, where `KAL_TASK_PROP_INTERRUPT` is claimed. It is the one way to a context that
+computes: what waits is reached by what it waits for, what looks by what it looks at.
+
+1. It changes where a context executes and nothing else. An operation the context waits
+   in is not ended by it and does not report it (clause 7.5).
+2. The function runs on the context's stack, below what the calling convention lets a
+   function use without saying so, and every register is as it was when it returns.
+3. It may leave without returning, and the context is interrupted afterwards as before.
+4. An implementation holds nothing of a context's outside of its operations, so that what
+   runs there then may call them.
+
+What is made of it is a library's: a handler for a number, its being held back, a
+thread's being cancelled while it computes, a scheduler's taking the processor back.
+
+The natural shapes: a signal to one thread, queued with what it is to run (Linux), or one
+that finds it in the program's own list (macOS); a special user-mode asynchronous
+procedure call (Windows 11). An environment that runs programs it translates, where a
+context cannot be interrupted, does not claim it.
+
 ## 8. Evolution
 
 Each interface is versioned independently. A revision may add declarations and
@@ -3459,6 +3481,20 @@ The following are recorded so that they are not mistaken for oversights.
     take the protection from every program it runs. Where a program upon a processor
     should come to need such memory, it is for the one who reserves the region to ask,
     and that is another entry. A patch (clause 8): an optional property.
+90. **A function in another context.** **Specified in 0.27.12**, clause 7.32. A request to
+    end is a word (entry 60), and a program that computes looks at no word: measured with
+    a C library above this interface, a handler a program set for the interrupt key ran
+    when its loop was over, and a thread that was cancelled while it computed was not. What
+    was asked for first was narrower, a function called in the first context when a request
+    comes; that binds the means, interrupting a context, to one reason for it. The means is
+    one thing in every kernel looked at: a signal to one thread, a special asynchronous
+    procedure call, a thread whose registers are written while it stands still. Two language
+    run-times were read that each make it three times, to stop a program's threads for a
+    collector and to take a processor back. Declined: numbers, masks and what a program sets
+    for them, which are a library's; an answer that says when the function ran, which a word
+    gives; and a way for an older Windows, that of writing the registers of a thread that was
+    stopped, which stops one that holds the loader's lock as well. A patch (clause 8): an
+    operation an implementation may refuse.
 
 ## 12. Images
 
