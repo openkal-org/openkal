@@ -633,6 +633,10 @@ int kal_process_terminate(struct kal_process);
  * specification already has, and which `openkal.timeout' already bounds. No new
  * concept, and none of the re-entrancy rules a handler forces on every caller.
  *
+ * A CONTEXT THAT COMPUTES DOES NOT READ IT. Where a library above has to act on
+ * a request there, a context of its own waits upon the word and interrupts the
+ * one that computes (`kal_task_interrupt', version 0.27.12).
+ *
  * IT IS A NOTICE AND NOT A VETO. The program is told; whether it ends is its
  * own affair, and it may still be ended afterwards by something it cannot
  * observe --- which is true on every system this targets and is why the word says

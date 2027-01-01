@@ -119,6 +119,7 @@ kal_process_wait
 # openkal.task
 kal_task_cores
 kal_task_current
+kal_task_interrupt
 kal_task_join
 kal_task_parallelism
 kal_task_set_priority

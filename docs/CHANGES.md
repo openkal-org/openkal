@@ -3,6 +3,18 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.12
+
+A function in another context (entry 90, clause 7.32; a patch, clause 8). An implementation written against 0.27.11
+conforms, answering `kal_err_not_supported` and claiming nothing.
+
+- **`kal_task_interrupt`** runs a function in a context that is running, by its identity, on its stack. It is the one way
+  to a context that computes: a C library has a handler for the interrupt key run in a loop, and cancels a thread there.
+- **A wait is not ended by it.** An operation the context waits in returns what it would have, no earlier; the function
+  runs meanwhile or as the wait ends.
+- **The function may leave without returning**, and another interruption that comes while it runs interrupts it in turn.
+- **An implementation that does not provide the operation yet** exports it with the refusal, as the surface has the name.
+
 ## Version 0.27.11
 
 A published part that stays writable (entry 89; a patch, clause 8). An implementation written against 0.27.10 conforms,

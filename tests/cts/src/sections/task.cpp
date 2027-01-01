@@ -81,6 +81,69 @@ void records_its_own(void*) {
 
 void does_nothing(void*) { }
 
+// A context that computes, and what is run in it meanwhile (version 0.27.12). The sum is of steps that each depend upon the one
+// before, in registers of both kinds: one that is not as it was is seen in it.
+struct computed { kal_u32 whole; double part; };
+computed compute(int steps) {
+    computed c{1u, 1.0};
+    for (int i = 0; i < steps; ++i) {
+        c.whole = c.whole * 1664525u + 1013904223u;
+        c.part  = c.part * 0.999 + static_cast<double>(c.whole & 1023u);
+    }
+    return c;
+}
+constexpr int    kSteps = 200000;
+kal_uintptr      g_named    = 0;           // the identity of the one that is interrupted, published by the word after it
+volatile kal_u32 g_is_named = 0;
+volatile kal_u32 g_enough       = 0;
+volatile kal_u32 g_differed     = 0;
+void computes(void*) {
+    const computed first = compute(kSteps);
+    g_named = kal_task_current();
+    store_release(&g_is_named, 1u);
+    while (load_acquire(&g_enough) == 0) {
+        const computed again = compute(kSteps);
+        if (again.whole != first.whole || again.part != first.part) store_release(&g_differed, 1u);
+    }
+}
+volatile kal_u32 g_within = 0;             // how many of the functions have run
+volatile kal_u32 g_elsewhere = 0;          // one ran in another context, or with another argument
+void is_within(void* arg) {
+    if (kal_task_current() != g_named || arg != &g_within) store_release(&g_elsewhere, 1u);
+    store_release(&g_within, load_acquire(&g_within) + 1u);
+    kal_uintptr woken = 0;
+    kal_task_wake(const_cast<const kal_u32*>(&g_within), 1, &woken);
+}
+// Goes on until another of them has run in the midst of it.
+volatile kal_u32 g_outer = 0, g_inner = 0;
+void holds_on(void*) {
+    store_release(&g_outer, 1u);
+    while (load_acquire(&g_inner) == 0) { }
+    store_release(&g_outer, 2u);
+}
+void lets_go(void*) { store_release(&g_inner, load_acquire(&g_outer) == 1u ? 1u : 2u); }
+// Waits with a bound, and says how long it took.
+volatile kal_u32 g_nothing = 0, g_waits = 0;
+volatile int     g_wait_said = -1;
+kal_duration     g_wait_took = 0;
+void waits(void*) {
+    g_named = kal_task_current();
+    const kal_duration from = kal_time_monotonic();
+    store_release(&g_waits, 1u);
+    const int said = kal_task_wait(const_cast<const kal_u32*>(&g_nothing), 0u, 300u * 1000u * 1000u);
+    g_wait_took = kal_time_monotonic() - from;
+    store_release(&g_wait_said, said);
+}
+// Whether the word comes to hold something, in ten seconds at most.
+bool comes(const volatile kal_u32* word, kal_u32 least) {
+    const kal_duration from = kal_time_monotonic();
+    while (load_acquire(word) < least) {
+        if (kal_time_monotonic() - from > 10u * 1000u * 1000u * 1000u) return false;
+        kal_task_yield();
+    }
+    return true;
+}
+
 // Every context records the identity openkal gave it, so that the identities can
 // be compared with each other rather than each with the starting one.
 constexpr int    kIdentities = 4;
@@ -388,7 +451,7 @@ void run() {
         const kal_uintptr assigned = (kal::task::preemptive | kal::task::parallel
                                     | kal::task::wait_timeout
                                     | kal::task::thread_local_storage
-                                    | kal::task::priority).bits;
+                                    | kal::task::priority | kal::task::interrupt).bits;
         observe(kind::abi, (kal_props(kal::macros::KAL_IFACE_TASK_M) & ~assigned) == 0,
                 "the capability word contains no position the specification has not assigned");
         // ZERO IS `CANNOT SAY' AND IS DISTINCT FROM ONE, which is the whole
@@ -431,6 +494,58 @@ void run() {
             } else {
                 unobserved(kind::behaviour, "a context's claim on the processors", "a context could not be started");
             }
+        }
+
+        // A function in another context, clause 7.32.
+        if (kal::task::has(kal::task::interrupt)) {
+            store_release(&g_is_named, 0u); store_release(&g_enough, 0u); store_release(&g_within, 0u);
+            kal_task t{};
+            if (kal_task_start(computes, nullptr, &t) == kal_ok && comes(&g_is_named, 1)) {
+                const kal_uintptr it = g_named;
+                constexpr kal_u32 kTimes = 500;
+                kal_u32 sent = 0;
+                bool each = true;
+                for (; sent < kTimes && each; ++sent)
+                    each = kal_task_interrupt(it, is_within, const_cast<kal_u32*>(&g_within)) == kal_ok && comes(&g_within, sent + 1);
+                observe(kind::behaviour, each && load_acquire(&g_within) == kTimes, "a function runs in a context that computes, once for each time it is asked for");
+                observe(kind::behaviour, load_acquire(&g_elsewhere) == 0, "it runs in the context that was named, and is given its argument");
+
+                store_release(&g_outer, 0u); store_release(&g_inner, 0u);
+                observe(kind::behaviour,
+                        kal_task_interrupt(it, holds_on, nullptr) == kal_ok && comes(&g_outer, 1) && kal_task_interrupt(it, lets_go, nullptr) == kal_ok
+                            && comes(&g_outer, 2) && load_acquire(&g_inner) == 1u,
+                        "one that comes while another runs interrupts that");
+                store_release(&g_inner, 1u);
+                store_release(&g_enough, 1u);
+                kal_task_join(t);
+                observe(kind::behaviour, load_acquire(&g_differed) == 0, "what was interrupted goes on with every register as it was");
+            } else {
+                observe(kind::behaviour, false, "a context that computes starts, to be interrupted");
+            }
+
+            // In a wait: the function runs then or as it ends, and the wait knows nothing of it.
+            store_release(&g_within, 0u); store_release(&g_waits, 0u); store_release(&g_elsewhere, 0u);
+            if (kal_task_start(waits, nullptr, &t) == kal_ok && comes(&g_waits, 1)) {
+                bool asked = true;
+                for (int i = 0; i < 5; ++i) {
+                    kal_time_sleep(20u * 1000u * 1000u);
+                    asked = kal_task_interrupt(g_named, is_within, const_cast<kal_u32*>(&g_within)) == kal_ok && asked;
+                }
+                kal_task_join(t);
+                observe(kind::behaviour, asked && load_acquire(&g_within) == 5 && load_acquire(&g_elsewhere) == 0, "a function runs in a context that waits, by the time the wait has ended");
+                observe(kind::behaviour, g_wait_said == kal_err_again && g_wait_took >= 290u * 1000u * 1000u && g_wait_took < 2000u * 1000u * 1000u,
+                        "the wait ends by its bound as if nothing had been");
+            } else {
+                observe(kind::behaviour, false, "a context that waits starts, to be interrupted");
+            }
+
+            g_named = kal_task_current(); store_release(&g_within, 0u);
+            observe(kind::behaviour, kal_task_interrupt(kal_task_current(), is_within, const_cast<kal_u32*>(&g_within)) == kal_ok && load_acquire(&g_within) == 1,
+                    "a context that names itself has run the function when the operation returns");
+            observe(kind::behaviour, kal_task_interrupt(kal_task_current(), nullptr, nullptr) == kal_err_invalid, "no function is refused");
+        } else {
+            observe(kind::behaviour, kal_task_interrupt(kal_task_current(), is_within, nullptr) == kal_err_not_supported,
+                    "an implementation without the property runs nothing in another context, and says so");
         }
 
         observe(kind::abi, kal_task_current() == kal_task_current(),

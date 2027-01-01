@@ -25,6 +25,8 @@ struct kal_task { kal_uintptr h; };
 /* kal_task_set_priority lowers a context's claim on the processors, and raises
  * it again where the environment lets it. Version 0.19. */
 #define KAL_TASK_PROP_PRIORITY     ((kal_uintptr)1u << 4)
+/* kal_task_interrupt runs a function in another context. Version 0.27.12. */
+#define KAL_TASK_PROP_INTERRUPT    ((kal_uintptr)1u << 5)
 
 /* A context's claim on the processors (kal_task_set_priority). Version 0.19. */
 #define KAL_TASK_PRIORITY_DEFAULT    ((kal_uintptr)0u)
@@ -197,6 +199,46 @@ kal_uintptr kal_task_cores(void);
  * without the operation does not claim KAL_TASK_PROP_PRIORITY and answers
  * kal_err_not_supported; any other value of `priority' is kal_err_invalid. */
 int kal_task_set_priority(kal_uintptr priority);
+
+/* Runs `fn(arg)' in the context `task' names, wherever that context is.
+ * Version 0.27.12.
+ *
+ * ADDED BECAUSE A CONTEXT THAT COMPUTES ASKS NOBODY ANYTHING. Everything else
+ * of this interface reaches a context that waits, or one that looks. A loop
+ * that does neither goes on when its program is asked to end, when another
+ * context has to have it stand still, and when a scheduler above wants the
+ * processor back. Where a context executes is the environment's to change, and
+ * no operation here composes it.
+ *
+ * `task' is an identity, as kal_task_current answers it, of a context of this
+ * program that has not ended. Naming one that has ended, or none, is a mistake
+ * of the caller's: the answer is kal_err_invalid where the implementation can
+ * tell. The calling context may name itself; `fn' has run when this returns.
+ *
+ * kal_ok: `fn' runs once in that context, on its stack, unless the context ends
+ * first. It runs at once where the context computes. Where the context waits in
+ * an operation of openkal it runs then or as that wait ends, and the operation
+ * does not learn of it (clause 7.5): it returns what it would have, no earlier.
+ * The caller is not told when it ran; `fn' wakes a word for that.
+ *
+ * When `fn' returns, what was interrupted goes on with every register as it was.
+ * `fn' may leave otherwise, for a place the context itself came through, and
+ * nothing of the interruption remains. Another one that comes while `fn' runs
+ * interrupts it in turn.
+ *
+ * WHAT `fn' MAY CALL. What was interrupted may hold anything: a lock of the
+ * program's, and inside an operation of openkal what the implementation holds
+ * there. So `fn' calls of openkal kal_task_wake, kal_task_interrupt,
+ * kal_task_current and kal_exit, and leaves otherwise only where the context was
+ * in no operation. An implementation holds nothing of a context's that is
+ * outside of its operations, so a caller that knows the context to be outside
+ * may have `fn' call them all.
+ *
+ * IT IS NO SIGNAL. There is no number, nothing a program sets for one, nothing
+ * held back: those are a library's, above this. kal_err_again: the environment
+ * keeps no more of them now. An environment without it does not claim
+ * KAL_TASK_PROP_INTERRUPT and answers kal_err_not_supported. */
+int kal_task_interrupt(kal_uintptr task, void (*fn)(void*), void* arg);
 
 /* Suspends the calling context while the word at the given address holds the
  * given value, until another context wakes it or the timeout elapses. The
