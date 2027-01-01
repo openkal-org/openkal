@@ -3432,6 +3432,19 @@ The following are recorded so that they are not mistaken for oversights.
     a property of `kal_process_props`, whose thirty-two positions are taken, and which
     would say of an implementation what is a fact of the environment.
 
+88. **A copy of a program, and a request to end.** **Specified in 0.27.10**, in
+    `process.h` and `space.h`. A program takes the requests to end over by asking for the
+    word, and what it did not say was whether a copy of it (`kal_space_start`) has. On two
+    environments the copy kept the arrangement by which a request changes the word, and had
+    none of the contexts that wait upon it: a request to the copy changed a word nobody
+    looked at, and the copy went on. Measured with a shell that is an image, whose loader
+    takes the requests over for the record it keeps: `(while :; do :; done) & kill $!`
+    ended nothing. A copy is a program, and the rule of 0.17 is said of *a program*: it has
+    taken none over until it asks. A library that had, and composes `fork`, asks again in
+    the copy. A request that comes while the copy is made is not lost. Declined: an
+    operation that gives the requests back, which nobody but the implementation needs here.
+    A patch (clause 8): nothing is declared.
+
 ## 12. Images
 
 A program written against this specification is built for an environment: its

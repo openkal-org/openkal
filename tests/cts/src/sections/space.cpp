@@ -6,6 +6,7 @@ import openkal.types;
 import openkal.abort;
 import openkal.process;
 import openkal.space;
+import openkal.time;
 import okc.report;
 import okc.spec;
 
@@ -29,6 +30,19 @@ void entry(void* arg) {
 
 // A stack for the started context. Its top is passed, because that is the end
 // execution begins from on every architecture this specification targets.
+// Goes on by itself for a while, longer than the suite waits for it to be ended.
+void stays(void*) {
+    for (int i = 0; i < 200; ++i) kal_time_sleep(10'000'000ull);
+    kal_exit(3);
+}
+// Asks for the requests itself, and says what it found and what came.
+void asks(void*) {
+    const kal_u32* word = kal_process_stop_requested();
+    if (word == nullptr || *word != 0) kal_exit(4);
+    for (int i = 0; i < 200 && *word == 0; ++i) kal_time_sleep(10'000'000ull);
+    kal_exit(*word != 0 ? 7 : 5);
+}
+
 alignas(16) unsigned char child_stack[64 * 1024];
 
 }  // namespace
@@ -93,6 +107,30 @@ void run() {
         // openkal.task and not this interface.
         observe(kind::behaviour, marker == 0,
                 "a store in the copied space is not observed in the original");
+    }
+
+    // A COPY HAS TAKEN NO REQUEST TO END OVER (0.27.10, entry 88), whether the
+    // program had: one ends it, also where it comes as soon as the copy is there.
+    // A copy that asks is given a word of its own.
+    if (kal_process_stop_requested() != nullptr) {
+        kal_process p{};
+        if (kal_space_start(&stays, nullptr, child_stack + sizeof child_stack, &p) == kal_ok) {
+            int status = 0, terminated = 0;
+            const int asked = kal_process_terminate(p);
+            kal_process_wait(p, &status, &terminated);
+            observe(kind::behaviour, asked == kal_ok && terminated != 0,
+                    "a request ends a copy of a program that took its requests over");
+            kal::process::close(p);
+        }
+        if (kal_space_start(&asks, nullptr, child_stack + sizeof child_stack, &p) == kal_ok) {
+            int status = 0, terminated = 0;
+            kal_time_sleep(200'000'000ull);
+            kal_process_terminate(p);
+            kal_process_wait(p, &status, &terminated);
+            observe(kind::behaviour, terminated != 0 || status == 7,
+                    "a copy that asks for its requests is told of them");
+            kal::process::close(p);
+        }
     }
 
     // Starting a second context succeeds after the first has ended, which is
