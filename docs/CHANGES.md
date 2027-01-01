@@ -3,6 +3,24 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.9
+
+Contexts that wait for one thing, whose programs images are, and where a helper leaves its unit for (entries 86, 87
+and 58, clauses 6.6, 7.4, 12.3 and 7.18; a patch, clause 8). Nothing is declared.
+
+- **A bound holds though others wait too.** Of several contexts that wait in one direction of one resource, each
+  that has a bound returns by it, whatever the others were given.
+- **Who stops waiting takes nothing from who waits on.** What arrives as one of them leaves is had by it or by
+  another, once. The suite observes both of a pipe that two contexts read.
+- **What a bound is upon.** What another program does; a transfer the environment carries out itself, as of a file
+  on a disk, takes as long as it takes.
+- **A write whose bound elapsed reports what had been moved**, and `kal_err_again` where nothing had. The suite
+  writes more than a pipe holds into one that nobody reads.
+- **An image that finds no loader named is one of its environment's own programs.** A loader names itself to every
+  image it runs (`kal_env_loader`); an environment that starts images itself has none to name.
+- **A helper leaves its unit also where that of the program that goes on is out of its reach**, for a unit of its own
+  (`kal_process_job_retire`). The state was `unknown` there for good.
+
 ## Version 0.27.8
 
 A boundary where a name means the same to every program (entry 85, clauses 7.27 and 7.28; a patch, clause 8). An

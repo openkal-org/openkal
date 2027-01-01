@@ -785,6 +785,18 @@ states the same of sending and receiving (version 0.13). Without that statement
 an implementation that serialised every operation upon a socket conformed, and a
 full-duplex protocol above it waited for ever.
 
+**Contexts that wait for one thing** (version 0.27.9, entry 86). Several contexts
+may wait in one direction of one resource, some of them within a bound
+(`openkal.timeout`). Each of these returns once its bound has elapsed, whatever the
+others were given; and one that stops waiting takes nothing from who waits on: what
+arrives as it leaves is had by it or by another that waits, once, and is not left
+lying before a context that is asleep. The same holds of a wait that is given up in
+another manner, as an operation of a queue that is cancelled (clause 7.24).
+
+A bound is upon waiting for what another program does, as a reader that reads, a
+writer that writes, a peer that answers. A transfer that the environment itself
+carries out, as of a file on a disk or upon a server, takes as long as it takes.
+
 Atomicity below a threshold, which some systems guarantee for some resources, is
 not required. It is not universally implementable, and requiring it would oblige
 an implementation to introduce buffering it does not otherwise need.
@@ -926,6 +938,11 @@ Both report that number, or the negated error value when no byte was moved, in
 one signed machine word — clause 5.2.1. An operation that moved bytes and then
 met a condition reports the bytes; the condition is reported by the next call,
 which is what every consumer of the earlier two-word form already did by hand.
+
+A bound that elapses (`kal_timeout_write`) is such a condition (version 0.27.9): a
+write within a bound reports the bytes that had been moved by then, which may be
+fewer than were given, and `kal_err_again` where none had. The caller stated that it
+would not wait for all of them, and what it is told is where to go on.
 
 ### 7.5 Interruption
 
@@ -1278,9 +1295,11 @@ reusable numeric identifier into a kernel-enforced read-only capability.
 Before `kal_process_job_retire`, the caller shall close admission, including
 concurrent starts. Retirement proves that no external member remains and,
 where necessary, leaves the original unit for the unit of the same live
-program identified by `continuation`. Its identifier and birth are verified
-before and after that transition. An inaccessible, dead, reused or unreachable
-continuation yields `unknown`. Retirement conveys no admission or termination
+program identified by `continuation`. Where that unit cannot be entered from
+where the caller is, or has no name there, the caller leaves for a unit of its
+own (version 0.27.9). The identifier and birth of the continuation are verified
+before and after that transition; one that is dead or reused, or of which they
+cannot be read, yields `unknown`. Retirement conveys no admission or termination
 authority over the continuation's unit and never reopens the original unit.
 The caller may remain alive to finish its own bookkeeping. Clause 11, entry 58.
 
@@ -1783,7 +1802,8 @@ program of the environment is, by the started program and those it starts: by a
 shell, a build tool, or any program that knows nothing of images. The loader is the
 one that runs the caller. An environment whose kernel runs images needs no flag and
 honours it as nothing; one that lets a set of programs name an interpreter for a
-format does so for the started ones alone.
+format does so for the started ones alone. Whether the environment starts images by
+itself, an image learns from `kal_env_loader` (clause 12.3).
 
 ### 7.30 A directory whose changes are kept apart
 
@@ -2932,6 +2952,11 @@ The following are recorded so that they are not mistaken for oversights.
     member, so successful retirement first excludes external members and
     then leaves its original unit where the environment requires it. A live
     continuation names the surviving program, not a remembered numeric group.
+    Its unit may be out of the helper's reach, in another session or begun
+    outside of the helper's space of programs; the state was then `unknown` for
+    good, and whoever waited for `empty` ended the helper with the unit. What
+    retirement needs is that the helper leaves, not where it goes: since
+    0.27.9 it leaves for a unit of its own there.
     The existing spawn form and immutable structure layouts remain unchanged.
 
 59. **A second name for a file.** **Specified in 0.25**, as `kal_fs_hard_link`
@@ -3380,6 +3405,33 @@ The following are recorded so that they are not mistaken for oversights.
     Windows container as it is made here) the claim is absent, so that a caller tells
     the person before they choose.
 
+86. **Contexts that wait for one thing.** **Specified in 0.27.9**, clause 6.6. Which of
+    several contexts is given what arrives is unspecified, and nothing said that the
+    others keep what they asked for. Two failures were found, each of which leaves a
+    context asleep for good. Where an implementation wakes one reader for what arrives and
+    that reader has just reached its bound, the wake is gone and the bytes lie before
+    another that sleeps. Where an implementation waits for bytes and then reads them as if
+    they were its own, a reader that came second waits past its bound, without one.
+    Measured on Linux: of two contexts that read one pipe within a bound, the second was
+    asleep a second after its own of 0.4 s, in each of three runs. Declined: to have an
+    implementation say how many contexts it wakes, which is its own affair; and an order
+    in which contexts are served, which clause 6.6 leaves open. Two things were left to
+    be read into the text and are in it now: what a bound is upon (clause 6.6), and what a
+    write reports whose bound elapsed with part of it moved (clause 7.4). All three
+    implementations stayed asleep in a write of more than a pipe holds, which nobody
+    read, and the suite had not looked. A patch (clause 8): nothing is declared, and an
+    implementation that kept every bound conforms.
+
+87. **Whose programs images are.** **Specified in 0.27.9**, clause 12.3. A package manager
+    and a build tool, each an image, ran upon an environment that starts images itself, and
+    took it for the system whose conventions it follows: one started its programs by a
+    loader that is a program of that system, the other fetched 280 MB of that system's
+    compiler, and nothing of it could be started. `kal_env_system` is for conventions alone.
+    What they needed was told already, by a loader that names itself and an environment that
+    has none to name; what was missing is the statement that a loader always does. Declined:
+    a property of `kal_process_props`, whose thirty-two positions are taken, and which
+    would say of an implementation what is a fact of the environment.
+
 ## 12. Images
 
 A program written against this specification is built for an environment: its
@@ -3454,6 +3506,14 @@ returned (`kal_exit`). The image's
 them after its own, `kal_env_image` the image's name, and `kal_env_loader` the
 loader's own, so that the program can be started again (a loader, then an
 image).
+
+**An environment that starts images itself** (version 0.27.9, entry 87) has no
+loader to name, and `kal_env_loader` is `kal_err_not_found` in an image there, as it
+is in a program built for its environment. A loader shall therefore name itself to
+every image it runs. An image that finds no loader named has learned what the
+environment's own programs are: images, of the architecture it is of. What installs
+or builds programs for the system it runs upon decides by this which ones, and by
+`kal_env_system` the conventions they follow.
 
 Where the implementation sets `KAL_EXEC_PROP_FILE` (version 0.21), a loader
 makes each segment that no relocation writes the file's bytes

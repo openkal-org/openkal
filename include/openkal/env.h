@@ -86,7 +86,11 @@ kal_intptr kal_env_image(char* out, kal_uintptr cap);
  * alone does when it is built for its environment. Version 0.17.
  *
  * A program built for its environment was loaded by nothing this interface
- * names, and its implementation reports kal_err_not_found, negated. */
+ * names, and its implementation reports kal_err_not_found, negated. So does an
+ * environment that starts images itself. A loader names itself to every image it
+ * runs, so an image that finds none named is a program of its environment's own
+ * kind: that is how it learns what to install or to build there (clause 12.3,
+ * version 0.27.9). */
 kal_intptr kal_env_loader(char* out, kal_uintptr cap);
 
 /* The name of the environment's system: `linux', `macos', `windows', and
