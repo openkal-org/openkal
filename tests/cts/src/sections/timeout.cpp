@@ -6,7 +6,10 @@ import openkal.timeout;
 import openkal.conn;
 import openkal.fs;
 import openkal.time;
+import openkal.process;   // a pipe two contexts read
+import openkal.task;
 import openkal.macros;
+import okc.atomic;
 import okc.report;
 import okc.spec;
 
@@ -60,6 +63,146 @@ void connecting() {
     kal_fs_remove(here, at.name, at.len);
 #else
     unobserved(kind::behaviour, "a connect within a bound", "the operation of 0.27.6 was not selected (--features whole,conn)");
+#endif
+}
+
+// WHO STOPS WAITING TAKES NOTHING FROM WHO WAITS ON, AND NOBODY WAITS PAST A BOUND (0.27.9, clause 6.6). Two contexts
+// read one pipe, the first with a bound that elapses about when one byte is written. The byte is had by one of them
+// and the other is told of its expiry. An implementation that wakes one reader for what arrives, and lets the wake go
+// with a reader that was leaving, leaves the second asleep with the byte before it; one that waits for bytes and then
+// reads as if they were its own leaves the reader that came late asleep without a bound.
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_TIME)
+struct reader {
+    kal_stream       from{};
+    kal_u64          bound = 0;
+    char             byte = 0;
+    kal_intptr       got = 0;
+    volatile kal_u32 state = 0;   // 0 not begun, 1 reading, 2 done
+};
+void reads(void* of) {
+    reader& me = *static_cast<reader*>(of);
+    store_release(&me.state, 1u);
+    me.got = kal_timeout_read(me.from, &me.byte, 1, me.bound);
+    store_release(&me.state, 2u);
+}
+bool done_by(const reader& one, kal_duration until) {
+    while (load_acquire(&one.state) != 2u) {
+        if (kal_time_monotonic() >= until) return false;
+        kal_time_sleep(20000);
+    }
+    return true;
+}
+#endif
+
+void leaving() {
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_TIME)
+    constexpr const char kWhat[] = "two contexts that read one pipe within a bound";
+    kal_stream mine{}, theirs{};
+    if (!kal::process::has(kal::process::pipes) || kal_process_pipe(&mine, &theirs) != kal_ok) {
+        unobserved(kind::behaviour, kWhat, "no pipe was made");
+        return;
+    }
+    {
+        char none = 0;
+        if (kal_timeout_read(mine, &none, 1, 1000000) == -kal_err_not_supported) {
+            unobserved(kind::behaviour, kWhat, "the implementation answers kal_err_not_supported for a pipe");
+            kal::process::close_pipe(theirs), kal::process::close_pipe(mine);
+            return;
+        }
+    }
+    constexpr kal_u64 kShort = 2000000, kLong = 400000000, kLate = 1000000000;
+    bool had = true, whole = true, bounded = true, started = true;
+    for (int round = 0; round < 60 && had && bounded && started; ++round) {
+        reader first, second;
+        first.from = second.from = mine, first.bound = kShort, second.bound = kLong;
+        kal_task a{}, b{};
+        if (kal_task_start(reads, &first, &a) != kal_ok) { started = false; break; }
+        while (load_acquire(&first.state) == 0u) {}
+        const kal_duration begun = kal_time_monotonic();
+        if (kal_task_start(reads, &second, &b) != kal_ok) { started = false; kal_task_join(a); break; }
+        // From 0.3 ms before the bound elapses to 0.3 ms after it.
+        const kal_duration at = begun + kShort - 300000 + static_cast<kal_duration>(round % 20) * 30000;
+        while (kal_time_monotonic() < at) {}
+        const char sent = static_cast<char>('a' + round % 26);
+        whole = whole && kal_stream_write(theirs, &sent, 1) == 1;
+        const kal_duration late = kal_time_monotonic() + kLong + kLate;
+        bounded = done_by(first, late) && bounded;
+        bounded = done_by(second, late) && bounded;
+        if (!bounded) {   // whoever is asleep is let go, so that the suite goes on
+            for (int i = 0; i < 2; ++i) kal_stream_write(theirs, "zz", 2);
+        }
+        kal_task_join(a), kal_task_join(b);
+        if (!bounded) break;
+        const int have = (first.got == 1 ? 1 : 0) + (second.got == 1 ? 1 : 0);
+        had = have == 1 && (first.got == 1 || first.got == -kal_err_again) && (second.got == 1 || second.got == -kal_err_again);
+        whole = whole && (first.got == 1 ? first.byte : second.byte) == sent;
+    }
+    if (!started) {
+        unobserved(kind::behaviour, kWhat, "a context did not start");
+    } else {
+        observe(kind::behaviour, bounded, "each of two contexts that read one pipe within a bound returns by it (0.27.9)");
+        if (bounded) observe(kind::behaviour, had && whole, "and what is written as the first one's bound elapses is had by one of them, once (0.27.9)");
+    }
+    kal::process::close_pipe(theirs), kal::process::close_pipe(mine);
+#else
+    unobserved(kind::behaviour, "two contexts that read one pipe within a bound", "contexts, processes and a clock were not selected together");
+#endif
+}
+
+// A BOUND HOLDS FOR A WRITE THAT NOBODY READS (0.27.9, clauses 6.6 and 7.4). More is written than a pipe holds, within a
+// bound, and nobody reads: what had been moved is reported once the bound has elapsed. An implementation that waits until
+// the pipe takes something, and then writes the rest without a bound, is asleep until somebody reads.
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_TIME)
+constexpr kal_uintptr kMuch = 4u << 20;
+char much[kMuch];
+struct writer {
+    kal_stream       to{};
+    kal_u64          bound = 0;
+    kal_intptr       moved = 0;
+    volatile kal_u32 state = 0;
+};
+void writes(void* of) {
+    writer& me = *static_cast<writer*>(of);
+    me.moved = kal_timeout_write(me.to, much, kMuch, me.bound);
+    store_release(&me.state, 2u);
+}
+#endif
+
+void nobody_reads() {
+#if defined(MCPP_FEATURE_TASK) && defined(MCPP_FEATURE_PROCESS) && defined(MCPP_FEATURE_TIME)
+    constexpr const char kWhat[] = "a write within a bound into a pipe that nobody reads";
+    kal_stream mine{}, theirs{};
+    if (!kal::process::has(kal::process::pipes) || kal_process_pipe(&mine, &theirs) != kal_ok) {
+        unobserved(kind::behaviour, kWhat, "no pipe was made");
+        return;
+    }
+    constexpr kal_u64 kBound = 100000000, kLate = 2000000000;
+    writer one;
+    one.to = theirs, one.bound = kBound;
+    kal_task task{};
+    if (kal_task_start(writes, &one, &task) != kal_ok) {
+        unobserved(kind::behaviour, kWhat, "a context did not start");
+    } else {
+        const kal_duration until = kal_time_monotonic() + kBound + kLate;
+        bool returned = false;
+        while (!(returned = load_acquire(&one.state) == 2u) && kal_time_monotonic() < until) kal_time_sleep(1000000);
+        // Whoever is asleep is let go, so that the suite goes on.
+        char taken[4096];
+        while (load_acquire(&one.state) != 2u) kal_stream_read(mine, taken, sizeof taken);
+        kal_task_join(task);
+        if (returned && one.moved == -kal_err_not_supported) {
+            unobserved(kind::behaviour, kWhat, "the implementation answers kal_err_not_supported for a pipe");
+        } else {
+            observe(kind::behaviour, returned, "a write within a bound returns by it though nobody reads (0.27.9)");
+            if (returned)
+                observe(kind::behaviour, one.moved == -kal_err_again || (one.moved > 0 && one.moved < static_cast<kal_intptr>(kMuch)),
+                        "and reports what had been moved by then, or the expiry where nothing had (0.27.9)");
+        }
+    }
+    kal::process::close_pipe(theirs), kal::process::close_pipe(mine);
+#else
+    unobserved(kind::behaviour, "a write within a bound into a pipe that nobody reads",
+               "contexts, processes and a clock were not selected together");
 #endif
 }
 
@@ -123,6 +266,8 @@ void run() {
                 "a refusal is drawn from the closed error set");
     }
     connecting();
+    leaving();
+    nobody_reads();
 #endif
 }
 

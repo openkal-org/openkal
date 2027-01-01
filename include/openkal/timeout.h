@@ -17,6 +17,12 @@
  * block" --- which is what an expiry is. The error set is closed (clause 5.2)
  * and required no addition.
  *
+ * `kal_timeout_write' REPORTS WHAT HAD BEEN MOVED WHEN ITS BOUND ELAPSED, which
+ * may be fewer bytes than were given, and `kal_err_again' where there were none
+ * (clause 7.4, version 0.27.9). The bound is upon waiting for what another
+ * program does; the environment's own work upon a file takes as long as it takes
+ * (clause 6.6).
+ *
  * AN IMPLEMENTATION MAY PROVIDE THIS FOR SOME OF ITS RESOURCES AND NOT OTHERS,
  * and reports `kal_err_not_supported' for the rest. That is not the defect
  * clause 6.4 describes: the operations are stated once per resource TYPE here,

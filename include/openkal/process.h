@@ -923,9 +923,11 @@ int kal_process_job_foreground(struct kal_stream terminal, const struct kal_job*
  * concurrent spawns. `retire' establishes that no member except the caller
  * remains. `continuation' names the same still-live program that supplied
  * its id and birth through kal_process_info. Where membership can be left,
- * the caller joins that program's unit before observing its former unit. A
- * dead/reused continuation or one outside the native scope the caller can
- * join yields UNKNOWN; no former numeric unit is guessed as a fallback.
+ * the caller joins that program's unit before observing its former unit, or,
+ * where that one cannot be entered from where the caller is or has no name
+ * there, a unit of its own. A dead/reused continuation, or one whose id and
+ * birth cannot be read, yields UNKNOWN; no former numeric unit is guessed as a
+ * fallback.
  * The continuation conveys no right to terminate or admit into its unit,
  * and moving there does not reopen admission to the retired unit. The caller
  * remains alive and may complete its own bookkeeping afterwards.
