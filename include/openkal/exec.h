@@ -70,7 +70,8 @@ void* kal_exec_alloc(kal_uintptr size);
 void* kal_exec_alloc_at(void* at, kal_uintptr size);
 
 /* Makes a region obtained from kal_exec_alloc executable and no longer
- * writable. Returns kal_ok, or an error if the environment refuses.
+ * writable, but where KAL_EXEC_PROP_STAYS_WRITABLE says otherwise. Returns
+ * kal_ok, or an error if the environment refuses.
  *
  * The whole of the region is published. Version 0.17 adds the partial form
  * below, and clause 11 entry 28 records why the reason this paragraph used to
@@ -79,7 +80,8 @@ void* kal_exec_alloc_at(void* at, kal_uintptr size);
 int kal_exec_publish(void* p, kal_uintptr size);
 
 /* Makes PART of a region obtained from kal_exec_alloc executable and no longer
- * writable, and leaves the rest as it was. Version 0.17.
+ * writable, but where KAL_EXEC_PROP_STAYS_WRITABLE says otherwise, and leaves
+ * the rest as it was. Version 0.17.
  *
  * A loader needs it, and this header has said since the interface was added
  * that a loader belongs above openkal and needs only this interface. An image's

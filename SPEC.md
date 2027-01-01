@@ -3453,7 +3453,8 @@ The following are recorded so that they are not mistaken for oversights.
     publishing ends the writing. But an environment that executes what was made of the
     bytes, and not the bytes, has the memory as it is: one that translates images for a
     web page, measured with PCRE2's own tests and those of Python's `ctypes`, which then
-    run unchanged. It is a position by which an implementation states this, no
+    run unchanged. Each program has a memory of its own there, so that what is written is
+    the writer's own code and no other's. It is a position by which an implementation states this, no
     operation and no way to ask for it: a processor's environment that set it would
     take the protection from every program it runs. Where a program upon a processor
     should come to need such memory, it is for the one who reserves the region to ask,
