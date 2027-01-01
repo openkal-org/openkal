@@ -3444,6 +3444,20 @@ The following are recorded so that they are not mistaken for oversights.
     the copy. A request that comes while the copy is made is not lost. Declined: an
     operation that gives the requests back, which nobody but the implementation needs here.
     A patch (clause 8): nothing is declared.
+89. **A published part that stays writable.** **Specified in 0.27.11**, as
+    `KAL_EXEC_PROP_STAYS_WRITABLE` in `openkal.exec`. Many programs that write code as
+    they run ask for memory that is written and executed at once: a library of calls by
+    description (libffi) for its callbacks, a pattern matcher's compiler (PCRE2), and
+    what is made with them. The ground on which the interface has none stands: two
+    environments have none, and on the others a loader's protection of an image is that
+    publishing ends the writing. But an environment that executes what was made of the
+    bytes, and not the bytes, has the memory as it is: one that translates images for a
+    web page, measured with PCRE2's own tests and those of Python's `ctypes`, which then
+    run unchanged. It is a position by which an implementation states this, no
+    operation and no way to ask for it: a processor's environment that set it would
+    take the protection from every program it runs. Where a program upon a processor
+    should come to need such memory, it is for the one who reserves the region to ask,
+    and that is another entry. A patch (clause 8): an optional property.
 
 ## 12. Images
 

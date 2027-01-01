@@ -63,6 +63,10 @@ inline constexpr props place{KAL_EXEC_PROP_PLACE};
 inline constexpr props seal_forever{KAL_EXEC_PROP_SEAL_FOREVER};
 inline constexpr props bti{KAL_EXEC_PROP_BTI};
 
+// Publishing does not take the permission to write away (version 0.27.11). Where
+// the position is zero, writing into a published part is undefined behaviour.
+inline constexpr props stays_writable{KAL_EXEC_PROP_STAYS_WRITABLE};
+
 // How a part is made a file's, in its own kind for the reason
 // `kal::map::how' is in one.
 struct map_how_tag;

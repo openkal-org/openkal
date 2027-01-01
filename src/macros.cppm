@@ -78,6 +78,7 @@ inline constexpr kal_uintptr KAL_EXEC_PROP_FILE_M               = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_EXEC_PROP_PLACE_M              = (kal_uintptr)(KAL_EXEC_PROP_PLACE);
 inline constexpr kal_uintptr KAL_EXEC_PROP_REPUBLISH_M          = (kal_uintptr)(KAL_EXEC_PROP_REPUBLISH);
 inline constexpr kal_uintptr KAL_EXEC_PROP_SEAL_FOREVER_M       = (kal_uintptr)(KAL_EXEC_PROP_SEAL_FOREVER);
+inline constexpr kal_uintptr KAL_EXEC_PROP_STAYS_WRITABLE_M     = (kal_uintptr)(KAL_EXEC_PROP_STAYS_WRITABLE);
 inline constexpr kal_uintptr KAL_EXEC_SEAL_FOREVER_M            = (kal_uintptr)(KAL_EXEC_SEAL_FOREVER);
 inline constexpr kal_uintptr KAL_FS_LINK_DIRECTORY_M            = (kal_uintptr)(KAL_FS_LINK_DIRECTORY);
 inline constexpr kal_uintptr KAL_FS_NO_RESOLVE_M                = (kal_uintptr)(KAL_FS_NO_RESOLVE);
