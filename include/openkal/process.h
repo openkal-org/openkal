@@ -656,6 +656,13 @@ int kal_process_terminate(struct kal_process);
  * the text said neither, and two implementations restored delivery of a
  * request their starter had declined.
  *
+ * A COPY OF THE PROGRAM IS ANOTHER PROGRAM, which has taken none over. Version
+ * 0.27.10. Of a context started in a copy of the space (openkal.space) a request
+ * is the environment's to act on until the copy calls this operation itself; the
+ * word is zero then, whatever the original was asked. A request that reaches the
+ * copy while it is being made is not lost. A library that took the requests over
+ * and composes `fork' asks again in the copy. Clause 11 entry 88.
+ *
  * AND IT SAYS NOTHING ABOUT AN END THAT CANNOT BE OBSERVED. Where a program is
  * ended outright --- the un-declinable signal here, the abrupt termination there,
  * `kal_process_job_terminate' through this interface --- nothing is set, because

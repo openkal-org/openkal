@@ -68,6 +68,9 @@ extern "C" {
  * caller; two contexts sharing an address space is `openkal.task' and not this
  * interface.
  *
+ * THE COPY HAS TAKEN NO REQUEST TO END OVER, whether the caller had: one ends it
+ * until it calls kal_process_stop_requested itself (process.h, version 0.27.10).
+ *
  * The stack is the caller's to provide, and its top is passed rather than its
  * base because that is the end execution begins from on every architecture this
  * specification targets. An implementation whose environment gives the started

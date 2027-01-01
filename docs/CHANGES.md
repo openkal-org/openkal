@@ -3,6 +3,16 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.10
+
+A copy of a program and a request to end (entry 88; a patch, clause 8). Nothing is declared.
+
+- **A copy has taken no request to end over.** `kal_process_stop_requested` takes the requests over for the program that
+  calls it; a context started in a copy of the space (`kal_space_start`) is another program, which a request ends until it
+  asks itself. Its word is zero then, whatever the original was asked.
+- **None is lost.** A request that arrives while the copy is made ends it as one that arrives later does.
+- **A library that took them over and composes `fork` asks again in the copy.**
+
 ## Version 0.27.9
 
 Contexts that wait for one thing, whose programs images are, and where a helper leaves its unit for (entries 86, 87
