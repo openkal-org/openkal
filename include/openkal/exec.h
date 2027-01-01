@@ -15,7 +15,7 @@
  * this specification targets now distinguishes writing from executing, and an
  * interface that returned memory which was both would be unimplementable on
  * two of them. A region is writable, then published, then executable; it is
- * never both.
+ * never both, but where KAL_EXEC_PROP_STAYS_WRITABLE says so.
  */
 #ifndef OPENKAL_EXEC_H
 #define OPENKAL_EXEC_H
@@ -70,7 +70,8 @@ void* kal_exec_alloc(kal_uintptr size);
 void* kal_exec_alloc_at(void* at, kal_uintptr size);
 
 /* Makes a region obtained from kal_exec_alloc executable and no longer
- * writable. Returns kal_ok, or an error if the environment refuses.
+ * writable, but where KAL_EXEC_PROP_STAYS_WRITABLE says otherwise. Returns
+ * kal_ok, or an error if the environment refuses.
  *
  * The whole of the region is published. Version 0.17 adds the partial form
  * below, and clause 11 entry 28 records why the reason this paragraph used to
@@ -79,7 +80,8 @@ void* kal_exec_alloc_at(void* at, kal_uintptr size);
 int kal_exec_publish(void* p, kal_uintptr size);
 
 /* Makes PART of a region obtained from kal_exec_alloc executable and no longer
- * writable, and leaves the rest as it was. Version 0.17.
+ * writable, but where KAL_EXEC_PROP_STAYS_WRITABLE says otherwise, and leaves
+ * the rest as it was. Version 0.17.
  *
  * A loader needs it, and this header has said since the interface was added
  * that a loader belongs above openkal and needs only this interface. An image's
@@ -261,6 +263,28 @@ void kal_exec_free(void* p, kal_uintptr size);
 
 /* KAL_EXEC_MAP_BTI is enforced. Version 0.23. */
 #define KAL_EXEC_PROP_BTI ((kal_uintptr)1u << 5)
+
+/* A published part stays writable: publishing does not take the permission to
+ * write away here. Version 0.27.11.
+ *
+ * A STATEMENT OF WHAT IS SO AND NOT A CONVENIENCE THAT IS OFFERED. Where a
+ * processor executes the region, the protection that publishing gives is what a
+ * loader makes an image's instructions safe with, and an implementation that left
+ * them writable would take it from every program; it does not set this. An
+ * environment in which what is executed is not the region's bytes but something
+ * made of them has nothing to protect by it, and says so here.
+ *
+ * Where it is set, a program that is made for memory which is written and executed
+ * at once has it with one publication. What it writes into a published part is
+ * executed once it has had the instructions there forgotten, as the architecture
+ * has it for instructions that were written (on aarch64 DC CVAU, DSB, IC IVAU, DSB
+ * and ISB); until then either is. A part that is a file's, and one that was
+ * sealed, is as it is without this.
+ *
+ * Where the position is zero, writing into a published part is undefined behaviour
+ * as before, and a program that changes instructions publishes them again
+ * (KAL_EXEC_PROP_REPUBLISH) or reserves a second region. */
+#define KAL_EXEC_PROP_STAYS_WRITABLE ((kal_uintptr)1u << 6)
 
 #ifdef __cplusplus
 }

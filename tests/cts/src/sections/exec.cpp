@@ -39,6 +39,19 @@ const unsigned long kReturns42Size = 0;
 constexpr unsigned long kReturns42Size = sizeof(kReturns42);
 #endif
 
+// The same function with the next number in place of its own.
+void returns_43(unsigned char* code) {
+#if defined(__x86_64__) || defined(__i386__)
+    code[1] = 43;
+#elif defined(__aarch64__)
+    code[0] = 0x60;
+#elif defined(__riscv) && __riscv_xlen == 64
+    code[2] = 0xB0;
+#else
+    static_cast<void>(code);
+#endif
+}
+
 using fn = int (*)(void);
 
 fn function_at(void* p) {
@@ -418,6 +431,30 @@ void run() {
     } else {
         unobserved(kind::behaviour, "openkal.exec",
                    "the implementation does not report republishing");
+    }
+
+    // WRITTEN AFTER IT WAS PUBLISHED (version 0.27.11). Only where the implementation says that it may be: elsewhere the write
+    // is undefined behaviour, and what the suite can say is that nothing was claimed.
+    claim("KAL_EXEC_PROP_STAYS_WRITABLE", kal_props(kal::macros::KAL_IFACE_EXEC_M) & kal::exec::stays_writable.bits);
+    if (kal::exec::has(kal::exec::stays_writable)) {
+        void* q = kal_exec_alloc(kReturns42Size);
+        observe(kind::behaviour, q != nullptr, "a region that stays writable is reserved");
+        if (q != nullptr) {
+            auto* c = static_cast<unsigned char*>(q);
+            for (unsigned long i = 0; i < kReturns42Size; ++i) c[i] = kReturns42[i];
+            const bool published = kal_exec_publish(q, kReturns42Size) == kal_ok;
+            written(q, kReturns42Size);
+            const fn answers = function_at(q);
+            observe(kind::behaviour, published && answers() == 42, "it is executed as it was published");
+            returns_43(c);
+            written(q, kReturns42Size);
+            observe(kind::behaviour, answers() == 43,
+                    "what is written into it then is executed once the old is forgotten, without another publication");
+            kal_exec_free(q, kReturns42Size);
+        }
+    } else {
+        unobserved(kind::behaviour, "openkal.exec",
+                   "the implementation does not say that a published part stays writable");
     }
 
     // PART OF A REGION (version 0.17). Two granules: the first published and

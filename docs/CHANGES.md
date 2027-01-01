@@ -3,6 +3,17 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.11
+
+A published part that stays writable (entry 89; a patch, clause 8). An implementation written against 0.27.10 conforms,
+claiming nothing.
+
+- **`KAL_EXEC_PROP_STAYS_WRITABLE`** states that publishing does not take the permission to write away. It is said by an
+  environment that executes what was made of a region's bytes, as one that translates images does. On a processor the end of
+  the writing is a loader's protection of an image, and an implementation there does not say it.
+- **What is written then is executed once the old is forgotten**, as the architecture has it for instructions that were
+  written. The suite observes that where the position is set, and nothing where it is not.
+
 ## Version 0.27.10
 
 A copy of a program and a request to end (entry 88; a patch, clause 8). Nothing is declared.
