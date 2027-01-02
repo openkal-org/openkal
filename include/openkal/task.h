@@ -27,6 +27,9 @@ struct kal_task { kal_uintptr h; };
 #define KAL_TASK_PROP_PRIORITY     ((kal_uintptr)1u << 4)
 /* kal_task_interrupt runs a function in another context. Version 0.27.12. */
 #define KAL_TASK_PROP_INTERRUPT    ((kal_uintptr)1u << 5)
+/* kal_task_instructions answers, on an architecture whose processors do not
+ * answer a program themselves. Version 0.27.13. */
+#define KAL_TASK_PROP_INSTRUCTIONS ((kal_uintptr)1u << 6)
 
 /* A context's claim on the processors (kal_task_set_priority). Version 0.19. */
 #define KAL_TASK_PRIORITY_DEFAULT    ((kal_uintptr)0u)
@@ -178,6 +181,42 @@ kal_uintptr kal_task_parallelism(void);
  * a caller that gets it sizes by kal_task_parallelism, which is what it would
  * have done without this operation. */
 kal_uintptr kal_task_cores(void);
+
+/* Which instructions this program may use, beyond those every processor of its
+ * architecture has: the value of the architecture's identification register
+ * `word'. Version 0.27.13.
+ *
+ * ADDED BECAUSE A PROGRAM THAT IS BUILT ONCE HAD TO TAKE THE SLOWEST WAY. A
+ * program built for one environment is told by that environment: a word its
+ * kernel passes, a name it looks up. An image (clause 12) runs in all of them
+ * and could ask none, and an AArch64 processor lets a program read none of the
+ * registers that say. Measured on one machine: a SHA-256 of 199 MB/s where the
+ * processor's own instructions make 2,331.
+ *
+ * IT IS THE ENVIRONMENT'S ANSWER AND NOT THE PROCESSOR'S. An instruction whose
+ * registers the kernel does not keep for a context is one no program may use,
+ * whatever the processor has; and where processors differ, a context is moved
+ * between them, so what is answered holds on each this program may run on.
+ *
+ * `word' AND THE VALUE ARE THE ARCHITECTURE'S, so that an instruction defined
+ * after this text needs no new version of it. On AArch64 `word' is the register
+ * as the instruction that reads it encodes it,
+ *
+ *     op0 << 14 | op1 << 11 | CRn << 7 | CRm << 3 | op2
+ *
+ * 0xc030 for ID_AA64ISAR0_EL1, and the registers are those of op0 3, op1 0,
+ * CRn 0 and CRm 4 to 7. A field of which the environment says nothing has the
+ * value by which the architecture states that there is none of it, and a
+ * register of which it says nothing is zero, as the architecture has it of one
+ * it has not defined. Any other `word' is kal_err_invalid.
+ *
+ * An architecture whose processors answer a program themselves, as x86-64 does,
+ * has nothing to be asked here: the implementation does not claim
+ * KAL_TASK_PROP_INSTRUCTIONS and answers kal_err_not_supported, as one does
+ * whose environment cannot say. A program then uses what every processor of the
+ * architecture has, or asks the processor. The answer does not change while the
+ * program runs. */
+int kal_task_instructions(kal_uintptr word, kal_u64* out);
 
 /* Sets the calling context's claim on the processors. Version 0.19.
  *

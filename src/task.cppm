@@ -23,6 +23,7 @@ export using ::kal_task;
 
 export using ::kal_task_start;
 export using ::kal_task_start_sized;
+export using ::kal_task_instructions;
 export using ::kal_task_interrupt;
 export using ::kal_task_join;
 export using ::kal_task_yield;
@@ -57,6 +58,8 @@ inline constexpr props thread_local_storage{KAL_TASK_PROP_THREAD_LOCAL};
 inline constexpr props priority{KAL_TASK_PROP_PRIORITY};
 // kal_task_interrupt runs a function in another context (version 0.27.12).
 inline constexpr props interrupt{KAL_TASK_PROP_INTERRUPT};
+// kal_task_instructions answers which instructions a program may use (version 0.27.13).
+inline constexpr props instructions{KAL_TASK_PROP_INSTRUCTIONS};
 
 // The claims kal_task_set_priority takes (version 0.19). `standard' for the
 // default, which is a word of the language.

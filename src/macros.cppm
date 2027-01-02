@@ -250,6 +250,7 @@ inline constexpr kal_uintptr KAL_STREAM_PROP_INTERACTIVE_M      = (kal_uintptr)(
 inline constexpr kal_uintptr KAL_TASK_PRIORITY_BACKGROUND_M     = (kal_uintptr)(KAL_TASK_PRIORITY_BACKGROUND);
 inline constexpr kal_uintptr KAL_TASK_PRIORITY_DEFAULT_M        = (kal_uintptr)(KAL_TASK_PRIORITY_DEFAULT);
 inline constexpr kal_uintptr KAL_TASK_PRIORITY_LOW_M            = (kal_uintptr)(KAL_TASK_PRIORITY_LOW);
+inline constexpr kal_uintptr KAL_TASK_PROP_INSTRUCTIONS_M       = (kal_uintptr)(KAL_TASK_PROP_INSTRUCTIONS);
 inline constexpr kal_uintptr KAL_TASK_PROP_INTERRUPT_M          = (kal_uintptr)(KAL_TASK_PROP_INTERRUPT);
 inline constexpr kal_uintptr KAL_TASK_PROP_PARALLEL_M           = (kal_uintptr)(KAL_TASK_PROP_PARALLEL);
 inline constexpr kal_uintptr KAL_TASK_PROP_PREEMPTIVE_M         = (kal_uintptr)(KAL_TASK_PROP_PREEMPTIVE);

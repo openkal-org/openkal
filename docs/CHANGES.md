@@ -3,6 +3,17 @@
 What each version of the specification added or changed, newest first. A version that breaks
 consumers has a migration note in [`migration/`](migration/).
 
+## Version 0.27.13
+
+Which instructions a program may use (entry 91, clause 7.33; a patch, clause 8). An implementation written against 0.27.12
+conforms, answering `kal_err_not_supported` and claiming nothing.
+
+- **`kal_task_instructions`** answers the value of an identification register of the architecture, as far as the
+  environment lets a program use what it names. An image on AArch64 had no way to learn of any instruction beyond those
+  every such processor has.
+- **The words are the architecture's**: a register and its fields, so that a new instruction needs no new version here.
+- **On x86-64 there is nothing to ask**: the processor answers a program itself.
+
 ## Version 0.27.12
 
 A function in another context (entry 90, clause 7.32; a patch, clause 8). An implementation written against 0.27.11
