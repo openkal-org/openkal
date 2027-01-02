@@ -91,6 +91,7 @@ static_assert(kal::macros::KAL_EVENT_PROP_SEND_M == (kal_uintptr)1u << 6);
 // OpenKal 0.24: observation is distinct from process/job control.
 static_assert(kal::macros::KAL_PROCESS_PROP_JOB_OBSERVE_M == 32768u);
 static_assert(kal::macros::KAL_TASK_PROP_INTERRUPT_M == 32u);
+static_assert(kal::macros::KAL_TASK_PROP_INSTRUCTIONS_M == 64u);
 static_assert(kal::macros::KAL_JOB_UNKNOWN_M == 0u);
 static_assert(kal::macros::KAL_JOB_OCCUPIED_M == 1u);
 static_assert(kal::macros::KAL_JOB_EMPTY_M == 2u);

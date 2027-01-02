@@ -173,6 +173,7 @@ void okc_declarations_c(void)
     (void)sizeof(&kal_stream_write);
     (void)sizeof(&kal_task_cores);
     (void)sizeof(&kal_task_current);
+    (void)sizeof(&kal_task_instructions);
     (void)sizeof(&kal_task_interrupt);
     (void)sizeof(&kal_task_join);
     (void)sizeof(&kal_task_parallelism);
@@ -350,6 +351,7 @@ void okc_declarations_c(void)
 #pragma weak kal_stream_write
 #pragma weak kal_task_cores
 #pragma weak kal_task_current
+#pragma weak kal_task_instructions
 #pragma weak kal_task_interrupt
 #pragma weak kal_task_join
 #pragma weak kal_task_parallelism
@@ -527,6 +529,7 @@ unsigned long okc_names_reached(void)
     n += (const void*)&kal_stream_write != 0;
     n += (const void*)&kal_task_cores != 0;
     n += (const void*)&kal_task_current != 0;
+    n += (const void*)&kal_task_instructions != 0;
     n += (const void*)&kal_task_interrupt != 0;
     n += (const void*)&kal_task_join != 0;
     n += (const void*)&kal_task_parallelism != 0;

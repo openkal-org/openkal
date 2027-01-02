@@ -451,7 +451,8 @@ void run() {
         const kal_uintptr assigned = (kal::task::preemptive | kal::task::parallel
                                     | kal::task::wait_timeout
                                     | kal::task::thread_local_storage
-                                    | kal::task::priority | kal::task::interrupt).bits;
+                                    | kal::task::priority | kal::task::interrupt
+                                    | kal::task::instructions).bits;
         observe(kind::abi, (kal_props(kal::macros::KAL_IFACE_TASK_M) & ~assigned) == 0,
                 "the capability word contains no position the specification has not assigned");
         // ZERO IS `CANNOT SAY' AND IS DISTINCT FROM ONE, which is the whole
@@ -546,6 +547,36 @@ void run() {
         } else {
             observe(kind::behaviour, kal_task_interrupt(kal_task_current(), is_within, nullptr) == kal_err_not_supported,
                     "an implementation without the property runs nothing in another context, and says so");
+        }
+
+        // WHICH INSTRUCTIONS A PROGRAM MAY USE, clause 7.33. Each is carried out that the answer says may be: a program is told
+        // too little without harm, and too much ends it.
+        kal_u64 has = 7, again = 9;
+        if (kal::task::has(kal::task::instructions)) {
+#if defined(__aarch64__) || defined(_M_ARM64)
+            constexpr kal_uintptr features = 0xc020, instructions = 0xc030;   // ID_AA64PFR0_EL1, ID_AA64ISAR0_EL1
+            bool each = true;
+            for (kal_uintptr word = 0xc020; word < 0xc040; ++word) each = kal_task_instructions(word, &has) == kal_ok && each;
+            observe(kind::behaviour, each, "every identification register of the architecture has an answer");
+            observe(kind::behaviour, kal_task_instructions(0xc040, &has) == kal_err_invalid && kal_task_instructions(0, &has) == kal_err_invalid
+                        && kal_task_instructions(instructions, nullptr) == kal_err_invalid, "a word that names none of them is refused");
+            observe(kind::behaviour, kal_task_instructions(features, &has) == kal_ok && (has & 15) != 0 && (has >> 20 & 15) != 15,
+                    "a program that runs has the instructions it is made of");
+            observe(kind::behaviour, kal_task_instructions(instructions, &has) == kal_ok && kal_task_instructions(instructions, &again) == kal_ok && has == again,
+                    "which instructions a program may use is the same answer each time");
+            claim("kal_task_instructions(ID_AA64ISAR0_EL1)", has);
+#if defined(__aarch64__)
+            unsigned sum = 0xffffffffu;
+            if ((has >> 16 & 15) != 0) __asm__(".arch_extension crc\n\tcrc32cb %w0, %w0, %w1" : "+r"(sum) : "r"(0x61u));
+            if ((has >> 12 & 15) != 0) __asm__ volatile(".arch_extension sha2\n\tsha256su0 v0.4s, v1.4s" ::: "v0");
+            if ((has >> 4 & 15) != 0)  __asm__ volatile(".arch_extension aes\n\taese v0.16b, v1.16b" ::: "v0");
+            if ((has >> 20 & 15) >= 2) __asm__ volatile(".arch_extension lse\n\tldadd %w1, wzr, [%0]" :: "r"(&again), "r"(0u) : "memory");
+            observe(kind::behaviour, (has >> 16 & 15) == 0 || sum != 0xffffffffu, "what it may use is carried out");
+#endif
+#endif
+        } else {
+            observe(kind::behaviour, kal_task_instructions(0xc030, &has) == kal_err_not_supported && has == 7,
+                    "an implementation without the property says so, and nothing else");
         }
 
         observe(kind::abi, kal_task_current() == kal_task_current(),

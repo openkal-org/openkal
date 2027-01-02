@@ -1901,6 +1901,25 @@ that finds it in the program's own list (macOS); a special user-mode asynchronou
 procedure call (Windows 11). An environment that runs programs it translates, where a
 context cannot be interrupted, does not claim it.
 
+### 7.33 Which instructions a program may use
+
+`kal_task_instructions` (version 0.27.13, entry 91) answers the value of one of the
+architecture's identification registers, where `KAL_TASK_PROP_INSTRUCTIONS` is claimed. It
+states a fact and changes nothing.
+
+1. What is answered is what a program *may* use: an instruction whose registers the kernel
+   does not keep for a context is not among them, and neither is one that only some of the
+   processors have on which the program may run.
+2. The register and its fields are the architecture's own. This text names none of the
+   instructions and needs no version for a new one.
+3. What the environment does not say is answered as the architecture states an absence, so
+   that a program that is told too little is slower and never wrong.
+4. On an architecture whose processors answer a program themselves nothing is claimed.
+
+The natural shapes: the registers themselves, whose reading the kernel answers for a
+program (Linux); a name for each part of the architecture (macOS), a number for each
+(Windows), from which an implementation composes the fields.
+
 ## 8. Evolution
 
 Each interface is versioned independently. A revision may add declarations and
@@ -3495,6 +3514,19 @@ The following are recorded so that they are not mistaken for oversights.
     gives; and a way for an older Windows, that of writing the registers of a thread that was
     stopped, which stops one that holds the loader's lock as well. A patch (clause 8): an
     operation an implementation may refuse.
+91. **Which instructions a program may use.** **Specified in 0.27.13**, clause 7.33. A
+    program built once for an architecture takes what every processor of it has, and looks
+    for the rest as it runs. On x86-64 it asks the processor. On AArch64 the registers that
+    say are the kernel's, each environment answers in its own way, and an image (clause 12)
+    has none of them: measured, one image's SHA-256 was eleven times as slow as the
+    processor's own instructions make it, and the libraries above it that choose among
+    several ways chose the slowest. It is not the processor's fact alone, which an
+    interface between a kernel and its machine has: whether a context's registers are kept
+    is the kernel's. Declined: a list of instructions of this text's own, which each new one
+    would change; the word one environment passes its programs, whose positions are that
+    environment's, and which a C library above makes of this; and the sizes of caches, a
+    processor's name and the like, which decide nothing about what may be executed. A patch
+    (clause 8): an operation an implementation may refuse.
 
 ## 12. Images
 

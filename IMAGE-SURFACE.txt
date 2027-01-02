@@ -135,6 +135,7 @@ kal_process_wait                7   0.3.0
 # openkal.task
 kal_task_cores                  8   0.19.0
 kal_task_current                8   0.3.0
+kal_task_instructions           8   0.27.13
 kal_task_interrupt              8   0.27.12
 kal_task_join                   8   0.3.0
 kal_task_parallelism            8   0.10.0
